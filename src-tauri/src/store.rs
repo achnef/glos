@@ -18,7 +18,13 @@ pub struct Settings {
     pub command_hotkey: String,
     /// Opens the compare view for the last dictation.
     pub compare_hotkey: String,
-    /// Speech model id (see models.rs).
+    /// "cloud": Głos Cloud (EU, Mistral), nothing to download. "private": everything on this computer.
+    pub engine: String,
+    /// Głos Cloud address, e.g. https://glos-cloud.vercel.app/v1
+    pub cloud_url: String,
+    /// Access code for Głos Cloud (beta). Later replaced by a signed-in account.
+    pub cloud_code: String,
+    /// Speech model id for private mode (see models.rs).
     pub speech_model: String,
     /// Use an AI model for the rewrite step (punctuation, styles, command mode).
     pub llm_enabled: bool,
@@ -49,6 +55,9 @@ impl Default for Settings {
             hotkey: "CommandOrControl+Shift+Space".into(),
             command_hotkey: "CommandOrControl+Shift+K".into(),
             compare_hotkey: "Alt+Shift+Space".into(),
+            engine: "cloud".into(),
+            cloud_url: "https://glos-cloud.vercel.app/v1".into(),
+            cloud_code: String::new(),
             speech_model: "large-v3-turbo-q5".into(),
             llm_enabled: true,
             rewrite_provider: "builtin".into(),

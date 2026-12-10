@@ -7,7 +7,7 @@ import "./styles.css";
 // ---------- types (mirror src-tauri/src/store.rs) ----------
 type Settings = {
   ui_language: string; language: string; hotkey: string; command_hotkey: string; compare_hotkey: string;
-  speech_model: string; llm_enabled: boolean; rewrite_provider: string; rewrite_model: string; llm_endpoint: string; llm_model: string; llm_api_key: string;
+  engine: string; cloud_url: string; cloud_code: string; speech_model: string; llm_enabled: boolean; rewrite_provider: string; rewrite_model: string; llm_endpoint: string; llm_model: string; llm_api_key: string;
   cloud_boost: boolean; remove_fillers: boolean; autostart: boolean; play_sounds: boolean; onboarded: boolean; bytes_sent: number;
 };
 type Mode = { id: string; name: string; apps: string[]; prompt: string; formality: string; shorten: boolean; builtin: boolean };
@@ -33,6 +33,7 @@ let flash: { kind: "ok" | "err" | "warn"; text: string } | null = null;
 let obStep = 0;
 let obMic: { level?: number; error?: string } = {};
 let llmTest: { busy?: boolean; ok?: string; err?: string } = {};
+let cloudTest: { busy?: boolean; ok?: string; err?: string } = {};
 
 const app = document.getElementById("app")!;
 
@@ -98,7 +99,7 @@ function render() {
   if (!snap) return;
   const s = snap.settings;
   const model = snap.models.find((m) => m.id === s.speech_model);
-  const cloud = s.cloud_boost && s.llm_enabled;
+  const cloud = s.engine === "cloud" || (s.cloud_boost && s.llm_enabled);
   app.innerHTML = `
   <div class="app">
     <nav class="nav" aria-label="Główne">
@@ -108,8 +109,8 @@ function render() {
       </div>
       <div class="status">
         <div class="ok"><span class="dot ${cloud ? "cloud" : ""}"></span>${cloud ? t("cloudOn") : t("onDevice")}</div>
-        <div class="small muted">${t("speech")}: ${esc(model?.name ?? "—")}${model && !model.downloaded ? " ⚠" : ""}<br>
-        ${t("rewrite")}: ${s.llm_enabled ? esc(s.llm_model) : t("rewriteOff")}<br>
+        <div class="small muted">${s.engine === "cloud" ? `${t("engineCloud")} · Mistral (UE)<br>` : `${t("speech")}: ${esc(model?.name ?? "—")}${model && !model.downloaded ? " ⚠" : ""}<br>
+        ${t("rewrite")}: ${s.llm_enabled ? esc(s.rewrite_provider === "builtin" ? (snap.models.find((m) => m.id === s.rewrite_model)?.name ?? s.rewrite_model) : s.llm_model) : t("rewriteOff")}<br>`}
         ${t("sentToday")}: ${fmt(s.bytes_sent)} ${t("bytes")}</div>
       </div>
     </nav>
@@ -150,7 +151,8 @@ function renderStart() {
     <p class="muted">${t("holdHint", { key: keys(s.hotkey) })}</p>
     <p class="muted small">${t("commandHint", { key: keys(s.command_hotkey) })}</p>
   </div>${langSwitch()}</div>
-  ${model && !model.downloaded ? `<div class="banner warn row spread"><span>${t("needModel")}</span><button class="btn primary" data-nav="settings">${t("download")}</button></div>` : ""}
+  ${s.engine === "cloud" && !s.cloud_code.trim() ? `<div class="banner warn row spread"><span>${t("needCode")}</span><button class="btn primary" data-nav="settings">${t("navSettings")}</button></div>` : ""}
+  ${s.engine === "private" && model && !model.downloaded ? `<div class="banner warn row spread"><span>${t("needModel")}</span><button class="btn primary" data-nav="settings">${t("download")}</button></div>` : ""}
   <section class="grid" aria-label="${t("statWordsSub")}">
     <div class="card"><div class="small muted">${t("statWords")}</div><div class="stat">${fmt(words)}</div><div class="small muted">${t("statWordsSub")}</div></div>
     <div class="card"><div class="small muted">${t("statSaved")}</div><div class="stat">${saved}</div><div class="small muted">${t("statSavedSub")}</div></div>
@@ -279,11 +281,32 @@ function modelRows(kind: "speech" | "rewrite") {
   }).join("");
 }
 
+function engineSection() {
+  const s = snap.settings;
+  return `<section class="card stack"><h2>${t("engineTitle")}</h2>
+    <div class="row" style="align-items:stretch">
+      <button class="choice big" data-engine="cloud" aria-pressed="${s.engine === "cloud"}"><div>${t("engineCloud")}</div><div class="small muted" style="font-weight:400">${t("engineCloudDesc")}</div></button>
+      <button class="choice big" data-engine="private" aria-pressed="${s.engine === "private"}"><div>${t("enginePrivate")}</div><div class="small muted" style="font-weight:400">${t("enginePrivateDesc")}</div></button>
+    </div>
+    ${s.engine === "cloud" ? `
+      <div class="row">
+        <label class="field" style="flex:2 1 260px"><span>${t("cloudAddress")}</span><input type="text" id="cloud-url" value="${esc(s.cloud_url)}"></label>
+        <label class="field" style="flex:1 1 180px"><span>${t("cloudCode")}</span><input type="password" id="cloud-code" value="${esc(s.cloud_code)}" autocomplete="off"></label>
+      </div>
+      <div class="row"><button class="btn" data-action="test-cloud" ${cloudTest.busy ? "disabled" : ""}>${cloudTest.busy ? t("testing") : t("test")}</button>
+        ${cloudTest.ok ? `<span class="small" style="color:var(--success)">${t("cloudTestOk")} ${esc(cloudTest.ok)}</span>` : ""}
+        ${cloudTest.err ? `<span class="small" style="color:var(--record)">${t("testFail")}${esc(cloudTest.err)}</span>` : ""}</div>
+      <label class="toggle"><input type="checkbox" id="llm-enabled" ${s.llm_enabled ? "checked" : ""}><span>${t("cloudRewrite")}</span></label>
+      <p class="small muted">${t("offlineNote")}</p>` : ""}
+  </section>`;
+}
+
 function renderSettings() {
   const s = snap.settings;
   const opt = (v: string, label: string, cur: string) => `<option value="${v}" ${v === cur ? "selected" : ""}>${label}</option>`;
   return `
   <div class="head"><h1>${t("settingsTitle")}</h1></div>
+  ${engineSection()}
 
   <section class="card stack"><h2>${t("sGeneral")}</h2>
     <div class="row" style="gap:24px">
@@ -296,6 +319,7 @@ function renderSettings() {
     ${shortcutRow("hotkey", "scDictate")}${shortcutRow("command_hotkey", "scCommand")}${shortcutRow("compare_hotkey", "scCompare")}
   </section>
 
+  ${s.engine === "private" ? `
   <section class="card stack" id="models"><h2>${t("sSpeech")}</h2>
     ${modelRows("speech")}
   </section>
@@ -326,6 +350,7 @@ function renderSettings() {
       ${llmTest.err ? `<span class="small" style="color:var(--record)">${t("testFail")}${esc(llmTest.err)}</span>` : ""}</div>
   </section>
 
+` : ""}
   <section class="card stack"><h2>${t("sOther")}</h2>
     <label class="toggle"><input type="checkbox" id="fillers" ${s.remove_fillers ? "checked" : ""}><span>${t("fillers")}</span></label>
     <label class="toggle"><input type="checkbox" id="autostart" ${s.autostart ? "checked" : ""}><span>${t("autostart")}</span></label>
@@ -344,6 +369,7 @@ function renderOnboarding() {
   const s = snap.settings;
   const model = snap.models.find((m) => m.id === s.speech_model)!;
   const prog = downloads[model.id];
+  const stepReady = s.engine === "cloud" ? s.cloud_code.trim() !== "" : model.downloaded;
   const dots = [0, 1, 2, 3, 4].map((i) => `<i class="${i === obStep ? "on" : ""}"></i>`).join("");
   let body = "";
   if (obStep === 0) {
@@ -355,17 +381,28 @@ function renderOnboarding() {
     const rewrite = snap.models.filter((m) => m.kind === "rewrite");
     const rw = rewrite.find((m) => m.id === s.rewrite_model) ?? rewrite[0];
     const rwProg = rw ? downloads[rw.id] : undefined;
-    body = `<h1 class="title">${t("obModel")}</h1><p class="muted">${t("obModelLead", { mb: model.size_mb })}</p>
+    const privateBlock = `
       <div class="card stack" style="gap:8px"><strong>${esc(model.name)}</strong><div class="small muted">${esc(model.note)}</div>
       ${model.downloaded ? `<div class="banner ok">${t("obModelDone")}</div>`
         : prog !== undefined ? `<div class="progress"><i style="width:${Math.round(prog * 100)}%"></i></div><span class="small muted">${t("downloading")} ${Math.round(prog * 100)}%</span>`
-        : `<button class="btn primary" data-download="${model.id}" style="align-self:flex-start;height:40px">${t("download")}</button>`}</div>
-      ${rw ? `<div class="card stack" style="gap:8px"><strong>${t("obRewrite")}</strong><div class="small muted">${t("obRewriteLead")}</div>
-        <div class="row">${rewrite.map((m) => `<button class="choice" data-use-model="${m.id}" data-model-kind="rewrite" aria-pressed="${m.id === rw.id}">${esc(m.name)} · ${(m.size_mb / 1000).toFixed(1)} GB</button>`).join("")}</div>
-        <div class="small muted">${esc(rw.note)}</div>
+        : `<button class="btn primary" data-download="${model.id}" style="align-self:flex-start;height:40px">${t("download")} · ${model.size_mb} MB</button>`}</div>
+      ${rw ? `<div class="card stack" style="gap:8px"><strong>${t("obRewrite")}: ${esc(rw.name)}</strong><div class="small muted">${t("obRewriteLead")}</div>
         ${rw.downloaded ? `<div class="banner ok">${t("obModelDone")}</div>`
           : rwProg !== undefined ? `<div class="progress"><i style="width:${Math.round(rwProg * 100)}%"></i></div><span class="small muted">${t("downloading")} ${Math.round(rwProg * 100)}%</span>`
-          : `<button class="btn" data-download="${rw.id}" style="align-self:flex-start;height:40px">${t("download")}</button>`}</div>` : ""}`;
+          : `<button class="btn" data-download="${rw.id}" style="align-self:flex-start;height:40px">${t("download")} · ${(rw.size_mb / 1000).toFixed(1)} GB</button>`}</div>` : ""}`;
+    const cloudBlock = `
+      <div class="row">
+        <label class="field" style="flex:1 1 200px"><span>${t("cloudCode")}</span><input type="password" id="cloud-code" value="${esc(s.cloud_code)}" autocomplete="off"></label>
+        <button class="btn" data-action="test-cloud" style="align-self:flex-end;height:34px">${cloudTest.busy ? t("testing") : t("test")}</button>
+      </div>
+      ${cloudTest.ok ? `<div class="banner ok">${t("cloudTestOk")} ${esc(cloudTest.ok)}</div>` : ""}
+      ${cloudTest.err ? `<div class="banner err">${t("testFail")}${esc(cloudTest.err)}</div>` : ""}`;
+    body = `<h1 class="title">${t("obEngine")}</h1><p class="muted">${t("obEngineLead")}</p>
+      <div class="row" style="align-items:stretch">
+        <button class="choice big" data-engine="cloud" aria-pressed="${s.engine === "cloud"}"><div>${t("engineCloud")}</div><div class="small muted" style="font-weight:400">${t("engineCloudDesc")}</div></button>
+        <button class="choice big" data-engine="private" aria-pressed="${s.engine === "private"}"><div>${t("enginePrivate")}</div><div class="small muted" style="font-weight:400">${t("enginePrivateDesc")}</div></button>
+      </div>
+      ${s.engine === "cloud" ? cloudBlock : privateBlock}`;
   } else if (obStep === 2) {
     body = `<h1 class="title">${t("obMic")}</h1><p class="muted">${t("obMicLead")}</p>
       <button class="btn" data-action="mic-check" style="align-self:flex-start;height:40px">${t("obMicBtn")}</button>
@@ -384,8 +421,8 @@ function renderOnboarding() {
       <div class="dots" aria-label="${obStep + 1}/5">${dots}</div></div>
     ${body}
     <div class="row spread"><button class="btn" data-ob="back" ${obStep === 0 ? "disabled" : ""} style="height:40px">${t("back")}</button>
-      <div class="row">${obStep === 1 && !model.downloaded ? `<button class="btn ghost" data-ob="next">${t("skip")}</button>` : ""}
-      <button class="btn primary" data-ob="${obStep === 4 ? "finish" : "next"}" style="height:40px" ${obStep === 1 && !model.downloaded ? "disabled" : ""}>${obStep === 4 ? t("start") : t("next")}</button></div></div>
+      <div class="row">${obStep === 1 && !stepReady ? `<button class="btn ghost" data-ob="next">${t("skip")}</button>` : ""}
+      <button class="btn primary" data-ob="${obStep === 4 ? "finish" : "next"}" style="height:40px" ${obStep === 1 && !stepReady ? "disabled" : ""}>${obStep === 4 ? t("start") : t("next")}</button></div></div>
   </div></div>`;
 }
 
@@ -415,6 +452,7 @@ app.addEventListener("click", async (e) => {
   if (d.record) { recordingField = d.record; render(); return; }
   if (d.download) { downloads[d.download] = 0; render(); await invoke("download_model", { id: d.download }); return; }
   if (d.useModel) { await saveSettings(d.modelKind === "rewrite" ? { rewrite_model: d.useModel } : { speech_model: d.useModel }); return; }
+  if (d.engine) { cloudTest = {}; await saveSettings({ engine: d.engine }); return; }
   if (d.provider) { llmTest = {}; await saveSettings({ rewrite_provider: d.provider }); return; }
   if (d.ob) {
     if (d.ob === "back") obStep = Math.max(0, obStep - 1);
@@ -448,6 +486,16 @@ app.addEventListener("click", async (e) => {
       catch (err) { llmTest = { err: String(err) }; }
       render();
       break;
+    case "test-cloud": {
+      const url = (document.getElementById("cloud-url") as HTMLInputElement | null)?.value.trim() ?? snap.settings.cloud_url;
+      const code = (document.getElementById("cloud-code") as HTMLInputElement | null)?.value.trim() ?? snap.settings.cloud_code;
+      await saveSettings({ cloud_url: url, cloud_code: code });
+      cloudTest = { busy: true }; render();
+      try { cloudTest = { ok: await invoke<string>("test_cloud", { settings: { ...snap.settings, cloud_url: url, cloud_code: code } }) }; }
+      catch (err) { cloudTest = { err: String(err) }; }
+      render();
+      break;
+    }
     case "open-folder":
       await invoke("open_data_folder");
       break;
@@ -485,12 +533,21 @@ app.addEventListener("change", async (e) => {
     const f = readLlmFields();
     return saveSettings({ llm_enabled: f.llm_enabled, llm_endpoint: f.llm_endpoint, llm_model: f.llm_model, llm_api_key: f.llm_api_key, cloud_boost: f.cloud_boost });
   }
+  if (el.id === "cloud-url") return saveSettings({ cloud_url: el.value.trim() });
+  if (el.id === "cloud-code") { cloudTest = {}; return saveSettings({ cloud_code: el.value.trim() }); }
   if (el.id === "fillers") return saveSettings({ remove_fillers: el.checked });
   if (el.id === "autostart") return saveSettings({ autostart: el.checked });
 });
 
 app.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.id === "cloud-code") {
+    // Enable "Next" in onboarding while typing; the value is saved on change.
+    snap.settings.cloud_code = el.value.trim();
+    const next = document.querySelector<HTMLButtonElement>('button[data-ob="next"].primary');
+    if (next) next.disabled = snap.settings.cloud_code === "";
+    return;
+  }
   if (el.id === "search") {
     query = el.value;
     const pos = el.selectionStart;
@@ -563,6 +620,7 @@ listen("open-compare", async () => {
   if (history[0]) openCompare.add(history[0].id);
   page = "history"; render();
 });
+listen("need-code", () => { page = "settings"; flash = { kind: "warn", text: t("needCode") }; render(); });
 listen("need-model", () => { page = "settings"; flash = { kind: "warn", text: t("needModel") }; render(); });
 
 refresh();

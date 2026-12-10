@@ -1,6 +1,11 @@
 # Głos
 
-Private voice dictation for Mac and Windows. Hold a shortcut, speak Polish, English or both in one sentence, and clean text appears wherever your cursor is: Messages, Messenger, WhatsApp, Slack, Teams, Gmail, Word, VS Code. Speech recognition runs on your computer; nothing is sent anywhere unless you turn on Cloud-boost.
+Voice dictation for Mac and Windows. Hold a shortcut, speak Polish, English or both in one sentence, and clean text appears wherever your cursor is: Messages, Messenger, WhatsApp, Slack, Teams, Gmail, Word, VS Code.
+
+Two ways to run it:
+
+- **Głos Cloud (default):** nothing to download. Speech and text go to our EU server (`cloud/`, Vercel Frankfurt), which uses Mistral and deletes them right away.
+- **Private mode:** one-time download of about 2.2 GB; everything runs on the computer, also offline.
 
 ## What it does
 
@@ -16,6 +21,18 @@ Private voice dictation for Mac and Windows. Hold a shortcut, speak Polish, Engl
 | Developer mode | "camel case user id" → `userId`, "snake case max retries" → `max_retries`. |
 | Privacy | No account, no screenshots, audio deleted after each dictation, a counter of bytes ever sent (0 unless Cloud-boost). |
 
+## Set up Głos Cloud (one time, about 10 minutes)
+
+1. **Mistral:** sign in at https://console.mistral.ai, add billing, then API Keys → Create new key. Keep it secret; never put it in the app or the repo.
+2. **Vercel:** Add New → Project → import `achnef/glos`, set **Root Directory** to `cloud`, framework "Other".
+3. In the Vercel project → Settings → Environment Variables add:
+   - `MISTRAL_API_KEY` = your Mistral key
+   - `GLOS_ACCESS_CODES` = one or more codes for testers, comma separated (e.g. `ania-7f3k`)
+4. Deploy. Your address is `https://<project>.vercel.app/v1`. If you name the project `glos-cloud`, it matches the app's default.
+5. In Głos → Ustawienia → Głos Cloud, enter the address and your access code, press **Sprawdź**.
+
+Details: [cloud/README.md](cloud/README.md).
+
 ## Install and test (easiest: download a build)
 
 Every push to `main` builds installers on GitHub.
@@ -25,7 +42,7 @@ Every push to `main` builds installers on GitHub.
 3. Install:
    - **Mac:** open the `.dmg`, drag Głos to Applications. The app is not signed yet, so the first time **right-click Głos → Open → Open**. If macOS says it is damaged, run `xattr -cr /Applications/Głos.app` in Terminal.
    - **Windows:** run the installer. SmartScreen will warn (unsigned): **More info → Run anyway**.
-4. First run walks you through: languages → download the speech model (about 550 MB) and the Polish rewrite model (Bielik 1.5B, 1.7 GB, or 4.5B, 5 GB) → microphone check → a test field. Downloads happen once; after that everything works offline.
+4. First run walks you through: languages → **Głos Cloud** (enter your access code) or **Private mode** (download the speech model, ~550 MB, and the Polish Bielik rewrite model, 1.7 GB) → microphone check → a test field.
 5. **Mac permissions** (required):
    - System Settings → Privacy & Security → **Microphone** → Głos on.
    - System Settings → Privacy & Security → **Accessibility** → Głos on (needed to paste text into other apps). Restart Głos after enabling.
@@ -84,6 +101,8 @@ hold shortcut ──► mic (cpal, 16 kHz, in memory) ──► release
 | `src-tauri/src/insert.rs` | Paste at cursor, copy selection |
 | `src-tauri/src/context.rs` | Active app and browser tab title |
 | `src-tauri/src/models.rs` | Speech and rewrite model catalogue and download |
+| `src-tauri/src/cloud.rs` | Głos Cloud client (WAV upload, access code) |
+| `cloud/` | Głos Cloud server (Vercel, Frankfurt → Mistral) |
 | `src-tauri/src/engine.rs` | Built-in AI engine (llama-server sidecar) lifecycle |
 | `scripts/build-llama-server.*` | Build the engine binary for the current platform |
 | `src-tauri/src/store.rs` | Settings, modes, dictionary, history (JSON in the app data folder) |

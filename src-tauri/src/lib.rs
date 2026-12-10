@@ -3,6 +3,7 @@
 
 mod audio;
 mod cleanup;
+mod cloud;
 mod context;
 mod engine;
 mod insert;
@@ -60,6 +61,17 @@ fn now_ms() -> u64 {
 /// llama-server (if needed) and points the rewrite step at it.
 fn effective_settings(app: &AppHandle, base: &Settings) -> Settings {
     let mut s = base.clone();
+    if s.engine == "cloud" {
+        if s.llm_enabled && !s.cloud_code.trim().is_empty() {
+            s.llm_endpoint = s.cloud_url.clone();
+            s.llm_api_key = s.cloud_code.trim().to_string();
+            s.llm_model = "glos-cloud".into();
+            s.cloud_boost = true; // the person chose Głos Cloud
+        } else {
+            s.llm_enabled = false;
+        }
+        return s;
+    }
     if !s.llm_enabled || s.rewrite_provider != "builtin" {
         return s;
     }
@@ -87,7 +99,7 @@ fn warm_engine(app: &AppHandle) {
     let app = app.clone();
     thread::spawn(move || {
         let s = app.state::<AppState>().settings.lock().unwrap().clone();
-        if s.llm_enabled && s.rewrite_provider == "builtin" {
+        if s.engine == "private" && s.llm_enabled && s.rewrite_provider == "builtin" {
             let _ = effective_settings(&app, &s);
             let _ = app.emit_to("main", "engine-changed", ());
         } else {
@@ -148,7 +160,16 @@ fn start_session(app: &AppHandle, command: bool) {
         return;
     }
     let settings = st.settings.lock().unwrap().clone();
-    if !models::is_downloaded(&st.store.models_dir(), &settings.speech_model) {
+    if settings.engine == "cloud" && settings.cloud_code.trim().is_empty() {
+        pill(app, "error", "no-code", false);
+        show_main(app);
+        let _ = app.emit_to("main", "need-code", ());
+        pill_idle_after(app, 4000);
+        return;
+    }
+    if settings.engine == "private"
+        && !models::is_downloaded(&st.store.models_dir(), &settings.speech_model)
+    {
         pill(app, "error", "no-model", false);
         show_main(app);
         let _ = app.emit_to("main", "need-model", ());
@@ -183,7 +204,7 @@ fn start_session(app: &AppHandle, command: bool) {
         app,
         if command { "command" } else { "listening" },
         &settings.language,
-        false,
+        settings.engine == "cloud",
     );
 }
 
@@ -235,28 +256,50 @@ fn process(
     pill(app, "thinking", "", false);
     let t0 = Instant::now();
 
-    {
-        let mut guard = st.stt.lock().unwrap();
-        let wrong_model = guard
-            .as_ref()
-            .map(|s| s.model_id != settings.speech_model)
-            .unwrap_or(true);
-        if wrong_model {
-            pill(app, "loading", "", false);
-            let path = models::path_for(&st.store.models_dir(), &settings.speech_model)
-                .ok_or("unknown model")?;
-            *guard = Some(stt::Stt::load(&path, &settings.speech_model)?);
-            pill(app, "thinking", "", false);
+    // Speech-to-text: Głos Cloud, or on this computer. If the cloud is unreachable and a
+    // local model is downloaded, fall back to it so dictation keeps working offline.
+    let mut speech_cloud = false;
+    let mut cloud_bytes: u64 = 0;
+    let local_ready = models::is_downloaded(&st.store.models_dir(), &settings.speech_model);
+    let mut raw: Option<String> = None;
+    if settings.engine == "cloud" {
+        match cloud::transcribe(&rec.samples, &settings.language, &settings) {
+            Ok((text, bytes)) => {
+                raw = Some(text);
+                speech_cloud = true;
+                cloud_bytes += bytes;
+            }
+            Err(e) if local_ready && !e.contains("access code") => {
+                eprintln!("cloud failed, using local: {e}")
+            }
+            Err(e) => return Err(e),
         }
     }
-    let raw = {
-        let guard = st.stt.lock().unwrap();
-        let engine = guard.as_ref().ok_or("model not loaded")?;
-        engine.transcribe(
-            &rec.samples,
-            &settings.language,
-            &cleanup::whisper_prompt(&dict, &settings.language),
-        )?
+    let raw = match raw {
+        Some(r) => r,
+        None => {
+            {
+                let mut guard = st.stt.lock().unwrap();
+                let wrong_model = guard
+                    .as_ref()
+                    .map(|s| s.model_id != settings.speech_model)
+                    .unwrap_or(true);
+                if wrong_model {
+                    pill(app, "loading", "", false);
+                    let path = models::path_for(&st.store.models_dir(), &settings.speech_model)
+                        .ok_or("unknown model")?;
+                    *guard = Some(stt::Stt::load(&path, &settings.speech_model)?);
+                    pill(app, "thinking", "", false);
+                }
+            }
+            let guard = st.stt.lock().unwrap();
+            let engine = guard.as_ref().ok_or("model not loaded")?;
+            engine.transcribe(
+                &rec.samples,
+                &settings.language,
+                &cleanup::whisper_prompt(&dict, &settings.language),
+            )?
+        }
     };
     drop(rec);
     if raw.trim().is_empty() {
@@ -273,7 +316,7 @@ fn process(
     let rw = effective_settings(app, &settings);
     let mode = pick_mode(&modes, &active);
 
-    let (text, llm_used, cloud_used, bytes) = if session.command {
+    let (text, llm_used, rewrite_cloud, bytes) = if session.command {
         let selection = session.selection.lock().unwrap().clone();
         match selection {
             Some(sel) => {
@@ -291,6 +334,8 @@ fn process(
     if text.trim().is_empty() {
         return Ok(None);
     }
+    let cloud_used = speech_cloud || rewrite_cloud;
+    let bytes = bytes + cloud_bytes;
 
     insert::paste_text(app, &text)?;
 
@@ -477,6 +522,13 @@ fn save_settings(app: AppHandle, state: State<AppState>, settings: Settings) -> 
             al.disable()
         };
     }
+    if old.engine != new.engine
+        || old.llm_enabled != new.llm_enabled
+        || old.rewrite_provider != new.rewrite_provider
+        || old.rewrite_model != new.rewrite_model
+    {
+        warm_engine(&app);
+    }
     if old.hotkey != new.hotkey
         || old.command_hotkey != new.command_hotkey
         || old.compare_hotkey != new.compare_hotkey
@@ -544,6 +596,12 @@ fn download_model(app: AppHandle, state: State<AppState>, id: String) {
         match res {
             Ok(_) => {
                 let _ = app.emit_to("main", "model-done", json!({ "id": id }));
+                if models::find(&id)
+                    .map(|m| m.kind == "rewrite")
+                    .unwrap_or(false)
+                {
+                    warm_engine(&app);
+                }
             }
             Err(e) => {
                 let _ = app.emit_to("main", "model-error", json!({ "id": id, "error": e }));
@@ -565,6 +623,13 @@ async fn test_llm(app: AppHandle, settings: Settings) -> Result<String, String> 
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn test_cloud(settings: Settings) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || cloud::check(&settings))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Records for `ms` milliseconds and returns the loudness (0..1), for the onboarding mic check.
@@ -711,6 +776,7 @@ pub fn run() {
             wipe_all,
             download_model,
             test_llm,
+            test_cloud,
             mic_check,
             open_data_folder,
             hotkey_status

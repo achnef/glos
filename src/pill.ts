@@ -11,6 +11,7 @@ let levels: number[] = new Array(BARS).fill(0.05);
 let current: PillState = { state: "idle", text: "", cloud: false };
 let hotkey = "CommandOrControl+Shift+Space";
 let platform = "macos";
+let sessionCloud = false;
 
 async function loadSettings() {
   try {
@@ -34,11 +35,11 @@ function render() {
   switch (s.state) {
     case "listening":
     case "command":
-      inner = `${wave()}<span class="tag">${s.state === "command" ? t("pillCommand") : s.text === "auto" ? "PL+EN" : (s.text || "").toUpperCase()}</span>${badge(false)}`;
+      inner = `${wave()}<span class="tag">${s.state === "command" ? t("pillCommand") : s.text === "auto" ? "PL+EN" : (s.text || "").toUpperCase()}</span>${badge(sessionCloud)}`;
       break;
     case "thinking":
     case "loading":
-      inner = `<span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span><span class="label">${s.state === "loading" ? t("pillLoading") : t("pillThinking")}</span>${badge(false)}`;
+      inner = `<span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span><span class="label">${s.state === "loading" ? t("pillLoading") : t("pillThinking")}</span>${badge(sessionCloud)}`;
       break;
     case "inserted":
       inner = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5cc27f" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
@@ -48,7 +49,7 @@ function render() {
       inner = `<span class="dot" style="background:#a3a9b0"></span><span class="label">${t("pillEmpty")}</span>`;
       break;
     case "error":
-      inner = `<span class="dot" style="background:#f06a6a"></span><span class="label strong">${s.text === "no-model" ? t("pillNoModel") : escapeHtml(s.text).slice(0, 80)}</span>`;
+      inner = `<span class="dot" style="background:#f06a6a"></span><span class="label strong">${s.text === "no-model" ? t("pillNoModel") : s.text === "no-code" ? t("pillNoCode") : escapeHtml(s.text).slice(0, 80)}</span>`;
       break;
     default:
       root.className = "pill hidden";
@@ -66,6 +67,7 @@ function escapeHtml(s: string) {
 listen<PillState>("pill-state", async (e) => {
   if (e.payload.state === "listening" || e.payload.state === "command") {
     levels = new Array(BARS).fill(0.05);
+    sessionCloud = e.payload.cloud;
     await loadSettings();
   }
   current = e.payload;

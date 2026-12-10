@@ -153,3 +153,5 @@ table.t tbody tr:last-child > * { border-bottom: 0; }
   .nav { width: auto; flex: none; }
   main { padding: var(--space-6); }
 }
+.choice.big { height: auto; padding: 12px 16px; text-align: left; flex: 1 1 240px; border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 4px; }
+.choice.big[aria-pressed="true"] { padding: 11px 15px; }

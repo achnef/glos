@@ -1,0 +1,113 @@
+//! Głos Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
+//! The Mistral key lives on the server; the app only holds the person's access code.
+
+use crate::store::Settings;
+use std::time::Duration;
+
+/// 16-bit PCM mono WAV from 16 kHz float samples.
+pub fn wav_bytes(samples: &[f32]) -> Vec<u8> {
+    let rate: u32 = 16_000;
+    let data_len = (samples.len() * 2) as u32;
+    let mut out = Vec::with_capacity(44 + data_len as usize);
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&(36 + data_len).to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt ");
+    out.extend_from_slice(&16u32.to_le_bytes()); // fmt chunk size
+    out.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    out.extend_from_slice(&1u16.to_le_bytes()); // mono
+    out.extend_from_slice(&rate.to_le_bytes());
+    out.extend_from_slice(&(rate * 2).to_le_bytes()); // byte rate
+    out.extend_from_slice(&2u16.to_le_bytes()); // block align
+    out.extend_from_slice(&16u16.to_le_bytes()); // bits per sample
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&data_len.to_le_bytes());
+    for s in samples {
+        let v = (s.clamp(-1.0, 1.0) * 32767.0) as i16;
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out
+}
+
+fn base(settings: &Settings) -> String {
+    settings.cloud_url.trim().trim_end_matches('/').to_string()
+}
+
+fn client(secs: u64) -> Result<reqwest::blocking::Client, String> {
+    reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(secs))
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+fn friendly(status: reqwest::StatusCode) -> String {
+    match status.as_u16() {
+        401 => "cloud: invalid access code".into(),
+        413 => "cloud: recording too long".into(),
+        429 => "cloud: limit reached, try again later".into(),
+        _ => format!("cloud: error {status}"),
+    }
+}
+
+/// Returns the transcript and the number of bytes sent.
+pub fn transcribe(
+    samples: &[f32],
+    language: &str,
+    settings: &Settings,
+) -> Result<(String, u64), String> {
+    if settings.cloud_code.trim().is_empty() {
+        return Err("cloud: no access code".into());
+    }
+    let wav = wav_bytes(samples);
+    let sent = wav.len() as u64;
+    let part = reqwest::blocking::multipart::Part::bytes(wav)
+        .file_name("audio.wav")
+        .mime_str("audio/wav")
+        .map_err(|e| e.to_string())?;
+    let mut form = reqwest::blocking::multipart::Form::new().part("file", part);
+    if language == "pl" || language == "en" {
+        form = form.text("language", language.to_string());
+    }
+    let resp = client(30)?
+        .post(format!("{}/audio/transcriptions", base(settings)))
+        .bearer_auth(settings.cloud_code.trim())
+        .multipart(form)
+        .send()
+        .map_err(|e| format!("cloud: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(friendly(resp.status()));
+    }
+    let v: serde_json::Value = resp.json().map_err(|e| e.to_string())?;
+    Ok((v["text"].as_str().unwrap_or("").trim().to_string(), sent))
+}
+
+/// Checks the address and access code (Settings → Test).
+pub fn check(settings: &Settings) -> Result<String, String> {
+    let resp = client(10)?
+        .get(format!("{}/me", base(settings)))
+        .bearer_auth(settings.cloud_code.trim())
+        .send()
+        .map_err(|e| format!("cloud: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(friendly(resp.status()));
+    }
+    let v: serde_json::Value = resp.json().map_err(|e| e.to_string())?;
+    Ok(format!(
+        "{} · {}",
+        v["provider"].as_str().unwrap_or("?"),
+        v["region"].as_str().unwrap_or("?")
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wav_header_is_valid() {
+        let w = wav_bytes(&[0.0, 0.5, -0.5, 1.0]);
+        assert_eq!(&w[0..4], b"RIFF");
+        assert_eq!(&w[8..12], b"WAVE");
+        assert_eq!(w.len(), 44 + 8);
+        assert_eq!(u32::from_le_bytes([w[40], w[41], w[42], w[43]]), 8);
+    }
+}
