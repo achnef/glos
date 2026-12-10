@@ -1,0 +1,665 @@
+//! Głos — hold a shortcut, speak Polish and/or English, clean text lands at your cursor.
+//! Everything runs on this computer unless the person turns on Cloud-boost.
+
+mod audio;
+mod cleanup;
+mod context;
+mod insert;
+mod models;
+mod store;
+mod stt;
+
+use serde::Serialize;
+use serde_json::json;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use store::{DictEntry, HistoryItem, Mode, Settings, Store};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent,
+};
+use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+
+struct Session {
+    command: bool,
+    app: Arc<Mutex<context::ActiveApp>>,
+    selection: Arc<Mutex<Option<String>>>,
+    started: Instant,
+}
+
+struct Hotkeys {
+    dictate: Option<Shortcut>,
+    command: Option<Shortcut>,
+    compare: Option<Shortcut>,
+}
+
+pub struct AppState {
+    store: Store,
+    settings: Mutex<Settings>,
+    recorder: audio::Recorder,
+    stt: Mutex<Option<stt::Stt>>,
+    session: Mutex<Option<Session>>,
+    hotkeys: Mutex<Hotkeys>,
+    busy: Mutex<bool>,
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+// ---------- pill ----------
+
+fn pill(app: &AppHandle, state: &str, text: &str, cloud: bool) {
+    let _ = app.emit_to(
+        "pill",
+        "pill-state",
+        json!({ "state": state, "text": text, "cloud": cloud }),
+    );
+}
+
+fn pill_idle_after(app: &AppHandle, ms: u64) {
+    let app = app.clone();
+    thread::spawn(move || {
+        thread::sleep(Duration::from_millis(ms));
+        let st = app.state::<AppState>();
+        let recording = st.session.lock().unwrap().is_some();
+        let busy = *st.busy.lock().unwrap();
+        if !recording && !busy {
+            pill(&app, "idle", "", false);
+        }
+    });
+}
+
+/// The pill window stays shown and click-through for the whole session; showing and hiding
+/// it per dictation would steal keyboard focus from the app the person is typing in.
+fn place_pill(app: &AppHandle) {
+    let Some(win) = app.get_webview_window("pill") else {
+        return;
+    };
+    if let Ok(Some(monitor)) = win.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let size = monitor.size();
+        let pos = monitor.position();
+        let w = (460.0 * scale) as i32;
+        let h = (72.0 * scale) as i32;
+        let x = pos.x + (size.width as i32 - w) / 2;
+        let y = pos.y + size.height as i32 - h - (72.0 * scale) as i32;
+        let _ = win.set_position(PhysicalPosition::new(x, y));
+    }
+    let _ = win.set_ignore_cursor_events(true);
+    let _ = win.set_always_on_top(true);
+    let _ = win.show();
+}
+
+// ---------- dictation flow ----------
+
+fn start_session(app: &AppHandle, command: bool) {
+    let st = app.state::<AppState>();
+    if st.session.lock().unwrap().is_some() || *st.busy.lock().unwrap() {
+        return;
+    }
+    let settings = st.settings.lock().unwrap().clone();
+    if !models::is_downloaded(&st.store.models_dir(), &settings.speech_model) {
+        pill(app, "error", "no-model", false);
+        show_main(app);
+        let _ = app.emit_to("main", "need-model", ());
+        pill_idle_after(app, 4000);
+        return;
+    }
+
+    let active = Arc::new(Mutex::new(context::ActiveApp::default()));
+    let selection = Arc::new(Mutex::new(None));
+    {
+        // Look up the app (and the selection in command mode) while the person speaks.
+        let active = active.clone();
+        let selection = selection.clone();
+        let app2 = app.clone();
+        thread::spawn(move || {
+            *active.lock().unwrap() = context::active_app();
+            if command {
+                if let Ok(sel) = insert::copy_selection(&app2) {
+                    *selection.lock().unwrap() = sel;
+                }
+            }
+        });
+    }
+    st.recorder.start();
+    *st.session.lock().unwrap() = Some(Session {
+        command,
+        app: active,
+        selection,
+        started: Instant::now(),
+    });
+    pill(
+        app,
+        if command { "command" } else { "listening" },
+        &settings.language,
+        false,
+    );
+}
+
+fn finish_session(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let Some(session) = st.session.lock().unwrap().take() else {
+        return;
+    };
+    *st.busy.lock().unwrap() = true;
+    let rec = st.recorder.stop();
+    let app = app.clone();
+    thread::spawn(move || {
+        let result = process(&app, session, rec);
+        let st = app.state::<AppState>();
+        *st.busy.lock().unwrap() = false;
+        match result {
+            Ok(Some(cloud)) => {
+                pill(&app, "inserted", "", cloud);
+                pill_idle_after(&app, 2200);
+            }
+            Ok(None) => {
+                pill(&app, "empty", "", false);
+                pill_idle_after(&app, 1400);
+            }
+            Err(e) => {
+                pill(&app, "error", &e, false);
+                pill_idle_after(&app, 4500);
+            }
+        }
+    });
+}
+
+/// Returns Some(cloud_used) when text was inserted, None when nothing was heard.
+fn process(
+    app: &AppHandle,
+    session: Session,
+    rec: audio::Recording,
+) -> Result<Option<bool>, String> {
+    if let Some(e) = rec.error {
+        return Err(format!("mic: {e}"));
+    }
+    let audio_ms = rec.duration_ms();
+    if audio_ms < 300 || rec.rms() < 0.002 {
+        return Ok(None);
+    }
+    let st = app.state::<AppState>();
+    let settings = st.settings.lock().unwrap().clone();
+    let dict = st.store.dictionary();
+    pill(app, "thinking", "", false);
+    let t0 = Instant::now();
+
+    {
+        let mut guard = st.stt.lock().unwrap();
+        let wrong_model = guard
+            .as_ref()
+            .map(|s| s.model_id != settings.speech_model)
+            .unwrap_or(true);
+        if wrong_model {
+            pill(app, "loading", "", false);
+            let path = models::path_for(&st.store.models_dir(), &settings.speech_model)
+                .ok_or("unknown model")?;
+            *guard = Some(stt::Stt::load(&path, &settings.speech_model)?);
+            pill(app, "thinking", "", false);
+        }
+    }
+    let raw = {
+        let guard = st.stt.lock().unwrap();
+        let engine = guard.as_ref().ok_or("model not loaded")?;
+        engine.transcribe(
+            &rec.samples,
+            &settings.language,
+            &cleanup::whisper_prompt(&dict, &settings.language),
+        )?
+    };
+    drop(rec);
+    if raw.trim().is_empty() {
+        return Ok(None);
+    }
+
+    // Wait briefly for the app lookup / selection copy started at key-down.
+    let deadline = Instant::now() + Duration::from_millis(600);
+    while session.started.elapsed() < Duration::from_millis(250) && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(20));
+    }
+    let active = session.app.lock().unwrap().clone();
+    let modes = st.store.modes();
+    let mode = pick_mode(&modes, &active);
+
+    let (text, llm_used, cloud_used, bytes) = if session.command {
+        let selection = session.selection.lock().unwrap().clone();
+        match selection {
+            Some(sel) => {
+                let o = cleanup::command(&sel, &raw, &settings, &dict)?;
+                (o.text, o.llm_used, o.cloud_used, o.bytes_sent)
+            }
+            None => return Err("select text first".into()),
+        }
+    } else if let Some(snippet) = cleanup::match_snippet(&raw, &dict) {
+        (snippet, false, false, 0)
+    } else {
+        let o = cleanup::clean(&raw, &settings, &dict, &mode);
+        (o.text, o.llm_used, o.cloud_used, o.bytes_sent)
+    };
+    if text.trim().is_empty() {
+        return Ok(None);
+    }
+
+    insert::paste_text(app, &text)?;
+
+    let item = HistoryItem {
+        id: now_ms(),
+        ts: now_ms(),
+        app: if active.title.is_empty() {
+            active.name.clone()
+        } else {
+            format!("{} · {}", active.name, active.title)
+        },
+        mode: mode.id.clone(),
+        language: settings.language.clone(),
+        raw: raw.clone(),
+        cleaned: text.clone(),
+        words: cleanup::word_count(&text),
+        audio_ms,
+        processing_ms: t0.elapsed().as_millis() as u64,
+        llm_used,
+        cloud_used,
+        command: session.command,
+    };
+    st.store.push_history(item);
+    bump_dictionary_uses(&st.store, &text);
+    if bytes > 0 {
+        let mut s = st.settings.lock().unwrap();
+        s.bytes_sent += bytes;
+        st.store.save_settings(&s);
+    }
+    let _ = app.emit_to("main", "history-updated", ());
+    Ok(Some(cloud_used))
+}
+
+fn pick_mode(modes: &[Mode], active: &context::ActiveApp) -> Mode {
+    let hay = active.haystack();
+    modes
+        .iter()
+        .find(|m| {
+            m.id != "default"
+                && m.apps
+                    .iter()
+                    .any(|a| !a.trim().is_empty() && hay.contains(&a.to_lowercase()))
+        })
+        .or_else(|| modes.iter().find(|m| m.id == "default"))
+        .cloned()
+        .unwrap_or_else(|| store::default_modes().remove(0))
+}
+
+fn bump_dictionary_uses(store: &Store, text: &str) {
+    let lower = text.to_lowercase();
+    let mut dict = store.dictionary();
+    let mut changed = false;
+    for d in dict.iter_mut() {
+        let key = if d.kind == "replace" { &d.to } else { &d.from };
+        if !key.is_empty() && lower.contains(&key.to_lowercase()) {
+            d.uses += 1;
+            changed = true;
+        }
+    }
+    if changed {
+        store.save_dictionary(&dict);
+    }
+}
+
+// ---------- shortcuts ----------
+
+fn register_hotkeys(app: &AppHandle, s: &Settings) -> Result<(), String> {
+    let gs = app.global_shortcut();
+    let _ = gs.unregister_all();
+    let parse = |v: &str| -> Option<Shortcut> {
+        if v.trim().is_empty() {
+            None
+        } else {
+            v.parse::<Shortcut>().ok()
+        }
+    };
+    let hk = Hotkeys {
+        dictate: parse(&s.hotkey),
+        command: parse(&s.command_hotkey),
+        compare: parse(&s.compare_hotkey),
+    };
+    let mut errors = vec![];
+    for (name, sc) in [
+        ("dictate", &hk.dictate),
+        ("command", &hk.command),
+        ("compare", &hk.compare),
+    ] {
+        if let Some(sc) = sc {
+            if let Err(e) = gs.register(sc.clone()) {
+                errors.push(format!("{name}: {e}"));
+            }
+        }
+    }
+    *app.state::<AppState>().hotkeys.lock().unwrap() = hk;
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("; "))
+    }
+}
+
+fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, pressed: bool) {
+    let st = app.state::<AppState>();
+    let (is_dictate, is_command, is_compare) = {
+        let hk = st.hotkeys.lock().unwrap();
+        (
+            hk.dictate.as_ref() == Some(shortcut),
+            hk.command.as_ref() == Some(shortcut),
+            hk.compare.as_ref() == Some(shortcut),
+        )
+    };
+    if is_dictate || is_command {
+        if pressed {
+            start_session(app, is_command);
+        } else {
+            finish_session(app);
+        }
+    } else if is_compare && pressed {
+        show_main(app);
+        let _ = app.emit_to("main", "open-compare", ());
+    }
+}
+
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+// ---------- commands for the UI ----------
+
+#[derive(Serialize)]
+struct ModelStatus {
+    #[serde(flatten)]
+    info: models::ModelInfo,
+    downloaded: bool,
+}
+
+#[derive(Serialize)]
+struct Snapshot {
+    settings: Settings,
+    modes: Vec<Mode>,
+    dictionary: Vec<DictEntry>,
+    models: Vec<ModelStatus>,
+    platform: &'static str,
+    data_dir: String,
+}
+
+#[tauri::command]
+fn get_state(state: State<AppState>) -> Snapshot {
+    let dir = state.store.models_dir();
+    Snapshot {
+        settings: state.settings.lock().unwrap().clone(),
+        modes: state.store.modes(),
+        dictionary: state.store.dictionary(),
+        models: models::MODELS
+            .iter()
+            .map(|m| ModelStatus {
+                info: m.clone(),
+                downloaded: dir.join(m.file).exists(),
+            })
+            .collect(),
+        platform: std::env::consts::OS,
+        data_dir: state.store.dir().to_string_lossy().to_string(),
+    }
+}
+
+#[tauri::command]
+fn save_settings(app: AppHandle, state: State<AppState>, settings: Settings) -> Result<(), String> {
+    let old = state.settings.lock().unwrap().clone();
+    let mut new = settings;
+    new.bytes_sent = old.bytes_sent; // the counter is only ever written by the app
+    state.store.save_settings(&new);
+    *state.settings.lock().unwrap() = new.clone();
+    if old.autostart != new.autostart {
+        let al = app.autolaunch();
+        let _ = if new.autostart {
+            al.enable()
+        } else {
+            al.disable()
+        };
+    }
+    if old.hotkey != new.hotkey
+        || old.command_hotkey != new.command_hotkey
+        || old.compare_hotkey != new.compare_hotkey
+    {
+        register_hotkeys(&app, &new)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn save_modes(state: State<AppState>, modes: Vec<Mode>) {
+    state.store.save_modes(&modes);
+}
+
+#[tauri::command]
+fn reset_modes(state: State<AppState>) -> Vec<Mode> {
+    let m = store::default_modes();
+    state.store.save_modes(&m);
+    m
+}
+
+#[tauri::command]
+fn save_dictionary(state: State<AppState>, dictionary: Vec<DictEntry>) {
+    state.store.save_dictionary(&dictionary);
+}
+
+#[tauri::command]
+fn get_history(state: State<AppState>) -> Vec<HistoryItem> {
+    state.store.history()
+}
+
+#[tauri::command]
+fn delete_history_item(state: State<AppState>, id: u64) {
+    let mut h = state.store.history();
+    h.retain(|i| i.id != id);
+    state.store.save_history(&h);
+}
+
+#[tauri::command]
+fn clear_history(state: State<AppState>) {
+    state.store.save_history(&[]);
+}
+
+#[tauri::command]
+fn wipe_all(app: AppHandle, state: State<AppState>) {
+    state.store.wipe();
+    let fresh = Settings::default();
+    *state.settings.lock().unwrap() = fresh.clone();
+    let _ = register_hotkeys(&app, &fresh);
+}
+
+#[tauri::command]
+fn download_model(app: AppHandle, state: State<AppState>, id: String) {
+    let dir = state.store.models_dir();
+    thread::spawn(move || {
+        let app2 = app.clone();
+        let id2 = id.clone();
+        let res = models::download(&dir, &id, move |p| {
+            let _ = app2.emit_to(
+                "main",
+                "model-progress",
+                json!({ "id": id2, "progress": p }),
+            );
+        });
+        match res {
+            Ok(_) => {
+                let _ = app.emit_to("main", "model-done", json!({ "id": id }));
+            }
+            Err(e) => {
+                let _ = app.emit_to("main", "model-error", json!({ "id": id, "error": e }));
+            }
+        }
+    });
+}
+
+#[tauri::command]
+async fn test_llm(settings: Settings) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || cleanup::test_llm(&settings))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Records for `ms` milliseconds and returns the loudness (0..1), for the onboarding mic check.
+#[tauri::command]
+async fn mic_check(app: AppHandle, ms: u64) -> Result<f32, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let st = app.state::<AppState>();
+        if st.session.lock().unwrap().is_some() {
+            return Err("busy".to_string());
+        }
+        st.recorder.start();
+        thread::sleep(Duration::from_millis(ms.min(5000)));
+        let rec = st.recorder.stop();
+        match rec.error {
+            Some(e) => Err(e),
+            None => Ok(rec.rms()),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn open_data_folder(state: State<AppState>) {
+    let dir = state.store.dir().to_path_buf();
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(dir).spawn();
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("explorer").arg(dir).spawn();
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
+}
+
+#[tauri::command]
+fn hotkey_status(app: AppHandle, state: State<AppState>) -> Result<(), String> {
+    let s = state.settings.lock().unwrap().clone();
+    register_hotkeys(&app, &s)
+}
+
+// ---------- app ----------
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    on_shortcut(
+                        app,
+                        shortcut,
+                        matches!(event.state(), ShortcutState::Pressed),
+                    );
+                })
+                .build(),
+        )
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let dir = app.path().app_data_dir().expect("app data dir");
+            let store = Store::new(dir);
+            let settings = store.settings();
+
+            // Audio level -> pill waveform, at most ~25 updates per second.
+            let last = Arc::new(AtomicU64::new(0));
+            let level_handle = handle.clone();
+            let level: audio::LevelFn = Arc::new(move |rms: f32| {
+                let t = now_ms();
+                if t.saturating_sub(last.load(Ordering::Relaxed)) >= 40 {
+                    last.store(t, Ordering::Relaxed);
+                    let _ = level_handle.emit_to("pill", "pill-level", rms);
+                }
+            });
+
+            app.manage(AppState {
+                store,
+                settings: Mutex::new(settings.clone()),
+                recorder: audio::Recorder::spawn(level),
+                stt: Mutex::new(None),
+                session: Mutex::new(None),
+                hotkeys: Mutex::new(Hotkeys {
+                    dictate: None,
+                    command: None,
+                    compare: None,
+                }),
+                busy: Mutex::new(false),
+            });
+
+            if let Err(e) = register_hotkeys(&handle, &settings) {
+                eprintln!("shortcut registration: {e}");
+            }
+            place_pill(&handle);
+
+            // Tray / menu bar icon.
+            let open_i =
+                MenuItem::with_id(app, "open", "Otwórz Głos / Open Głos", true, None::<&str>)?;
+            let quit_i = MenuItem::with_id(app, "quit", "Zakończ / Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open_i, &quit_i])?;
+            let mut tray = TrayIconBuilder::with_id("glos-tray")
+                .tooltip("Głos")
+                .menu(&menu)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "open" => show_main(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_main(tray.app_handle());
+                    }
+                });
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            tray.build(app)?;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closing the main window keeps Głos running in the tray / menu bar.
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_state,
+            save_settings,
+            save_modes,
+            reset_modes,
+            save_dictionary,
+            get_history,
+            delete_history_item,
+            clear_history,
+            wipe_all,
+            download_model,
+            test_llm,
+            mic_check,
+            open_data_folder,
+            hotkey_status
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Głos");
+}

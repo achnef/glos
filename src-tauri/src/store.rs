@@ -1,0 +1,207 @@
+//! Local persistence. Everything lives in the app data folder as JSON.
+//! Nothing here ever leaves the computer.
+
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// UI language: "pl" or "en".
+    pub ui_language: String,
+    /// Dictation language: "auto" (PL + EN), "pl" or "en".
+    pub language: String,
+    /// Hold to dictate.
+    pub hotkey: String,
+    /// Hold, speak an instruction, release: rewrites the selected text.
+    pub command_hotkey: String,
+    /// Opens the compare view for the last dictation.
+    pub compare_hotkey: String,
+    /// Speech model id (see models.rs).
+    pub speech_model: String,
+    /// Use a local LLM (Ollama, LM Studio, llama-server) for the rewrite step.
+    pub llm_enabled: bool,
+    /// OpenAI-compatible base URL, e.g. http://127.0.0.1:11434/v1 (Ollama).
+    pub llm_endpoint: String,
+    pub llm_model: String,
+    pub llm_api_key: String,
+    /// Allow a non-local LLM endpoint. Off by default: nothing leaves the device.
+    pub cloud_boost: bool,
+    pub remove_fillers: bool,
+    pub autostart: bool,
+    pub play_sounds: bool,
+    pub onboarded: bool,
+    /// Bytes sent to non-local endpoints, ever. Shown on the privacy card.
+    pub bytes_sent: u64,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            ui_language: "pl".into(),
+            language: "auto".into(),
+            hotkey: "CommandOrControl+Shift+Space".into(),
+            command_hotkey: "CommandOrControl+Shift+K".into(),
+            compare_hotkey: "Alt+Shift+Space".into(),
+            speech_model: "large-v3-turbo-q5".into(),
+            llm_enabled: false,
+            llm_endpoint: "http://127.0.0.1:11434/v1".into(),
+            llm_model: "SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0".into(),
+            llm_api_key: String::new(),
+            cloud_boost: false,
+            remove_fillers: true,
+            autostart: false,
+            play_sounds: false,
+            onboarded: false,
+            bytes_sent: 0,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Mode {
+    pub id: String,
+    pub name: String,
+    /// Lower-case fragments of app names that switch this mode on.
+    pub apps: Vec<String>,
+    /// Extra instructions for the rewrite model.
+    pub prompt: String,
+    /// "formal", "informal" or "keep".
+    pub formality: String,
+    pub shorten: bool,
+    pub builtin: bool,
+}
+
+pub fn default_modes() -> Vec<Mode> {
+    let m = |id: &str, name: &str, apps: &[&str], prompt: &str, formality: &str| Mode {
+        id: id.into(),
+        name: name.into(),
+        apps: apps.iter().map(|s| s.to_string()).collect(),
+        prompt: prompt.into(),
+        formality: formality.into(),
+        shorten: false,
+        builtin: true,
+    };
+    vec![
+        m("default", "Domyślny / Default", &[], "Fix punctuation and remove fillers. Change nothing else.", "keep"),
+        m("email", "E-mail", &["mail", "outlook", "gmail", "thunderbird", "spark"],
+          "Format as an email: greeting on its own line, short paragraphs, sign-off on its own line if spoken. Polish: use 'Dzień dobry' rather than 'Witam'.", "formal"),
+        m("chat", "Czat / Chat", &["messages", "wiadomości", "messenger", "whatsapp", "telegram", "signal", "viber", "slack", "teams", "discord", "instagram"],
+          "Casual chat message. Short. No greeting or sign-off unless spoken. No trailing period on one-line messages.", "informal"),
+        m("notes", "Notatki / Notes", &["notion", "obsidian", "notes", "notatki", "onenote", "bear", "evernote"],
+          "Turn into tidy notes: bullet points for lists, short headings if the speaker names sections.", "keep"),
+        m("code", "Kod / Code", &["code", "cursor", "windsurf", "xcode", "intellij", "pycharm", "webstorm", "terminal", "iterm", "warp", "powershell"],
+          "Developer context. Keep identifiers, file names, CLI commands and English technical terms exact. Spoken 'camel case X Y' becomes camelCase, 'snake case' becomes snake_case.", "keep"),
+        m("prompt", "Prompt dla AI / AI prompt", &["claude", "chatgpt", "gemini", "perplexity"],
+          "This is a prompt for an AI assistant. Make it clear and well structured, but keep every detail; do not shorten.", "keep"),
+    ]
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DictEntry {
+    /// "word": a name or term to recognise; "replace": from -> to; "snippet": trigger -> text block.
+    pub kind: String,
+    pub from: String,
+    pub to: String,
+    #[serde(default)]
+    pub uses: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct HistoryItem {
+    pub id: u64,
+    pub ts: u64,
+    pub app: String,
+    pub mode: String,
+    pub language: String,
+    pub raw: String,
+    pub cleaned: String,
+    pub words: usize,
+    pub audio_ms: u64,
+    pub processing_ms: u64,
+    pub llm_used: bool,
+    pub cloud_used: bool,
+    pub command: bool,
+}
+
+pub struct Store {
+    dir: PathBuf,
+}
+
+impl Store {
+    pub fn new(dir: PathBuf) -> Self {
+        let _ = fs::create_dir_all(&dir);
+        let _ = fs::create_dir_all(dir.join("models"));
+        Self { dir }
+    }
+
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    pub fn models_dir(&self) -> PathBuf {
+        self.dir.join("models")
+    }
+
+    fn load<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
+        let text = fs::read_to_string(self.dir.join(name)).ok()?;
+        serde_json::from_str(&text).ok()
+    }
+
+    fn save<T: Serialize>(&self, name: &str, value: &T) {
+        let path = self.dir.join(name);
+        let tmp = self.dir.join(format!("{name}.tmp"));
+        if let Ok(text) = serde_json::to_string_pretty(value) {
+            if fs::write(&tmp, text).is_ok() {
+                let _ = fs::rename(&tmp, &path);
+            }
+        }
+    }
+
+    pub fn settings(&self) -> Settings {
+        self.load("settings.json").unwrap_or_default()
+    }
+    pub fn save_settings(&self, s: &Settings) {
+        self.save("settings.json", s)
+    }
+
+    pub fn modes(&self) -> Vec<Mode> {
+        self.load("modes.json").unwrap_or_else(default_modes)
+    }
+    pub fn save_modes(&self, m: &[Mode]) {
+        self.save("modes.json", &m)
+    }
+
+    pub fn dictionary(&self) -> Vec<DictEntry> {
+        self.load("dictionary.json").unwrap_or_default()
+    }
+    pub fn save_dictionary(&self, d: &[DictEntry]) {
+        self.save("dictionary.json", &d)
+    }
+
+    pub fn history(&self) -> Vec<HistoryItem> {
+        self.load("history.json").unwrap_or_default()
+    }
+    pub fn push_history(&self, item: HistoryItem) {
+        let mut h = self.history();
+        h.insert(0, item);
+        h.truncate(2000);
+        self.save("history.json", &h);
+    }
+    pub fn save_history(&self, h: &[HistoryItem]) {
+        self.save("history.json", &h)
+    }
+
+    /// Deletes history, dictionary, modes and settings. Models stay.
+    pub fn wipe(&self) {
+        for f in [
+            "history.json",
+            "dictionary.json",
+            "modes.json",
+            "settings.json",
+        ] {
+            let _ = fs::remove_file(self.dir.join(f));
+        }
+    }
+}

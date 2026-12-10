@@ -1,2 +1,103 @@
-# glos
-glos
+# Głos
+
+Private voice dictation for Mac and Windows. Hold a shortcut, speak Polish, English or both in one sentence, and clean text appears wherever your cursor is: Messages, Messenger, WhatsApp, Slack, Teams, Gmail, Word, VS Code. Speech recognition runs on your computer; nothing is sent anywhere unless you turn on Cloud-boost.
+
+## What it does
+
+| Feature | How |
+| --- | --- |
+| Dictate anywhere | Hold **⌘⇧Space** (Mac) / **Ctrl+Shift+Space** (Windows), speak, release. Text is pasted at the cursor and your clipboard is restored. |
+| Polish + English | Whisper large-v3 turbo on-device, auto language per dictation, PL/EN mixing. |
+| Clean text | Offline rules always (fillers, spacing, capitals, dictionary). Optional local AI rewrite (Bielik via Ollama) for punctuation, self-corrections ("w czwartek, nie, w piątek"), numbers ("1 200 zł"). |
+| Modes per app | Chat (Messages, Messenger, WhatsApp, Telegram, Signal, Slack, Teams…), E-mail, Notes, Code, AI prompt, plus your own. Browser tabs (messenger.com, web.whatsapp.com, Gmail) are recognised by tab title. |
+| Command mode | Select text, hold **⌘⇧K** / **Ctrl+Shift+K**, say "skróć to" / "make it formal" / "przetłumacz na angielski". Needs the AI rewrite. |
+| Compare view | **⌥⇧Space** / **Alt+Shift+Space** shows exactly what you said vs what was inserted. |
+| Dictionary | Words to recognise, replacements that keep Polish endings (Kowalczik → Kowalczyka), and snippets (say "mój adres", get your full address). |
+| Developer mode | "camel case user id" → `userId`, "snake case max retries" → `max_retries`. |
+| Privacy | No account, no screenshots, audio deleted after each dictation, a counter of bytes ever sent (0 unless Cloud-boost). |
+
+## Install and test (easiest: download a build)
+
+Every push to `main` builds installers on GitHub.
+
+1. Open the repo on GitHub → **Actions** → the latest **Build** run → scroll to **Artifacts**.
+2. Download **Glos-macOS** (`.dmg`) or **Glos-Windows** (`.msi` or `-setup.exe`) and unzip.
+3. Install:
+   - **Mac:** open the `.dmg`, drag Głos to Applications. The app is not signed yet, so the first time **right-click Głos → Open → Open**. If macOS says it is damaged, run `xattr -cr /Applications/Głos.app` in Terminal.
+   - **Windows:** run the installer. SmartScreen will warn (unsigned): **More info → Run anyway**.
+4. First run walks you through: languages → download the speech model (about 550 MB, once) → microphone check → a test field.
+5. **Mac permissions** (required):
+   - System Settings → Privacy & Security → **Microphone** → Głos on.
+   - System Settings → Privacy & Security → **Accessibility** → Głos on (needed to paste text into other apps). Restart Głos after enabling.
+   - When you first dictate in Safari/Chrome, allow Głos to read the tab title (used only to pick Chat vs E-mail mode).
+
+### Test checklist
+
+1. Open Messages / Messenger / WhatsApp, click in the message box, hold the shortcut and say: *"Cześć, będę za dziesięć minut, nie, za piętnaście."* → release. Text should appear in under 2 seconds.
+2. Open Gmail or Mail and dictate a sentence; the history should show the E-mail mode.
+3. Say a mixed sentence: *"Zmergowałem pull request i zrobię deploy na staging."*
+4. Press **⌥⇧Space** / **Alt+Shift+Space** to see what Głos changed.
+5. Add a word in **Słownik** and dictate it.
+6. Optional AI rewrite (recommended for best quality):
+   - Install [Ollama](https://ollama.com), then in a terminal: `ollama pull SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0` (about 5 GB).
+   - Głos → Ustawienia → Redakcja tekstu → turn on, press **Sprawdź**. Then try command mode on selected text.
+
+## Build it yourself
+
+Requirements:
+
+- **Node.js 20+** and **Rust** (https://rustup.rs)
+- **Mac:** Xcode Command Line Tools (`xcode-select --install`) and CMake (`brew install cmake`)
+- **Windows:** Visual Studio 2022 Build Tools ("Desktop development with C++"), CMake, and LLVM (`winget install LLVM.LLVM`); then set `LIBCLANG_PATH=C:\Program Files\LLVM\bin`
+
+```bash
+git clone https://github.com/achnef/glos
+cd glos
+npm install
+npm run tauri dev      # run in development (hot reload for the UI)
+npm run tauri build    # make an installer in src-tauri/target/release/bundle/
+```
+
+The first Rust build compiles whisper.cpp and takes 5–10 minutes; later builds are fast. Run the clean-up tests with `cd src-tauri && cargo test --lib`.
+
+## How it works
+
+```
+hold shortcut ──► mic (cpal, 16 kHz, in memory) ──► release
+   │                                                   │
+   └─ active app + tab title (for the mode)            ▼
+                                   Whisper (whisper.cpp, Metal on Apple Silicon)
+                                                       ▼
+                    snippet? ─► rules (fillers, dictionary, dev identifiers)
+                                                       ▼
+                         optional rewrite: local LLM via OpenAI-compatible API
+                                                       ▼
+                        clipboard + ⌘V / Ctrl+V ─► clipboard restored ─► history
+```
+
+| Path | What |
+| --- | --- |
+| `src-tauri/src/lib.rs` | Shortcuts, dictation flow, tray, commands for the UI |
+| `src-tauri/src/audio.rs` | Microphone capture and resampling |
+| `src-tauri/src/stt.rs` | Whisper speech-to-text, Polish hallucination filter |
+| `src-tauri/src/cleanup.rs` | Rules, modes, LLM rewrite, command mode (with tests) |
+| `src-tauri/src/insert.rs` | Paste at cursor, copy selection |
+| `src-tauri/src/context.rs` | Active app and browser tab title |
+| `src-tauri/src/models.rs` | Speech model catalogue and download |
+| `src-tauri/src/store.rs` | Settings, modes, dictionary, history (JSON in the app data folder) |
+| `src/main.ts` | Main window: Start, Historia, Słownik, Tryby, Ustawienia, onboarding |
+| `src/pill.ts`, `pill.html` | The floating mic pill |
+| `src/i18n.ts` | All UI text in Polish and English |
+
+Design system: https://claude.ai/artifact/Xx9DQhDjW44tgiCUDzBHnt · Screens: https://claude.ai/artifact/V4C82qksao9MQoDbRPon9w
+
+## Status and next steps
+
+This is the first version. It was written without a local compile, so the first CI run may need small fixes. Planned next:
+
+- Code signing and notarisation (Apple Developer account, Windows certificate) and auto-updates
+- Parakeet v3 as an alternative speech model (faster, 25 European languages)
+- Bundled rewrite model so Ollama is not needed
+- Learning from your edits after insertion
+- iOS and Android keyboards
+- Encrypted sync and Teams (later, optional)
