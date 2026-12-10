@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest   # Apple Silicon
+          - platform: macos-15   # Apple Silicon (explicit label: macos-latest queues were stuck)
             name: macOS
           - platform: windows-latest
             name: Windows
