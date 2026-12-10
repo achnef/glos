@@ -58,6 +58,20 @@
     ],
     "macOS": {
       "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "wix": {
+        "language": [
+          "pl-PL"
+        ]
+      },
+      "nsis": {
+        "languages": [
+          "Polish",
+          "English"
+        ],
+        "displayLanguageSelector": false
+      }
     }
   }
 }
