@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Serialize)]
 pub struct ModelInfo {
+    /// "speech" (whisper.cpp) or "rewrite" (GGUF language model for the built-in engine).
+    pub kind: &'static str,
     pub id: &'static str,
     pub name: &'static str,
     pub file: &'static str,
@@ -18,6 +20,7 @@ pub struct ModelInfo {
 
 pub const MODELS: &[ModelInfo] = &[
     ModelInfo {
+        kind: "speech",
         id: "large-v3-turbo-q5",
         name: "Whisper large-v3 turbo (Q5)",
         file: "ggml-large-v3-turbo-q5_0.bin",
@@ -27,6 +30,7 @@ pub const MODELS: &[ModelInfo] = &[
         note: "Best Polish accuracy. Recommended for Apple Silicon and laptops from 2021+.",
     },
     ModelInfo {
+        kind: "speech",
         id: "small",
         name: "Whisper small",
         file: "ggml-small.bin",
@@ -35,12 +39,31 @@ pub const MODELS: &[ModelInfo] = &[
         note: "Faster on older computers, less accurate in Polish.",
     },
     ModelInfo {
+        kind: "speech",
         id: "base",
         name: "Whisper base",
         file: "ggml-base.bin",
         url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
         size_mb: 148,
         note: "Quick test model. Not good enough for daily Polish use.",
+    },
+    ModelInfo {
+        kind: "rewrite",
+        id: "bielik-1.5b",
+        name: "Bielik 1.5B v3 (Q8)",
+        file: "Bielik-1.5B-v3.0-Instruct.Q8_0.gguf",
+        url: "https://huggingface.co/speakleash/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/main/Bielik-1.5B-v3.0-Instruct.Q8_0.gguf",
+        size_mb: 1700,
+        note: "Polish rewrite model by SpeakLeash. Fast, works on most laptops (8 GB RAM).",
+    },
+    ModelInfo {
+        kind: "rewrite",
+        id: "bielik-4.5b",
+        name: "Bielik 4.5B v3 (Q8)",
+        file: "Bielik-4.5B-v3.0-Instruct.Q8_0.gguf",
+        url: "https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF/resolve/main/Bielik-4.5B-v3.0-Instruct.Q8_0.gguf",
+        size_mb: 5060,
+        note: "Best Polish quality. For Apple Silicon or PCs with 16 GB RAM.",
     },
 ];
 

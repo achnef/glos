@@ -39,6 +39,21 @@ jobs:
         shell: pwsh
         run: echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
 
+      - name: Cache built-in AI engine
+        uses: actions/cache@v4
+        with:
+          path: src-tauri/binaries
+          key: llama-server-b12930-${{ runner.os }}-v1
+
+      - name: Build built-in AI engine (macOS)
+        if: runner.os == 'macOS'
+        run: ./scripts/build-llama-server.sh
+
+      - name: Build built-in AI engine (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/build-llama-server.ps1
+
       - name: Install frontend dependencies
         run: npm install
 

@@ -7,13 +7,13 @@ import "./styles.css";
 // ---------- types (mirror src-tauri/src/store.rs) ----------
 type Settings = {
   ui_language: string; language: string; hotkey: string; command_hotkey: string; compare_hotkey: string;
-  speech_model: string; llm_enabled: boolean; llm_endpoint: string; llm_model: string; llm_api_key: string;
+  speech_model: string; llm_enabled: boolean; rewrite_provider: string; rewrite_model: string; llm_endpoint: string; llm_model: string; llm_api_key: string;
   cloud_boost: boolean; remove_fillers: boolean; autostart: boolean; play_sounds: boolean; onboarded: boolean; bytes_sent: number;
 };
 type Mode = { id: string; name: string; apps: string[]; prompt: string; formality: string; shorten: boolean; builtin: boolean };
 type DictEntry = { kind: "word" | "replace" | "snippet"; from: string; to: string; uses: number };
-type ModelStatus = { id: string; name: string; file: string; url: string; size_mb: number; note: string; downloaded: boolean };
-type Snapshot = { settings: Settings; modes: Mode[]; dictionary: DictEntry[]; models: ModelStatus[]; platform: string; data_dir: string };
+type ModelStatus = { kind: "speech" | "rewrite"; id: string; name: string; file: string; url: string; size_mb: number; note: string; downloaded: boolean };
+type Snapshot = { settings: Settings; modes: Mode[]; dictionary: DictEntry[]; models: ModelStatus[]; platform: string; data_dir: string; engine_running: boolean };
 type HistoryItem = {
   id: number; ts: number; app: string; mode: string; language: string; raw: string; cleaned: string; words: number;
   audio_ms: number; processing_ms: number; llm_used: boolean; cloud_used: boolean; command: boolean;
@@ -262,6 +262,23 @@ function shortcutRow(field: "hotkey" | "command_hotkey" | "compare_hotkey", labe
     <button class="btn" data-record="${field}">${t("record")}</button></span></div>`;
 }
 
+function modelRows(kind: "speech" | "rewrite") {
+  const s = snap.settings;
+  const current = kind === "speech" ? s.speech_model : s.rewrite_model;
+  return snap.models.filter((m) => m.kind === kind).map((m) => {
+    const prog = downloads[m.id];
+    const inUse = current === m.id;
+    const size = m.size_mb >= 1000 ? `${(m.size_mb / 1000).toFixed(1)} GB` : `${m.size_mb} ${t("mb")}`;
+    return `<div class="stack" style="gap:6px;padding:8px 0;border-bottom:1px solid var(--line)">
+      <div class="row spread"><div><strong>${esc(m.name)}</strong> <span class="muted small">· ${size}</span><div class="small muted">${esc(m.note)}</div></div>
+      <div class="row">${prog !== undefined ? `<span class="small muted">${t("downloading")} ${Math.round(prog * 100)}%</span>`
+        : m.downloaded ? (inUse ? `<span class="chip brand">${t("active")}</span>` : `<button class="btn" data-use-model="${m.id}" data-model-kind="${kind}">${t("use")}</button>`)
+        : `<button class="btn ${inUse ? "primary" : ""}" data-download="${m.id}">${t("download")}</button>`}</div></div>
+      ${prog !== undefined ? `<div class="progress"><i style="width:${Math.round(prog * 100)}%"></i></div>` : ""}
+    </div>`;
+  }).join("");
+}
+
 function renderSettings() {
   const s = snap.settings;
   const opt = (v: string, label: string, cur: string) => `<option value="${v}" ${v === cur ? "selected" : ""}>${label}</option>`;
@@ -280,32 +297,33 @@ function renderSettings() {
   </section>
 
   <section class="card stack" id="models"><h2>${t("sSpeech")}</h2>
-    ${snap.models.map((m) => {
-      const prog = downloads[m.id];
-      const inUse = s.speech_model === m.id;
-      return `<div class="stack" style="gap:6px;padding:8px 0;border-bottom:1px solid var(--line)">
-        <div class="row spread"><div><strong>${esc(m.name)}</strong> <span class="muted small">· ${m.size_mb} ${t("mb")}</span><div class="small muted">${esc(m.note)}</div></div>
-        <div class="row">${prog !== undefined ? `<span class="small muted">${t("downloading")} ${Math.round(prog * 100)}%</span>`
-          : m.downloaded ? (inUse ? `<span class="chip brand">${t("active")}</span>` : `<button class="btn" data-use-model="${m.id}">${t("use")}</button>`)
-          : `<button class="btn ${inUse ? "primary" : ""}" data-download="${m.id}">${t("download")}</button>`}</div></div>
-        ${prog !== undefined ? `<div class="progress"><i style="width:${Math.round(prog * 100)}%"></i></div>` : ""}
-      </div>`;
-    }).join("")}
+    ${modelRows("speech")}
   </section>
 
   <section class="card stack"><h2>${t("sRewrite")}</h2>
     <p class="muted small">${t("rewriteLead")}</p>
     <label class="toggle"><input type="checkbox" id="llm-enabled" ${s.llm_enabled ? "checked" : ""}><span>${t("rewriteOn")}</span></label>
-    <div class="row">
-      <label class="field" style="flex:2 1 260px"><span>${t("endpoint")}</span><input type="text" id="llm-endpoint" value="${esc(s.llm_endpoint)}"></label>
-      <label class="field" style="flex:1 1 160px"><span>${t("model")}</span><input type="text" id="llm-model" value="${esc(s.llm_model)}"></label>
+    <div class="seg" role="group" aria-label="${t("sRewrite")}" style="align-self:flex-start">
+      <button data-provider="builtin" aria-pressed="${s.rewrite_provider === "builtin"}">${t("providerBuiltin")}</button>
+      <button data-provider="custom" aria-pressed="${s.rewrite_provider === "custom"}">${t("providerCustom")}</button>
     </div>
-    <label class="field"><span>${t("apiKey")}</span><input type="password" id="llm-key" value="${esc(s.llm_api_key)}"></label>
+    ${s.rewrite_provider === "builtin" ? `
+      <p class="small">${t("builtinLead")}</p>
+      ${modelRows("rewrite")}
+      <div class="row small"><span class="dot ${snap.engine_running ? "" : "cloud"}"></span>${snap.engine_running ? t("engineRunning") : t("engineIdle")}</div>
+    ` : `
+      <p class="small">${t("customLead")}</p>
+      <div class="row">
+        <label class="field" style="flex:2 1 260px"><span>${t("endpoint")}</span><input type="text" id="llm-endpoint" value="${esc(s.llm_endpoint)}"></label>
+        <label class="field" style="flex:1 1 160px"><span>${t("model")}</span><input type="text" id="llm-model" value="${esc(s.llm_model)}"></label>
+      </div>
+      <label class="field"><span>${t("apiKey")}</span><input type="password" id="llm-key" value="${esc(s.llm_api_key)}"></label>
+      <p class="small muted">${t("ollamaTip")}</p>
+      <label class="toggle"><input type="checkbox" id="cloud-boost" ${s.cloud_boost ? "checked" : ""}><span><strong>${t("cloudBoost")}</strong><br><span class="small muted">${t("cloudBoostHelp")}</span></span></label>
+    `}
     <div class="row"><button class="btn" data-action="test-llm" ${llmTest.busy ? "disabled" : ""}>${llmTest.busy ? t("testing") : t("test")}</button>
       ${llmTest.ok ? `<span class="small" style="color:var(--success)">${t("testOk")} ${esc(llmTest.ok)}</span>` : ""}
       ${llmTest.err ? `<span class="small" style="color:var(--record)">${t("testFail")}${esc(llmTest.err)}</span>` : ""}</div>
-    <p class="small muted">${t("ollamaTip")}</p>
-    <label class="toggle"><input type="checkbox" id="cloud-boost" ${s.cloud_boost ? "checked" : ""}><span><strong>${t("cloudBoost")}</strong><br><span class="small muted">${t("cloudBoostHelp")}</span></span></label>
   </section>
 
   <section class="card stack"><h2>${t("sOther")}</h2>
@@ -334,11 +352,20 @@ function renderOnboarding() {
       <div class="row">${[["auto", "obBoth"], ["pl", "obPl"], ["en", "obEn"]].map(([v, k]) => `<button class="choice" data-lang="${v}" aria-pressed="${s.language === v}">${t(k as Key)}</button>`).join("")}</div>
       <div class="row"><span class="small muted">${t("uiLang")}:</span><div class="seg"><button data-ui-lang="pl" aria-pressed="${s.ui_language === "pl"}">Polski</button><button data-ui-lang="en" aria-pressed="${s.ui_language === "en"}">English</button></div></div>`;
   } else if (obStep === 1) {
+    const rewrite = snap.models.filter((m) => m.kind === "rewrite");
+    const rw = rewrite.find((m) => m.id === s.rewrite_model) ?? rewrite[0];
+    const rwProg = rw ? downloads[rw.id] : undefined;
     body = `<h1 class="title">${t("obModel")}</h1><p class="muted">${t("obModelLead", { mb: model.size_mb })}</p>
-      <div class="card"><strong>${esc(model.name)}</strong><div class="small muted">${esc(model.note)}</div></div>
+      <div class="card stack" style="gap:8px"><strong>${esc(model.name)}</strong><div class="small muted">${esc(model.note)}</div>
       ${model.downloaded ? `<div class="banner ok">${t("obModelDone")}</div>`
         : prog !== undefined ? `<div class="progress"><i style="width:${Math.round(prog * 100)}%"></i></div><span class="small muted">${t("downloading")} ${Math.round(prog * 100)}%</span>`
-        : `<button class="btn primary" data-download="${model.id}" style="align-self:flex-start;height:40px">${t("download")}</button>`}`;
+        : `<button class="btn primary" data-download="${model.id}" style="align-self:flex-start;height:40px">${t("download")}</button>`}</div>
+      ${rw ? `<div class="card stack" style="gap:8px"><strong>${t("obRewrite")}</strong><div class="small muted">${t("obRewriteLead")}</div>
+        <div class="row">${rewrite.map((m) => `<button class="choice" data-use-model="${m.id}" data-model-kind="rewrite" aria-pressed="${m.id === rw.id}">${esc(m.name)} · ${(m.size_mb / 1000).toFixed(1)} GB</button>`).join("")}</div>
+        <div class="small muted">${esc(rw.note)}</div>
+        ${rw.downloaded ? `<div class="banner ok">${t("obModelDone")}</div>`
+          : rwProg !== undefined ? `<div class="progress"><i style="width:${Math.round(rwProg * 100)}%"></i></div><span class="small muted">${t("downloading")} ${Math.round(rwProg * 100)}%</span>`
+          : `<button class="btn" data-download="${rw.id}" style="align-self:flex-start;height:40px">${t("download")}</button>`}</div>` : ""}`;
   } else if (obStep === 2) {
     body = `<h1 class="title">${t("obMic")}</h1><p class="muted">${t("obMicLead")}</p>
       <button class="btn" data-action="mic-check" style="align-self:flex-start;height:40px">${t("obMicBtn")}</button>
@@ -387,7 +414,8 @@ app.addEventListener("click", async (e) => {
   }
   if (d.record) { recordingField = d.record; render(); return; }
   if (d.download) { downloads[d.download] = 0; render(); await invoke("download_model", { id: d.download }); return; }
-  if (d.useModel) { await saveSettings({ speech_model: d.useModel }); return; }
+  if (d.useModel) { await saveSettings(d.modelKind === "rewrite" ? { rewrite_model: d.useModel } : { speech_model: d.useModel }); return; }
+  if (d.provider) { llmTest = {}; await saveSettings({ rewrite_provider: d.provider }); return; }
   if (d.ob) {
     if (d.ob === "back") obStep = Math.max(0, obStep - 1);
     else if (d.ob === "next") obStep = Math.min(4, obStep + 1);
@@ -438,7 +466,16 @@ app.addEventListener("click", async (e) => {
 function readLlmFields(): Settings {
   const v = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value ?? "";
   const c = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.checked ?? false;
-  return { ...snap.settings, llm_enabled: c("llm-enabled"), llm_endpoint: v("llm-endpoint").trim(), llm_model: v("llm-model").trim(), llm_api_key: v("llm-key"), cloud_boost: c("cloud-boost") };
+  const has = (id: string) => document.getElementById(id) !== null;
+  const s = snap.settings;
+  return {
+    ...s,
+    llm_enabled: has("llm-enabled") ? c("llm-enabled") : s.llm_enabled,
+    llm_endpoint: has("llm-endpoint") ? v("llm-endpoint").trim() : s.llm_endpoint,
+    llm_model: has("llm-model") ? v("llm-model").trim() : s.llm_model,
+    llm_api_key: has("llm-key") ? v("llm-key") : s.llm_api_key,
+    cloud_boost: has("cloud-boost") ? c("cloud-boost") : s.cloud_boost,
+  };
 }
 
 app.addEventListener("change", async (e) => {
@@ -512,7 +549,13 @@ window.addEventListener("keydown", async (e) => {
 
 // ---------- backend events ----------
 listen<{ id: string; progress: number }>("model-progress", (e) => { downloads[e.payload.id] = e.payload.progress; render(); });
-listen<{ id: string }>("model-done", async (e) => { delete downloads[e.payload.id]; await saveSettings({ speech_model: e.payload.id }); await refresh(); });
+listen<{ id: string }>("model-done", async (e) => {
+  delete downloads[e.payload.id];
+  const m = snap.models.find((x) => x.id === e.payload.id);
+  await saveSettings(m?.kind === "rewrite" ? { rewrite_model: e.payload.id } : { speech_model: e.payload.id });
+  await refresh();
+});
+listen("engine-changed", () => refresh());
 listen<{ id: string; error: string }>("model-error", (e) => { delete downloads[e.payload.id]; flash = { kind: "err", text: e.payload.error }; render(); });
 listen("history-updated", async () => { history = await invoke<HistoryItem[]>("get_history"); render(); });
 listen("open-compare", async () => {

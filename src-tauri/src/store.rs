@@ -20,8 +20,13 @@ pub struct Settings {
     pub compare_hotkey: String,
     /// Speech model id (see models.rs).
     pub speech_model: String,
-    /// Use a local LLM (Ollama, LM Studio, llama-server) for the rewrite step.
+    /// Use an AI model for the rewrite step (punctuation, styles, command mode).
     pub llm_enabled: bool,
+    /// "builtin": the engine shipped inside Głos (no install). "custom": an OpenAI-compatible server
+    /// such as Ollama or LM Studio, configured below.
+    pub rewrite_provider: String,
+    /// Built-in rewrite model id (see models.rs).
+    pub rewrite_model: String,
     /// OpenAI-compatible base URL, e.g. http://127.0.0.1:11434/v1 (Ollama).
     pub llm_endpoint: String,
     pub llm_model: String,
@@ -45,7 +50,9 @@ impl Default for Settings {
             command_hotkey: "CommandOrControl+Shift+K".into(),
             compare_hotkey: "Alt+Shift+Space".into(),
             speech_model: "large-v3-turbo-q5".into(),
-            llm_enabled: false,
+            llm_enabled: true,
+            rewrite_provider: "builtin".into(),
+            rewrite_model: "bielik-1.5b".into(),
             llm_endpoint: "http://127.0.0.1:11434/v1".into(),
             llm_model: "SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0".into(),
             llm_api_key: String::new(),

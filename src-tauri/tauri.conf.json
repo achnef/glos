@@ -57,7 +57,7 @@
       "icons/icon.ico"
     ],
     "macOS": {
-      "minimumSystemVersion": "11.0"
+      "minimumSystemVersion": "13.0"
     },
     "windows": {
       "wix": {
@@ -72,6 +72,9 @@
         ],
         "displayLanguageSelector": false
       }
-    }
+    },
+    "externalBin": [
+      "binaries/llama-server"
+    ]
   }
 }

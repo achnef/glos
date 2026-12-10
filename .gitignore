@@ -5,3 +5,4 @@ src-tauri/gen/
 .DS_Store
 *.log
 .env
+src-tauri/binaries/

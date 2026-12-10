@@ -8,7 +8,7 @@ Private voice dictation for Mac and Windows. Hold a shortcut, speak Polish, Engl
 | --- | --- |
 | Dictate anywhere | Hold **⌘⇧Space** (Mac) / **Ctrl+Shift+Space** (Windows), speak, release. Text is pasted at the cursor and your clipboard is restored. |
 | Polish + English | Whisper large-v3 turbo on-device, auto language per dictation, PL/EN mixing. |
-| Clean text | Offline rules always (fillers, spacing, capitals, dictionary). Optional local AI rewrite (Bielik via Ollama) for punctuation, self-corrections ("w czwartek, nie, w piątek"), numbers ("1 200 zł"). |
+| Clean text | Built-in AI engine (llama.cpp) with the Polish Bielik model, downloaded in-app: punctuation, self-corrections ("w czwartek, nie, w piątek"), numbers ("1 200 zł"). Offline rules (fillers, capitals, dictionary) always run too. Nothing else to install. |
 | Modes per app | Chat (Messages, Messenger, WhatsApp, Telegram, Signal, Slack, Teams…), E-mail, Notes, Code, AI prompt, plus your own. Browser tabs (messenger.com, web.whatsapp.com, Gmail) are recognised by tab title. |
 | Command mode | Select text, hold **⌘⇧K** / **Ctrl+Shift+K**, say "skróć to" / "make it formal" / "przetłumacz na angielski". Needs the AI rewrite. |
 | Compare view | **⌥⇧Space** / **Alt+Shift+Space** shows exactly what you said vs what was inserted. |
@@ -25,7 +25,7 @@ Every push to `main` builds installers on GitHub.
 3. Install:
    - **Mac:** open the `.dmg`, drag Głos to Applications. The app is not signed yet, so the first time **right-click Głos → Open → Open**. If macOS says it is damaged, run `xattr -cr /Applications/Głos.app` in Terminal.
    - **Windows:** run the installer. SmartScreen will warn (unsigned): **More info → Run anyway**.
-4. First run walks you through: languages → download the speech model (about 550 MB, once) → microphone check → a test field.
+4. First run walks you through: languages → download the speech model (about 550 MB) and the Polish rewrite model (Bielik 1.5B, 1.7 GB, or 4.5B, 5 GB) → microphone check → a test field. Downloads happen once; after that everything works offline.
 5. **Mac permissions** (required):
    - System Settings → Privacy & Security → **Microphone** → Głos on.
    - System Settings → Privacy & Security → **Accessibility** → Głos on (needed to paste text into other apps). Restart Głos after enabling.
@@ -38,9 +38,8 @@ Every push to `main` builds installers on GitHub.
 3. Say a mixed sentence: *"Zmergowałem pull request i zrobię deploy na staging."*
 4. Press **⌥⇧Space** / **Alt+Shift+Space** to see what Głos changed.
 5. Add a word in **Słownik** and dictate it.
-6. Optional AI rewrite (recommended for best quality):
-   - Install [Ollama](https://ollama.com), then in a terminal: `ollama pull SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0` (about 5 GB).
-   - Głos → Ustawienia → Redakcja tekstu → turn on, press **Sprawdź**. Then try command mode on selected text.
+6. Select some text, hold **⌘⇧K** / **Ctrl+Shift+K** and say *"skróć to"* (command mode).
+7. Ustawienia → Redakcja tekstu → **Sprawdź** tests the built-in engine. Advanced users can switch to their own server (Ollama, LM Studio) there.
 
 ## Build it yourself
 
@@ -53,6 +52,7 @@ Requirements:
 ```bash
 git clone https://github.com/achnef/glos
 cd glos
+./scripts/build-llama-server.sh        # Windows: ./scripts/build-llama-server.ps1 (one-time, builds the AI engine)
 npm install
 npm run tauri dev      # run in development (hot reload for the UI)
 npm run tauri build    # make an installer in src-tauri/target/release/bundle/
@@ -70,7 +70,7 @@ hold shortcut ──► mic (cpal, 16 kHz, in memory) ──► release
                                                        ▼
                     snippet? ─► rules (fillers, dictionary, dev identifiers)
                                                        ▼
-                         optional rewrite: local LLM via OpenAI-compatible API
+             rewrite: built-in llama-server (Bielik) on 127.0.0.1, or your own server
                                                        ▼
                         clipboard + ⌘V / Ctrl+V ─► clipboard restored ─► history
 ```
@@ -83,7 +83,9 @@ hold shortcut ──► mic (cpal, 16 kHz, in memory) ──► release
 | `src-tauri/src/cleanup.rs` | Rules, modes, LLM rewrite, command mode (with tests) |
 | `src-tauri/src/insert.rs` | Paste at cursor, copy selection |
 | `src-tauri/src/context.rs` | Active app and browser tab title |
-| `src-tauri/src/models.rs` | Speech model catalogue and download |
+| `src-tauri/src/models.rs` | Speech and rewrite model catalogue and download |
+| `src-tauri/src/engine.rs` | Built-in AI engine (llama-server sidecar) lifecycle |
+| `scripts/build-llama-server.*` | Build the engine binary for the current platform |
 | `src-tauri/src/store.rs` | Settings, modes, dictionary, history (JSON in the app data folder) |
 | `src/main.ts` | Main window: Start, Historia, Słownik, Tryby, Ustawienia, onboarding |
 | `src/pill.ts`, `pill.html` | The floating mic pill |
@@ -97,7 +99,7 @@ This is the first version. It was written without a local compile, so the first 
 
 - Code signing and notarisation (Apple Developer account, Windows certificate) and auto-updates
 - Parakeet v3 as an alternative speech model (faster, 25 European languages)
-- Bundled rewrite model so Ollama is not needed
+- Głos Cloud (EU) for weak computers and phones
 - Learning from your edits after insertion
 - iOS and Android keyboards
 - Encrypted sync and Teams (later, optional)

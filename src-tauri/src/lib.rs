@@ -4,6 +4,7 @@
 mod audio;
 mod cleanup;
 mod context;
+mod engine;
 mod insert;
 mod models;
 mod store;
@@ -19,7 +20,7 @@ use store::{DictEntry, HistoryItem, Mode, Settings, Store};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent,
+    AppHandle, Emitter, Manager, PhysicalPosition, RunEvent, State, WindowEvent,
 };
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
@@ -45,6 +46,7 @@ pub struct AppState {
     session: Mutex<Option<Session>>,
     hotkeys: Mutex<Hotkeys>,
     busy: Mutex<bool>,
+    engine: engine::LocalEngine,
 }
 
 fn now_ms() -> u64 {
@@ -52,6 +54,46 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
+}
+
+/// Settings with the rewrite endpoint resolved. For the built-in engine this starts
+/// llama-server (if needed) and points the rewrite step at it.
+fn effective_settings(app: &AppHandle, base: &Settings) -> Settings {
+    let mut s = base.clone();
+    if !s.llm_enabled || s.rewrite_provider != "builtin" {
+        return s;
+    }
+    let st = app.state::<AppState>();
+    let dir = st.store.models_dir();
+    match models::path_for(&dir, &s.rewrite_model).filter(|p| p.exists()) {
+        Some(path) => match st.engine.ensure(&path, &s.rewrite_model) {
+            Ok(url) => {
+                s.llm_endpoint = url;
+                s.llm_model = "local".into();
+                s.llm_api_key.clear();
+            }
+            Err(e) => {
+                eprintln!("built-in engine: {e}");
+                s.llm_enabled = false;
+            }
+        },
+        None => s.llm_enabled = false,
+    }
+    s
+}
+
+/// Loads the rewrite model in the background so the first dictation is fast.
+fn warm_engine(app: &AppHandle) {
+    let app = app.clone();
+    thread::spawn(move || {
+        let s = app.state::<AppState>().settings.lock().unwrap().clone();
+        if s.llm_enabled && s.rewrite_provider == "builtin" {
+            let _ = effective_settings(&app, &s);
+            let _ = app.emit_to("main", "engine-changed", ());
+        } else {
+            app.state::<AppState>().engine.stop();
+        }
+    });
 }
 
 // ---------- pill ----------
@@ -228,13 +270,14 @@ fn process(
     }
     let active = session.app.lock().unwrap().clone();
     let modes = st.store.modes();
+    let rw = effective_settings(app, &settings);
     let mode = pick_mode(&modes, &active);
 
     let (text, llm_used, cloud_used, bytes) = if session.command {
         let selection = session.selection.lock().unwrap().clone();
         match selection {
             Some(sel) => {
-                let o = cleanup::command(&sel, &raw, &settings, &dict)?;
+                let o = cleanup::command(&sel, &raw, &rw, &dict)?;
                 (o.text, o.llm_used, o.cloud_used, o.bytes_sent)
             }
             None => return Err("select text first".into()),
@@ -242,7 +285,7 @@ fn process(
     } else if let Some(snippet) = cleanup::match_snippet(&raw, &dict) {
         (snippet, false, false, 0)
     } else {
-        let o = cleanup::clean(&raw, &settings, &dict, &mode);
+        let o = cleanup::clean(&raw, &rw, &dict, &mode);
         (o.text, o.llm_used, o.cloud_used, o.bytes_sent)
     };
     if text.trim().is_empty() {
@@ -396,6 +439,7 @@ struct Snapshot {
     models: Vec<ModelStatus>,
     platform: &'static str,
     data_dir: String,
+    engine_running: bool,
 }
 
 #[tauri::command]
@@ -414,6 +458,7 @@ fn get_state(state: State<AppState>) -> Snapshot {
             .collect(),
         platform: std::env::consts::OS,
         data_dir: state.store.dir().to_string_lossy().to_string(),
+        engine_running: state.engine.is_running(),
     }
 }
 
@@ -508,10 +553,18 @@ fn download_model(app: AppHandle, state: State<AppState>, id: String) {
 }
 
 #[tauri::command]
-async fn test_llm(settings: Settings) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || cleanup::test_llm(&settings))
-        .await
-        .map_err(|e| e.to_string())?
+async fn test_llm(app: AppHandle, settings: Settings) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut s = settings;
+        s.llm_enabled = true;
+        let eff = effective_settings(&app, &s);
+        if !eff.llm_enabled {
+            return Err("rewrite model not downloaded or engine failed to start".to_string());
+        }
+        cleanup::test_llm(&eff)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Records for `ms` milliseconds and returns the loudness (0..1), for the onboarding mic check.
@@ -599,6 +652,7 @@ pub fn run() {
                     compare: None,
                 }),
                 busy: Mutex::new(false),
+                engine: engine::LocalEngine::default(),
             });
 
             if let Err(e) = register_hotkeys(&handle, &settings) {
@@ -633,6 +687,7 @@ pub fn run() {
                 tray = tray.icon(icon.clone());
             }
             tray.build(app)?;
+            warm_engine(&handle);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -660,6 +715,11 @@ pub fn run() {
             open_data_folder,
             hotkey_status
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Głos");
+        .build(tauri::generate_context!())
+        .expect("error while building Głos")
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                app.state::<AppState>().engine.stop();
+            }
+        });
 }
