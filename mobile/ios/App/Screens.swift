@@ -47,6 +47,8 @@ struct HomeView: View {
                     historySection
                 }
                 .padding(16)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Głos")
@@ -311,6 +313,8 @@ struct StylesView: View {
                     }
                 }
                 .padding(16)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle(L("Style", "Styles"))
