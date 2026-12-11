@@ -18,12 +18,17 @@ class MainActivity : ComponentActivity() {
     private val tick = mutableIntStateOf(0)
     lateinit var prefs: Prefs
     lateinit var data: GlosData
+    lateinit var account: Account
+    val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         prefs = Prefs(this)
         data = GlosData(this)
+        account = Account(this)
+        handleLogin(intent)
+        syncInBackground()
         setContent { GlosTheme { GlosApp(this, tick.intValue) } }
     }
 
@@ -40,6 +45,29 @@ class MainActivity : ComponentActivity() {
     }
 
     fun refresh() { tick.intValue++ }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLogin(intent)
+    }
+
+    /** glos://auth#access_token=… from the website login (Google, Apple or email). */
+    private fun handleLogin(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme != "glos" || uri.host != "auth") return
+        val fragment = uri.encodedFragment ?: return
+        background { account.fromRedirect(fragment); account.sync(data) }
+    }
+
+    fun syncInBackground() { if (account.signedIn) background { account.sync(data) } }
+
+    /** Runs network work off the main thread, then refreshes the screens. */
+    fun background(work: () -> Unit) {
+        Thread {
+            try { work() } catch (_: Exception) {}
+            main.post { refresh() }
+        }.start()
+    }
 
     // ---- setup state ----
     fun bubbleEnabled(): Boolean {

@@ -178,6 +178,12 @@ document.querySelectorAll("[data-provider]").forEach(b => b.onclick = async () =
   if (error) note(T("failed"), "err");
 });
 
+// Apps can jump straight to Google or Apple: login.html?provider=google
+const autoProvider = params.get("provider");
+if (sb && (autoProvider === "google" || autoProvider === "apple") && !location.hash && !params.has("code")) {
+  sb.auth.signInWithOAuth({ provider: autoProvider, options: { redirectTo: here } });
+}
+
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
   $("#f-pass").classList.toggle("hidden", b.dataset.tab !== "password");

@@ -67,6 +67,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -111,8 +112,8 @@ fun GlosApp(a: MainActivity, tick: Int) {
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
                 Tab4.HOME -> HomeScreen(a, tick)
-                Tab4.WORDS -> WordsScreen(a)
-                Tab4.STYLES -> StylesScreen(a)
+                Tab4.WORDS -> WordsScreen(a, tick)
+                Tab4.STYLES -> key(tick) { StylesScreen(a) }
                 Tab4.SETTINGS -> SettingsScreen(a, tick)
             }
         }
@@ -158,7 +159,7 @@ private fun HomeScreen(a: MainActivity, tick: Int) {
     val bubble = a.bubbleEnabled()
     val kb = a.keyboardActive()
     val mic = a.micAllowed()
-    val code = a.prefs.accessCode.isNotBlank()
+    val code = a.account.ready()
     val ready = (bubble || kb) && mic && code
     val shown = history.filter { query.isBlank() || it.text.contains(query, true) || it.app.contains(query, true) }
 
@@ -219,13 +220,15 @@ private fun SetupCard(a: MainActivity, bubble: Boolean, mic: Boolean, code: Bool
     val done = listOf(bubble, mic, code).count { it }
     val progress by animateFloatAsState(done / 3f, tween(600), label = "setup")
     var disclosure by remember { mutableStateOf(false) }
+    var login by remember { mutableStateOf(false) }
     Section {
         Text(t("Jeszcze $done z 3 kroków", "$done of 3 steps done"), style = MaterialTheme.typography.titleMedium)
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(6.dp).clip(CircleShape))
         SetupStep(1, t("Włącz dymek Głos", "Turn on the Głos bubble"), t("Pojawia się nad Twoją klawiaturą w każdej aplikacji.", "Appears above your keyboard in every app."), bubble, t("Włącz", "Turn on")) { disclosure = true }
         SetupStep(2, t("Zezwól na mikrofon", "Allow the microphone"), t("Głos słucha tylko, gdy trzymasz dymek.", "Głos only listens while you hold the bubble."), mic, t("Zezwól", "Allow")) { a.askMic() }
-        SetupStep(3, t("Dodaj kod dostępu", "Add your access code"), t("W Ustawieniach, z zaproszenia do bety.", "In Settings, from your beta invitation."), code, null) {}
+        SetupStep(3, t("Zaloguj się", "Sign in"), t("Jedno konto na telefonie i komputerze.", "One account on your phone and computer."), code, t("Zaloguj", "Sign in")) { login = true }
     }
+    if (login) LoginDialog(a) { login = false }
     if (disclosure) AlertDialog(
         onDismissRequest = { disclosure = false },
         title = { Text(a.getString(R.string.disclosure_title)) },
@@ -350,13 +353,14 @@ private fun HistoryRow(a: MainActivity, h: HistoryItem, onDelete: () -> Unit) {
 // ---------------------------------------------------------------- dictionary, replacements, snippets
 
 @Composable
-private fun WordsScreen(a: MainActivity) {
+private fun WordsScreen(a: MainActivity, tick: Int) {
     val t = a::t
     var tab by remember { mutableIntStateOf(0) }
     var words by remember { mutableStateOf(a.data.words()) }
     var reps by remember { mutableStateOf(a.data.replacements()) }
     var snips by remember { mutableStateOf(a.data.snippets()) }
     var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(tick) { words = a.data.words(); reps = a.data.replacements(); snips = a.data.snippets() }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -375,13 +379,13 @@ private fun WordsScreen(a: MainActivity) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                 when (tab) {
                     0 -> items(words, key = { "w" + it.word }) { w ->
-                        EntryRow(w.word, null) { words = words - w; a.data.setWords(words) }
+                        EntryRow(w.word, null) { words = words - w; a.data.setWords(words); a.background { a.account.deleteRemote("word", w.word) } }
                     }
                     1 -> items(reps, key = { "r" + it.from }) { r ->
-                        EntryRow(r.from, r.to) { reps = reps - r; a.data.setReplacements(reps) }
+                        EntryRow(r.from, r.to) { reps = reps - r; a.data.setReplacements(reps); a.background { a.account.deleteRemote("replace", r.from) } }
                     }
                     else -> items(snips, key = { "s" + it.trigger }) { s ->
-                        EntryRow(s.trigger, s.text) { snips = snips - s; a.data.setSnippets(snips) }
+                        EntryRow(s.trigger, s.text) { snips = snips - s; a.data.setSnippets(snips); a.background { a.account.deleteRemote("snippet", s.trigger) } }
                     }
                 }
                 val empty = when (tab) { 0 -> words.isEmpty(); 1 -> reps.isEmpty(); else -> snips.isEmpty() }
@@ -422,6 +426,7 @@ private fun WordsScreen(a: MainActivity) {
                         else -> { snips = (snips + Snippet(first.trim(), second.trim())).distinctBy { it.trigger.lowercase() }; a.data.setSnippets(snips) }
                     }
                     adding = false
+                    a.background { a.account.sync(a.data) }
                 }) { Text(t("Dodaj", "Add")) }
             },
             dismissButton = { TextButton(onClick = { adding = false }) { Text(t("Anuluj", "Cancel")) } },
@@ -459,7 +464,7 @@ private fun StylesScreen(a: MainActivity) {
                         Text(t("Dopasuj styl do aplikacji", "Match the style of the app"), style = MaterialTheme.typography.titleMedium)
                         Text(t("Wyłączone: tylko interpunkcja i usuwanie „yyy”.", "Off: punctuation and filler removal only."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = on, onCheckedChange = { on = it; a.prefs.rewrite = it })
+                    Switch(checked = on, onCheckedChange = { on = it; a.prefs.rewrite = it; a.background { a.account.pushSettings() } })
                 }
             }
         }
@@ -487,7 +492,7 @@ private fun ToneCard(a: MainActivity, key: String, title: String, apps: String) 
         Text(apps, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("formal" to t("Formalnie", "Formal"), "casual" to t("Swobodnie", "Casual"), "very_casual" to t("Luźno", "Very casual")).forEach { (id, label) ->
-                FilterChip(selected = tone == id, onClick = { tone = id; a.prefs.setTone(key, id) }, label = { Text(label) })
+                FilterChip(selected = tone == id, onClick = { tone = id; a.prefs.setTone(key, id); a.background { a.account.pushSettings() } }, label = { Text(label) })
             }
         }
         Box(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(14.dp)) {
@@ -515,32 +520,36 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Header(t("Ustawienia", "Settings")) }
+        item { AccountSection(a, tick) }
         item {
             Section {
-                Text(t("Kod dostępu", "Access code"), style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(code, { code = it.trim(); a.prefs.accessCode = code; a.refresh() }, singleLine = true, shape = RoundedCornerShape(14.dp),
-                    placeholder = { Text(t("Z zaproszenia do bety", "From your beta invitation")) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = {
-                        check = t("Sprawdzam…", "Checking…")
-                        val client = CloudClient(a.prefs.serverUrl, a.prefs.accessCode)
-                        Thread {
-                            val msg = try { t("Działa · ", "Works · ") + client.check() } catch (e: CloudError) {
-                                when (e.kind) {
-                                    CloudError.Kind.NO_CODE -> t("Najpierw wpisz kod", "Enter the code first")
-                                    CloudError.Kind.BAD_CODE -> t("Ten kod nie działa", "This code is not accepted")
-                                    CloudError.Kind.NETWORK -> t("Brak połączenia", "No connection")
-                                    else -> t("Serwer nie odpowiedział", "The server didn't respond")
-                                }
-                            } catch (e: Exception) { t("Serwer nie odpowiedział", "The server didn't respond") }
-                            a.runOnUiThread { check = msg }
-                        }.start()
-                    }) { Text(t("Sprawdź", "Check")) }
-                    Text(check, modifier = Modifier.padding(start = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                TextButton(onClick = { showServer = !showServer }, contentPadding = PaddingValues(0.dp)) { Text(t("Adres serwera", "Server address")) }
+                TextButton(onClick = { showServer = !showServer }, contentPadding = PaddingValues(0.dp)) { Text(t("Kod bety i serwer", "Beta code and server")) }
                 AnimatedVisibility(showServer) {
-                    OutlinedTextField(server, { server = it; a.prefs.serverUrl = it }, singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
+                    Column {
+                        OutlinedTextField(code, { code = it.trim(); a.prefs.accessCode = code; a.refresh() }, singleLine = true, shape = RoundedCornerShape(14.dp),
+                            label = { Text(t("Kod dostępu (opcjonalnie)", "Access code (optional)")) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(server, { server = it; a.prefs.serverUrl = it }, singleLine = true, shape = RoundedCornerShape(14.dp),
+                            label = { Text(t("Serwer", "Server")) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Button(onClick = {
+                                check = t("Sprawdzam…", "Checking…")
+                                Thread {
+                                    val msg = try {
+                                        t("Działa · ", "Works · ") + CloudClient(a.prefs.serverUrl, a.account.bearer()).check()
+                                    } catch (e: CloudError) {
+                                        when (e.kind) {
+                                            CloudError.Kind.NO_CODE -> t("Zaloguj się albo wpisz kod", "Sign in or enter a code")
+                                            CloudError.Kind.BAD_CODE -> t("Nie działa: zaloguj się ponownie", "Not accepted: sign in again")
+                                            CloudError.Kind.NETWORK -> t("Brak połączenia", "No connection")
+                                            else -> t("Serwer nie odpowiedział", "The server didn't respond")
+                                        }
+                                    } catch (e: Exception) { t("Serwer nie odpowiedział", "The server didn't respond") }
+                                    a.runOnUiThread { check = msg }
+                                }.start()
+                            }) { Text(t("Sprawdź połączenie", "Test connection")) }
+                            Text(check, modifier = Modifier.padding(start = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
         }
@@ -550,7 +559,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     val opts = listOf("auto" to "PL + EN", "pl" to t("Polski", "Polish"), "en" to t("Angielski", "English"))
                     opts.forEachIndexed { i, (id, label) ->
-                        SegmentedButton(selected = lang == id, onClick = { lang = id; a.prefs.language = id }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
+                        SegmentedButton(selected = lang == id, onClick = { lang = id; a.prefs.language = id; a.background { a.account.pushSettings() } }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
                     }
                 }
             }
@@ -614,3 +623,123 @@ private fun ToggleRow(label: String, value: Boolean, onChange: (Boolean) -> Unit
     }
 }
 
+
+
+// ---------------------------------------------------------------- account
+
+@Composable
+private fun AccountSection(a: MainActivity, tick: Int) {
+    val t = a::t
+    var login by remember { mutableStateOf(false) }
+    var syncing by remember { mutableStateOf(false) }
+    val signedIn = remember(tick) { a.account.signedIn }
+    Section {
+        Text(t("Konto", "Account"), style = MaterialTheme.typography.titleMedium)
+        if (signedIn) {
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Glos.Cobalt), contentAlignment = Alignment.Center) {
+                    Text(a.account.email.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(a.account.email, style = MaterialTheme.typography.titleSmall)
+                    Text(t("Słownik i style synchronizują się z innymi urządzeniami.", "Dictionary and styles sync with your other devices."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { syncing = true; a.background { a.account.sync(a.data); a.main.post { syncing = false } } }, enabled = !syncing) {
+                    Text(if (syncing) t("Synchronizuję…", "Syncing…") else t("Synchronizuj", "Sync now"))
+                }
+                OutlinedButton(onClick = {
+                    val site = a.prefs.serverUrl.trimEnd('/').removeSuffix("/v1")
+                    a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$site/account.html")))
+                }) { Text(t("Konto w przeglądarce", "Manage online")) }
+            }
+            TextButton(onClick = { a.background { a.account.signOut() } }, contentPadding = PaddingValues(0.dp)) { Text(t("Wyloguj", "Sign out")) }
+        } else {
+            Text(t("Zaloguj się, aby słownik i style były na wszystkich Twoich urządzeniach.", "Sign in to keep your dictionary and styles on all your devices."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            Button(onClick = { login = true }, modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) { Text(t("Zaloguj się lub utwórz konto", "Sign in or create an account")) }
+        }
+    }
+    if (login) LoginDialog(a) { login = false }
+}
+
+@Composable
+fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
+    val t = a::t
+    var mode by remember { mutableIntStateOf(0) } // 0 password, 1 code
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var codeSent by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(false) }
+
+    fun message(e: Exception): String = when ((e as? AuthError)?.kind) {
+        AuthError.Kind.WRONG_LOGIN -> t("Nieprawidłowy e-mail lub hasło.", "Wrong email or password.")
+        AuthError.Kind.EXISTS -> t("Konto z tym e-mailem już istnieje. Zaloguj się.", "An account with this email exists. Sign in instead.")
+        AuthError.Kind.CONFIRM_EMAIL -> t("Sprawdź e-mail i kliknij link, aby potwierdzić konto. Potem zaloguj się.", "Check your email and tap the link to confirm, then sign in.")
+        AuthError.Kind.BAD_CODE -> t("Ten kod nie działa.", "That code doesn't work.")
+        AuthError.Kind.NOT_CONFIGURED -> t("Konta nie są jeszcze włączone.", "Accounts aren't switched on yet.")
+        AuthError.Kind.NETWORK -> t("Brak połączenia.", "No connection.")
+        else -> t("Coś poszło nie tak. Spróbuj ponownie.", "Something went wrong. Try again.")
+    }
+
+    fun run(work: () -> Unit, success: String? = null, close: Boolean = true) {
+        busy = true; msg = ""
+        Thread {
+            try {
+                work()
+                if (close) a.account.sync(a.data)
+                a.main.post { busy = false; ok = true; if (success != null) msg = success; if (close) { a.refresh(); onClose() } }
+            } catch (e: Exception) {
+                a.main.post { busy = false; ok = e is AuthError && e.kind == AuthError.Kind.CONFIRM_EMAIL; msg = message(e) }
+            }
+        }.start()
+    }
+
+    fun web(provider: String) {
+        val url = a.account.let { acc -> try { acc.webLoginUrl() } catch (_: Exception) { null } } ?: return
+        a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$url&provider=$provider")))
+        onClose()
+    }
+
+    val emailOk = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$").matches(email.trim())
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(t("Zaloguj się do Głosu", "Sign in to Głos")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { web("google") }, modifier = Modifier.fillMaxWidth()) { Text(t("Kontynuuj z Google", "Continue with Google")) }
+                OutlinedButton(onClick = { web("apple") }, modifier = Modifier.fillMaxWidth()) { Text(t("Kontynuuj z Apple", "Continue with Apple")) }
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                    SegmentedButton(selected = mode == 0, onClick = { mode = 0; msg = "" }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(t("Hasło", "Password")) }
+                    SegmentedButton(selected = mode == 1, onClick = { mode = 1; msg = "" }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(t("Kod e-mail", "Email code")) }
+                }
+                OutlinedTextField(email, { email = it }, singleLine = true, label = { Text("E-mail") }, modifier = Modifier.fillMaxWidth())
+                if (mode == 0) {
+                    OutlinedTextField(password, { password = it }, singleLine = true, label = { Text(t("Hasło (min. 8 znaków)", "Password (8+ characters)")) },
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                } else if (codeSent) {
+                    OutlinedTextField(code, { code = it.filter { c -> c.isDigit() } }, singleLine = true, label = { Text(t("Kod z e-maila", "Code from the email")) }, modifier = Modifier.fillMaxWidth())
+                }
+                if (msg.isNotEmpty()) Text(msg, color = if (ok) Glos.Ok else Color(0xFFE5484D), style = MaterialTheme.typography.bodySmall)
+                if (mode == 0) TextButton(enabled = !busy && emailOk && password.length >= 8, onClick = { run({ a.account.signUp(email.trim(), password) }) }, contentPadding = PaddingValues(0.dp)) {
+                    Text(t("Nie masz konta? Utwórz je", "No account? Create one"))
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = !busy && emailOk && (mode == 1 && (!codeSent || code.length >= 6) || mode == 0 && password.length >= 8), onClick = {
+                when {
+                    mode == 0 -> run({ a.account.signInPassword(email.trim(), password) })
+                    !codeSent -> run({ a.account.sendCode(email.trim()); a.main.post { codeSent = true } }, t("Wysłaliśmy kod na Twój e-mail.", "We sent a code to your email."), close = false)
+                    else -> run({ a.account.verifyCode(email.trim(), code) })
+                }
+            }) { Text(if (busy) "…" else if (mode == 1 && !codeSent) t("Wyślij kod", "Send code") else t("Zaloguj się", "Sign in")) }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(t("Anuluj", "Cancel")) } },
+    )
+}

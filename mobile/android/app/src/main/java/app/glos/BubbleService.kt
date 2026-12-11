@@ -275,7 +275,7 @@ class BubbleService : AccessibilityService() {
     }
 
     private fun start() {
-        if (prefs.accessCode.isBlank()) { say(getString(R.string.kb_need_code), ::openApp); return }
+        if (!Account(this).ready()) { say(getString(R.string.kb_need_code), ::openApp); return }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             say(getString(R.string.kb_need_mic), ::openApp); return
         }

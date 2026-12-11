@@ -153,7 +153,7 @@ class GlosKeyboard : InputMethodService() {
         if (info != null && isPassword(info.inputType)) {
             flash(getString(R.string.kb_password)); return
         }
-        if (prefs.accessCode.isBlank()) {
+        if (!Account(this).ready()) {
             setStatus(getString(R.string.kb_need_code), ::openApp); return
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -298,8 +298,8 @@ class GlosKeyboard : InputMethodService() {
         micIcon.setImageResource(R.drawable.ic_mic)
         mic.alpha = 1f
         wave.setActive(false)
-        status.text = if (prefs.accessCode.isBlank()) getString(R.string.kb_need_code) else getString(R.string.kb_hold_to_talk)
-        if (prefs.accessCode.isBlank()) statusAction = ::openApp
+        status.text = if (!Account(this).ready()) getString(R.string.kb_need_code) else getString(R.string.kb_hold_to_talk)
+        if (!Account(this).ready()) statusAction = ::openApp
     }
 
     private fun setStatus(text: String, action: (() -> Unit)? = null) {

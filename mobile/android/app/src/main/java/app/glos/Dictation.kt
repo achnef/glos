@@ -7,7 +7,10 @@ import android.content.pm.PackageManager
 object Dictation {
     fun run(context: Context, prefs: Prefs, pcm: ByteArray, packageName: String?): Result<String> = try {
         val data = GlosData(context)
-        val client = CloudClient(prefs.serverUrl, prefs.accessCode)
+        val token = try { Account(context).bearer() } catch (e: AuthError) {
+            throw CloudError(if (e.kind == AuthError.Kind.WRONG_LOGIN) CloudError.Kind.BAD_CODE else CloudError.Kind.NETWORK, e.message ?: "auth")
+        }
+        val client = CloudClient(prefs.serverUrl, token)
         val raw = client.transcribe(Wav.fromPcm16(pcm), prefs.language)
         val snippet = TextRules.matchSnippet(raw, data.snippets().map { it.trigger to it.text })
         val text = snippet ?: run {
