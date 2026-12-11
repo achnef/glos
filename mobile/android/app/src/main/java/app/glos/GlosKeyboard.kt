@@ -209,7 +209,7 @@ class GlosKeyboard : InputMethodService() {
         val pkg = currentInputEditorInfo?.packageName
         if (worker.isShutdown) worker = Executors.newSingleThreadExecutor()
         worker.execute {
-            val result = Dictation.run(prefs, pcm, pkg)
+            val result = Dictation.run(this, prefs, pcm, pkg)
             main.post { if (myJob == job) deliver(result) }
         }
     }
