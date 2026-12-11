@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtype_label">Polski i angielski</string>
+
+    <string name="kb_hold_to_talk">Przytrzymaj i mów albo stuknij, by zacząć</string>
+    <string name="kb_tap_to_finish">Słucham… stuknij, by skończyć</string>
+    <string name="kb_listening">Słucham… puść, by skończyć</string>
+    <string name="kb_writing">Piszę…</string>
+    <string name="kb_need_code">Dodaj kod dostępu w aplikacji Głos (stuknij tutaj)</string>
+    <string name="kb_bad_code">Kod dostępu nie działa. Sprawdź go w aplikacji Głos (stuknij tutaj)</string>
+    <string name="kb_need_mic">Zezwól na mikrofon w aplikacji Głos (stuknij tutaj)</string>
+    <string name="kb_mic_busy">Mikrofon jest zajęty przez inną aplikację</string>
+    <string name="kb_password">Dyktowanie jest wyłączone w polach hasła</string>
+    <string name="kb_too_short">Przytrzymaj trochę dłużej, gdy mówisz</string>
+    <string name="kb_nothing_heard">Nic nie usłyszałem. Spróbuj bliżej telefonu</string>
+    <string name="kb_too_long">Za długie nagranie. Mów krócej niż 2 minuty</string>
+    <string name="kb_limit">Limit wyczerpany. Spróbuj później</string>
+    <string name="kb_offline">Brak połączenia. Sprawdź internet i spróbuj ponownie</string>
+    <string name="kb_server_error">Głos Cloud nie odpowiedział. Spróbuj ponownie</string>
+    <string name="kb_copied">Skopiowano. Wklej tam, gdzie chcesz</string>
+    <string name="kb_undo">Cofnij</string>
+    <string name="kb_undone">Usunięto</string>
+    <string name="kb_language">Język</string>
+    <string name="kb_mic">Mikrofon: przytrzymaj i mów</string>
+    <string name="kb_switch">Następna klawiatura</string>
+    <string name="kb_space">Spacja</string>
+    <string name="kb_backspace">Usuń</string>
+    <string name="kb_enter">Enter</string>
+    <plurals name="kb_done_words">
+        <item quantity="one">Gotowe · %d słowo</item>
+        <item quantity="few">Gotowe · %d słowa</item>
+        <item quantity="many">Gotowe · %d słów</item>
+        <item quantity="other">Gotowe · %d słowa</item>
+    </plurals>
+
+    <string name="style_default">Tekst</string>
+    <string name="style_chat">Czat</string>
+    <string name="style_email">E-mail</string>
+    <string name="style_notes">Notatki</string>
+    <string name="style_prompt">Prompt AI</string>
+
+    <string name="setup_title">Mów w każdej aplikacji. Głos pisze.</string>
+    <string name="setup_not_ready">Cztery szybkie kroki i klawiatura Głos działa w Messengerze, WhatsAppie, Gmailu i każdej innej aplikacji.</string>
+    <string name="setup_ready">Gotowe. Otwórz dowolną aplikację, przełącz na klawiaturę Głos i przytrzymaj mikrofon.</string>
+    <plurals name="words_total">
+        <item quantity="one">Podyktowano już %d słowo</item>
+        <item quantity="few">Podyktowano już %d słowa</item>
+        <item quantity="many">Podyktowano już %d słów</item>
+        <item quantity="other">Podyktowano już %d słowa</item>
+    </plurals>
+    <string name="step1_title">Włącz klawiaturę</string>
+    <string name="step1_text">Na liście włącz Głos. Android pokazuje to samo ostrzeżenie przy każdej klawiaturze; Głos wysyła głos tylko wtedy, gdy trzymasz mikrofon.</string>
+    <string name="step1_button">Otwórz ustawienia klawiatur</string>
+    <string name="step2_title">Wybierz Głos</string>
+    <string name="step2_text">Ustaw Głos jako klawiaturę. Aby wrócić do zwykłej klawiatury, stuknij klawisz z globusem.</string>
+    <string name="step2_button">Wybierz klawiaturę</string>
+    <string name="step3_title">Zezwól na mikrofon</string>
+    <string name="step3_text">Klawiatura słucha tylko wtedy, gdy trzymasz przycisk mikrofonu.</string>
+    <string name="step3_button">Zezwól na mikrofon</string>
+    <string name="step4_title">Dodaj kod dostępu</string>
+    <string name="step4_text">Dostałeś go razem z zaproszeniem do bety.</string>
+    <string name="code_hint">Kod dostępu</string>
+    <string name="check_button">Sprawdź</string>
+    <string name="check_running">Sprawdzam…</string>
+    <string name="check_ok">Działa · %1$s</string>
+    <string name="check_no_code">Najpierw wpisz kod dostępu</string>
+    <string name="check_bad_code">Ten kod dostępu nie działa</string>
+    <string name="check_offline">Brak połączenia z Głos Cloud</string>
+    <string name="check_server">Głos Cloud nie odpowiedział. Spróbuj ponownie</string>
+    <string name="server_toggle">Adres serwera</string>
+    <string name="settings_title">Ustawienia</string>
+    <string name="lang_label">Mówię</string>
+    <string name="lang_auto">Po polsku i angielsku, mieszając</string>
+    <string name="lang_pl">Tylko po polsku</string>
+    <string name="lang_en">Tylko po angielsku</string>
+    <string name="rewrite_label">Dopasuj styl do aplikacji</string>
+    <string name="rewrite_text">Krótko i swobodnie w komunikatorach, uprzejmie w mailach. Wyłączone: tylko poprawa interpunkcji.</string>
+    <string name="try_title">Wypróbuj tutaj</string>
+    <string name="try_hint">Stuknij tutaj, przełącz na Głos i przytrzymaj mikrofon</string>
+    <string name="privacy_note">Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral) i usuwa zaraz potem. Nic nie służy do trenowania modeli. Głos widzi tylko nazwę aplikacji, w której piszesz, żeby dobrać styl.</string>
+</resources>

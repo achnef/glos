@@ -1,0 +1,112 @@
+package app.glos
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+
+class CloudError(val kind: Kind, message: String) : Exception(message) {
+    enum class Kind { NO_CODE, BAD_CODE, TOO_LONG, LIMIT, NETWORK, SERVER }
+}
+
+/**
+ * Głos Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
+ * The Mistral key lives on the server; the phone only holds the person's access code.
+ */
+class CloudClient(baseUrl: String, private val code: String) {
+    private val base = baseUrl.trim().trimEnd('/')
+
+    fun check(): String {
+        val body = call("GET", "/me", null, null, 10_000)
+        val j = try {
+            JSONObject(body)
+        } catch (e: org.json.JSONException) {
+            throw CloudError(CloudError.Kind.SERVER, "unexpected response")
+        }
+        return j.optString("provider", "?") + " · " + j.optString("region", "?")
+    }
+
+    fun transcribe(wav: ByteArray, language: String): String {
+        val form = Multipart().file("file", "audio.wav", "audio/wav", wav)
+        if (language == "pl" || language == "en") form.field("language", language)
+        val ct = form.contentType
+        return parseTranscript(call("POST", "/audio/transcriptions", ct, form.build(), 30_000))
+    }
+
+    fun chat(system: String, user: String): String {
+        val payload = JSONObject()
+            .put("temperature", 0.1)
+            .put("stream", false)
+            .put(
+                "messages",
+                JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", system))
+                    .put(JSONObject().put("role", "user").put("content", user)),
+            )
+        val body = payload.toString().toByteArray(Charsets.UTF_8)
+        return parseChat(call("POST", "/chat/completions", "application/json; charset=utf-8", body, 15_000))
+    }
+
+    private fun call(method: String, path: String, contentType: String?, body: ByteArray?, readTimeoutMs: Int): String {
+        if (code.isBlank()) throw CloudError(CloudError.Kind.NO_CODE, "no access code")
+        if (!base.startsWith("https://") && !base.startsWith("http://")) {
+            throw CloudError(CloudError.Kind.NETWORK, "bad server address")
+        }
+        val conn = try {
+            URL(base + path).openConnection() as HttpURLConnection
+        } catch (e: Exception) {
+            throw CloudError(CloudError.Kind.NETWORK, "bad server address")
+        }
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = 10_000
+            conn.readTimeout = readTimeoutMs
+            conn.useCaches = false
+            conn.setRequestProperty("Authorization", "Bearer " + code.trim())
+            conn.setRequestProperty("Accept", "application/json")
+            if (body != null) {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", contentType)
+                conn.setFixedLengthStreamingMode(body.size)
+                conn.outputStream.use { it.write(body) }
+            }
+            val status = conn.responseCode
+            val stream = if (status in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            if (status !in 200..299) throw errorFor(status)
+            return text
+        } catch (e: CloudError) {
+            throw e
+        } catch (e: IOException) {
+            throw CloudError(CloudError.Kind.NETWORK, e.message ?: "network error")
+        } catch (e: org.json.JSONException) {
+            throw CloudError(CloudError.Kind.SERVER, "unexpected response")
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    companion object {
+        const val DEFAULT_SERVER = "https://glos-topaz.vercel.app/v1"
+
+        fun errorFor(status: Int): CloudError = when (status) {
+            401 -> CloudError(CloudError.Kind.BAD_CODE, "invalid access code")
+            413 -> CloudError(CloudError.Kind.TOO_LONG, "recording too long")
+            429 -> CloudError(CloudError.Kind.LIMIT, "limit reached")
+            else -> CloudError(CloudError.Kind.SERVER, "server error $status")
+        }
+
+        fun parseTranscript(body: String): String = try {
+            JSONObject(body).optString("text", "").trim()
+        } catch (e: org.json.JSONException) {
+            throw CloudError(CloudError.Kind.SERVER, "unexpected response")
+        }
+
+        fun parseChat(body: String): String = try {
+            JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "")
+        } catch (e: org.json.JSONException) {
+            throw CloudError(CloudError.Kind.SERVER, "unexpected response")
+        }
+    }
+}

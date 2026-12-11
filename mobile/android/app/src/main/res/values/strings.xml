@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Głos</string>
+    <string name="keyboard_name" translatable="false">Głos</string>
+    <string name="subtype_label">Polish and English</string>
+
+    <!-- keyboard -->
+    <string name="kb_hold_to_talk">Hold to talk, or tap to start</string>
+    <string name="kb_tap_to_finish">Listening… tap to finish</string>
+    <string name="kb_listening">Listening… release to finish</string>
+    <string name="kb_writing">Writing…</string>
+    <string name="kb_need_code">Add your access code in the Głos app (tap here)</string>
+    <string name="kb_bad_code">Access code not accepted. Check it in the Głos app (tap here)</string>
+    <string name="kb_need_mic">Allow the microphone in the Głos app (tap here)</string>
+    <string name="kb_mic_busy">The microphone is in use by another app</string>
+    <string name="kb_password">Dictation is off in password fields</string>
+    <string name="kb_too_short">Hold a little longer while you speak</string>
+    <string name="kb_nothing_heard">Didn\'t hear anything. Try again closer to the phone</string>
+    <string name="kb_too_long">Recording too long. Keep it under 2 minutes</string>
+    <string name="kb_limit">Limit reached. Try again later</string>
+    <string name="kb_offline">No connection. Check the internet and try again</string>
+    <string name="kb_server_error">Głos Cloud didn\'t respond. Try again</string>
+    <string name="kb_copied">Copied. Paste it where you want</string>
+    <string name="kb_undo">Undo</string>
+    <string name="kb_undone">Removed</string>
+    <string name="kb_language">Language</string>
+    <string name="kb_mic">Microphone: hold to talk</string>
+    <string name="kb_switch">Next keyboard</string>
+    <string name="kb_space">Space</string>
+    <string name="kb_space_label">Głos</string>
+    <string name="kb_backspace">Delete</string>
+    <string name="kb_enter">Enter</string>
+    <plurals name="kb_done_words">
+        <item quantity="one">Done · %d word</item>
+        <item quantity="other">Done · %d words</item>
+    </plurals>
+
+    <string name="style_default">Text</string>
+    <string name="style_chat">Chat</string>
+    <string name="style_email">Email</string>
+    <string name="style_notes">Notes</string>
+    <string name="style_prompt">AI prompt</string>
+
+    <!-- setup -->
+    <string name="setup_title">Speak in any app. Głos writes.</string>
+    <string name="setup_not_ready">Four quick steps and the Głos keyboard works in Messenger, WhatsApp, Gmail and every other app.</string>
+    <string name="setup_ready">All set. Open any app, switch to the Głos keyboard and hold the microphone.</string>
+    <plurals name="words_total">
+        <item quantity="one">%d word dictated so far</item>
+        <item quantity="other">%d words dictated so far</item>
+    </plurals>
+    <string name="step1_title">Turn on the keyboard</string>
+    <string name="step1_text">In the list, switch on Głos. Android shows a standard warning for every keyboard; Głos only sends your voice when you hold the microphone.</string>
+    <string name="step1_button">Open keyboard settings</string>
+    <string name="step2_title">Choose Głos</string>
+    <string name="step2_text">Pick Głos as your keyboard. To go back to your usual keyboard, tap the globe key.</string>
+    <string name="step2_button">Choose keyboard</string>
+    <string name="step3_title">Allow the microphone</string>
+    <string name="step3_text">The keyboard listens only while you hold the microphone button.</string>
+    <string name="step3_button">Allow microphone</string>
+    <string name="step4_title">Add your access code</string>
+    <string name="step4_text">You received it with your beta invitation.</string>
+    <string name="code_hint">Access code</string>
+    <string name="check_button">Check</string>
+    <string name="check_running">Checking…</string>
+    <string name="check_ok">Works · %1$s</string>
+    <string name="check_no_code">Enter the access code first</string>
+    <string name="check_bad_code">This access code is not accepted</string>
+    <string name="check_offline">No connection to Głos Cloud</string>
+    <string name="check_server">Głos Cloud didn\'t respond. Try again</string>
+    <string name="server_toggle">Server address</string>
+    <string name="server_hint">https://…/v1</string>
+    <string name="settings_title">Settings</string>
+    <string name="lang_label">I speak</string>
+    <string name="lang_auto">Polish and English, mixed</string>
+    <string name="lang_pl">Polish only</string>
+    <string name="lang_en">English only</string>
+    <string name="rewrite_label">Match the style of the app</string>
+    <string name="rewrite_text">Short and casual in messengers, polite in email. Off: punctuation fixes only.</string>
+    <string name="try_title">Try it here</string>
+    <string name="try_hint">Tap here, switch to Głos and hold the microphone</string>
+    <string name="privacy_note">Your voice is processed by Głos Cloud on servers in the EU (Mistral) and deleted right after. Nothing is used to train models. Głos sees only the name of the app you type in, to choose the writing style.</string>
+</resources>
