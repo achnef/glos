@@ -28,7 +28,7 @@ Two ways to run it:
 3. In the Vercel project → Settings → Environment Variables add:
    - `MISTRAL_API_KEY` = your Mistral key
    - `GLOS_ACCESS_CODES` = one or more codes for testers, comma separated (e.g. `ania-7f3k`)
-4. Deploy. Your address is `https://<project>.vercel.app/v1`. If you name the project `glos-cloud`, it matches the app's default.
+4. Deploy. Your address is `https://<project>.vercel.app/v1`. The live server is `https://glos-topaz.vercel.app/v1` (the app's default).
 5. In Głos → Ustawienia → Głos Cloud, enter the address and your access code, press **Sprawdź**.
 
 Details: [cloud/README.md](cloud/README.md).
