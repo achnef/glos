@@ -1,0 +1,71 @@
+name: Glos
+options:
+  bundleIdPrefix: app.glos
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: pl
+packages:
+  GlosCore:
+    path: GlosCore
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Glos:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: GlosCore
+      - target: GlosKeyboard
+    entitlements:
+      path: App/Glos.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.glos]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Głos
+        CFBundleDevelopmentRegion: pl
+        CFBundleLocalizations: [pl, en]
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSMicrophoneUsageDescription: "Głos słucha tylko wtedy, gdy trzymasz mikrofon na klawiaturze Głos. / Głos only listens while you hold the microphone on the Głos keyboard."
+        CFBundleURLTypes:
+          - CFBundleURLName: app.glos
+            CFBundleURLSchemes: [glos]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.glos
+        PRODUCT_NAME: Glos
+  GlosKeyboard:
+    type: app-extension
+    platform: iOS
+    sources: [Keyboard]
+    dependencies:
+      - package: GlosCore
+    entitlements:
+      path: Keyboard/Keyboard.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.glos]
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Głos
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: pl-PL
+            RequestsOpenAccess: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.glos.keyboard
+        PRODUCT_NAME: GlosKeyboard
