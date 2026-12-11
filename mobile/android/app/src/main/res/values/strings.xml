@@ -78,7 +78,7 @@
     <string name="rewrite_label">Match the style of the app</string>
     <string name="rewrite_text">Short and casual in messengers, polite in email. Off: punctuation fixes only.</string>
     <string name="try_title">Try it here</string>
-    <string name="try_hint">Tap here, switch to Głos and hold the microphone</string>
+    <string name="try_hint">Tap here and hold the blue Głos bubble above your keyboard</string>
     <string name="privacy_note">Your voice is processed by Głos Cloud on servers in the EU (Mistral) and deleted right after. Nothing is used to train models. Głos sees only the name of the app you type in, to choose the writing style.</string>
 
     <!-- bubble -->
