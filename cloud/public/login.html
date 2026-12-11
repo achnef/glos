@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zaloguj się · Głos</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3355ff">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
+<link rel="stylesheet" href="/auth.css">
+<style>
+main{max-width:440px;margin:24px auto 60px;padding:0 18px}
+.card{padding:34px 30px}
+.providers{display:grid;gap:10px;margin-top:22px}
+.done{text-align:center}
+.done .big{width:64px;height:64px;border-radius:50%;background:var(--cobalt-soft);color:var(--cobalt);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.code{letter-spacing:.4em;font-size:22px;text-align:center;font-weight:700}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span>Głos</a>
+  <div class="right"><div class="lang" role="group" aria-label="Język / Language"><button type="button" data-lang="pl" aria-pressed="true">PL</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div></div>
+</header>
+
+<main>
+  <div class="card" id="card">
+    <!-- sign in / sign up -->
+    <section id="v-auth">
+      <h1 data-i="title">Zaloguj się do Głosu</h1>
+      <p class="muted" data-i="sub">Jedno konto na komputerze, telefonie i w przeglądarce. Słownik i style synchronizują się same.</p>
+
+      <div class="providers">
+        <button class="btn ghost full" type="button" data-provider="google">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
+          <span data-i="google">Kontynuuj z Google</span>
+        </button>
+        <button class="btn ghost full" type="button" data-provider="apple">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>
+          <span data-i="apple">Kontynuuj z Apple</span>
+        </button>
+      </div>
+
+      <div class="or" data-i="or">albo e-mailem</div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true" data-tab="password" data-i="tabPass">Hasło</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="code" data-i="tabCode">Kod z e-maila</button>
+      </div>
+
+      <form id="f-pass" novalidate>
+        <label for="email1" data-i="email">E-mail</label>
+        <input id="email1" type="email" autocomplete="email" required>
+        <label for="pass1" data-i="password">Hasło</label>
+        <input id="pass1" type="password" autocomplete="current-password" minlength="8" required>
+        <div style="display:grid;gap:10px;margin-top:18px">
+          <button class="btn primary full" type="submit" data-i="signIn">Zaloguj się</button>
+          <button class="btn ghost full" type="button" id="b-signup" data-i="signUp">Utwórz konto</button>
+        </div>
+        <p class="small" style="margin:14px 0 0"><button class="link" type="button" id="b-forgot" data-i="forgot">Nie pamiętasz hasła?</button></p>
+      </form>
+
+      <form id="f-code" class="hidden" novalidate>
+        <label for="email2" data-i="email">E-mail</label>
+        <input id="email2" type="email" autocomplete="email" required>
+        <div id="code-box" class="hidden">
+          <label for="code" data-i="codeLabel">Kod z e-maila</label>
+          <input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+        </div>
+        <button class="btn primary full" type="submit" style="margin-top:18px" id="b-code" data-i="sendCode">Wyślij kod</button>
+      </form>
+
+      <p class="note" id="note" role="status" aria-live="polite"></p>
+      <p class="small muted" style="margin-top:18px" data-i="terms">Logując się, akceptujesz zasady bety Głosu. Twój głos jest przetwarzany na serwerach w UE.</p>
+    </section>
+
+    <!-- new password after reset -->
+    <section id="v-reset" class="hidden">
+      <h1 data-i="resetTitle">Ustaw nowe hasło</h1>
+      <form id="f-reset" novalidate>
+        <label for="pass2" data-i="newPassword">Nowe hasło (min. 8 znaków)</label>
+        <input id="pass2" type="password" autocomplete="new-password" minlength="8" required>
+        <button class="btn primary full" type="submit" style="margin-top:18px" data-i="savePassword">Zapisz hasło</button>
+      </form>
+      <p class="note" id="note2" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- signed in, sent back to an app -->
+    <section id="v-done" class="hidden done">
+      <div class="big"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg></div>
+      <h1 data-i="doneTitle">Zalogowano</h1>
+      <p class="muted" data-i="doneApp">Wracamy do aplikacji Głos. Jeśli nic się nie stało, stuknij przycisk.</p>
+      <a class="btn primary" id="b-back" href="#" data-i="openApp">Otwórz aplikację Głos</a>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+
+const EN = {
+  title:"Sign in to Głos", sub:"One account on your computer, phone and browser. Your dictionary and styles sync automatically.",
+  google:"Continue with Google", apple:"Continue with Apple", or:"or with email", tabPass:"Password", tabCode:"Email code",
+  email:"Email", password:"Password", signIn:"Sign in", signUp:"Create account", forgot:"Forgot your password?",
+  codeLabel:"Code from the email", sendCode:"Send code", verify:"Sign in with code",
+  terms:"By signing in you accept the Głos beta terms. Your voice is processed on EU servers.",
+  resetTitle:"Set a new password", newPassword:"New password (at least 8 characters)", savePassword:"Save password",
+  doneTitle:"Signed in", doneApp:"Taking you back to the Głos app. If nothing happens, tap the button.", openApp:"Open the Głos app",
+  badEmail:"Enter a valid email address.", shortPass:"The password needs at least 8 characters.",
+  wrongLogin:"Wrong email or password.", confirm:"Check your email and tap the link to confirm your account.",
+  codeSent:"We sent a code to your email. Enter it below (or tap the link in the email).", badCode:"That code doesn't work. Check it or send a new one.",
+  resetSent:"We sent a link to reset your password.", saved:"Password saved.", notReady:"Accounts aren't switched on yet. Try again soon.",
+  failed:"Something went wrong. Check your connection and try again.", exists:"An account with this email already exists. Sign in instead."
+};
+const PL = {};
+document.querySelectorAll("[data-i]").forEach(el => PL[el.dataset.i] = el.textContent);
+Object.assign(PL, {
+  verify:"Zaloguj się kodem", badEmail:"Wpisz poprawny adres e-mail.", shortPass:"Hasło musi mieć co najmniej 8 znaków.",
+  wrongLogin:"Nieprawidłowy e-mail lub hasło.", confirm:"Sprawdź e-mail i kliknij link, aby potwierdzić konto.",
+  codeSent:"Wysłaliśmy kod na Twój e-mail. Wpisz go poniżej (albo kliknij link w wiadomości).", badCode:"Ten kod nie działa. Sprawdź go albo wyślij nowy.",
+  resetSent:"Wysłaliśmy link do zmiany hasła.", saved:"Hasło zapisane.", notReady:"Konta nie są jeszcze włączone. Spróbuj wkrótce.",
+  failed:"Coś poszło nie tak. Sprawdź połączenie i spróbuj ponownie.", exists:"Konto z tym e-mailem już istnieje. Zaloguj się."
+});
+let lang = "pl";
+try { lang = localStorage.getItem("glos-lang") || ((navigator.language||"pl").startsWith("pl") ? "pl" : "en"); } catch {}
+const T = k => (lang === "en" ? EN : PL)[k] || k;
+function apply(l){
+  lang = l === "en" ? "en" : "pl";
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i]").forEach(el => { const v = (lang === "en" ? EN : PL)[el.dataset.i]; if (v) el.textContent = v; });
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  try { localStorage.setItem("glos-lang", lang); } catch {}
+  if (codeSent) $("#b-code").textContent = T("verify");
+}
+document.querySelectorAll(".lang button").forEach(b => b.onclick = () => apply(b.dataset.lang));
+
+const $ = s => document.querySelector(s);
+const note = (t, cls = "") => { const n = $("#note"); n.textContent = t; n.className = "note " + cls; };
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+let codeSent = false;
+
+// Apps open this page with ?return=glos://auth (phone) or ?return=http://127.0.0.1:<port>/auth (desktop).
+const params = new URLSearchParams(location.search);
+const ret = params.get("return") || "";
+const retOk = /^glos:\/\/auth$/.test(ret) || /^http:\/\/127\.0\.0\.1:\d{2,5}\/auth$/.test(ret);
+const here = location.origin + "/login.html" + (retOk ? "?return=" + encodeURIComponent(ret) : "");
+
+const cfg = await fetch("/v1/config").then(r => r.json()).catch(() => ({}));
+if (!cfg.supabaseUrl) { note(T("notReady"), "err"); document.querySelectorAll("button,input").forEach(e => e.disabled = true); }
+const sb = cfg.supabaseUrl ? createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } }) : null;
+
+function finish(session){
+  if (retOk) {
+    const h = new URLSearchParams({ access_token: session.access_token, refresh_token: session.refresh_token, expires_in: String(session.expires_in || 3600) });
+    const url = ret + "#" + h.toString();
+    $("#v-auth").classList.add("hidden"); $("#v-done").classList.remove("hidden");
+    $("#b-back").href = url;
+    location.href = url;
+  } else {
+    location.replace("/account.html");
+  }
+}
+
+if (sb) {
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") { $("#v-auth").classList.add("hidden"); $("#v-reset").classList.remove("hidden"); return; }
+    if (event === "SIGNED_IN" && session && $("#v-reset").classList.contains("hidden")) finish(session);
+  });
+  const { data } = await sb.auth.getSession();
+  if (data.session && params.has("reset")) { $("#v-auth").classList.add("hidden"); $("#v-reset").classList.remove("hidden"); }
+  else if (data.session && !location.hash.includes("type=recovery")) finish(data.session);
+}
+
+document.querySelectorAll("[data-provider]").forEach(b => b.onclick = async () => {
+  if (!sb) return;
+  const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.provider, options: { redirectTo: here } });
+  if (error) note(T("failed"), "err");
+});
+
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  $("#f-pass").classList.toggle("hidden", b.dataset.tab !== "password");
+  $("#f-code").classList.toggle("hidden", b.dataset.tab !== "code");
+  note("");
+});
+
+async function busy(btn, fn){ btn.disabled = true; try { await fn(); } catch { note(T("failed"), "err"); } finally { btn.disabled = false; } }
+
+$("#f-pass").onsubmit = e => {
+  e.preventDefault();
+  const email = $("#email1").value.trim(), password = $("#pass1").value;
+  if (!emailOk(email)) return note(T("badEmail"), "err");
+  if (password.length < 8) return note(T("shortPass"), "err");
+  busy(e.submitter || $("#f-pass button[type=submit]"), async () => {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) note(T("wrongLogin"), "err");
+  });
+};
+
+$("#b-signup").onclick = () => {
+  const email = $("#email1").value.trim(), password = $("#pass1").value;
+  if (!emailOk(email)) return note(T("badEmail"), "err");
+  if (password.length < 8) return note(T("shortPass"), "err");
+  busy($("#b-signup"), async () => {
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: here } });
+    if (error) return note(/registered|exists/i.test(error.message) ? T("exists") : T("failed"), "err");
+    if (data.user && data.user.identities && data.user.identities.length === 0) return note(T("exists"), "err");
+    if (!data.session) note(T("confirm"), "ok");
+  });
+};
+
+$("#b-forgot").onclick = () => {
+  const email = $("#email1").value.trim();
+  if (!emailOk(email)) return note(T("badEmail"), "err");
+  busy($("#b-forgot"), async () => {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/login.html?reset=1" });
+    note(error ? T("failed") : T("resetSent"), error ? "err" : "ok");
+  });
+};
+
+$("#f-code").onsubmit = e => {
+  e.preventDefault();
+  const email = $("#email2").value.trim();
+  if (!emailOk(email)) return note(T("badEmail"), "err");
+  const btn = $("#b-code");
+  if (!codeSent) {
+    busy(btn, async () => {
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: here } });
+      if (error) return note(T("failed"), "err");
+      codeSent = true; $("#code-box").classList.remove("hidden"); btn.textContent = T("verify"); $("#code").focus();
+      note(T("codeSent"), "ok");
+    });
+  } else {
+    const token = $("#code").value.replace(/\s/g, "");
+    busy(btn, async () => {
+      const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+      if (error) note(T("badCode"), "err");
+    });
+  }
+};
+
+$("#f-reset").onsubmit = e => {
+  e.preventDefault();
+  const password = $("#pass2").value, n = $("#note2");
+  if (password.length < 8) { n.textContent = T("shortPass"); n.className = "note err"; return; }
+  busy($("#f-reset button"), async () => {
+    const { error } = await sb.auth.updateUser({ password });
+    n.textContent = error ? T("failed") : T("saved"); n.className = "note " + (error ? "err" : "ok");
+    if (!error) setTimeout(() => location.replace("/account.html"), 800);
+  });
+};
+
+apply(lang);
+</script>
+</body>
+</html>

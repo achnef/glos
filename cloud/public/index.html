@@ -229,6 +229,30 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
 footer .inner{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;border-top:1px solid var(--line);padding-top:28px;width:100%}
 footer .brand{font-size:17px}
 
+
+.link{color:var(--ink-2);text-decoration:none;padding:8px 12px;border-radius:10px;font-size:15px;font-weight:500}
+.link:hover{color:var(--ink);background:var(--bg-2)}
+.phone-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ticks li{padding-left:30px;position:relative;color:var(--ink-2)}
+.ticks li::before{content:"";position:absolute;left:2px;top:.45em;width:13px;height:7px;border-left:2.5px solid var(--cobalt);border-bottom:2.5px solid var(--cobalt);transform:rotate(-45deg)}
+.phone-mock{display:flex;justify-content:center}
+.pm-screen{position:relative;width:290px;height:560px;border-radius:44px;background:#fff;box-shadow:0 0 0 10px var(--night),0 40px 80px -30px rgba(11,16,32,.5);padding:56px 16px 0;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.pm-head{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pm-head .av{width:30px;height:30px;font-size:12px}
+.pm-msg{max-width:80%;padding:9px 13px;border-radius:18px;font-size:14px}
+.pm-msg.in{background:var(--bg-2);align-self:flex-start}
+.pm-msg.out{background:#d9fdd3;align-self:flex-end;animation:pop 2.8s ease-in-out infinite alternate}
+.pm-input{margin-top:auto;border-radius:22px;box-shadow:inset 0 0 0 1.5px var(--line);padding:10px 14px;color:var(--ink-3);font-size:14px}
+.pm-bubble{position:absolute;right:18px;bottom:236px;width:52px;height:52px;border-radius:50%;background:var(--cobalt);display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 10px 24px -6px rgba(51,85,255,.7);animation:bob 2.4s ease-in-out infinite}
+.pm-bubble i{display:block;width:4px;border-radius:2px;background:#fff;animation:eq 1s ease-in-out infinite}
+.pm-bubble i:nth-child(1){height:12px}.pm-bubble i:nth-child(2){height:22px;animation-delay:.2s}.pm-bubble i:nth-child(3){height:16px;animation-delay:.4s}
+@keyframes eq{50%{transform:scaleY(.45)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.pm-kb{margin:0 -16px;height:178px;background:#e9edf6;display:grid;grid-template-columns:repeat(10,1fr);gap:5px;padding:12px 8px;align-content:start}
+.pm-kb span{height:32px;border-radius:7px;background:#fff}
+@media (max-width:900px){.phone-grid{grid-template-columns:1fr;gap:36px}}
+
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
 .reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.reveal{opacity:1;transform:none}}
@@ -255,6 +279,7 @@ footer .brand{font-size:17px}
         <button type="button" data-lang="pl" aria-pressed="true">PL</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
       </div>
+      <a class="link" href="/login.html" data-i18n="navLogin">Zaloguj się</a>
       <a class="btn primary small" href="#beta" data-i18n="navJoin">Dołącz do bety</a>
     </nav>
   </div>
@@ -275,7 +300,7 @@ footer .brand{font-size:17px}
       <div class="platforms">
         <span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>macOS</span>
         <span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zm8-1.2L21 3v8.5H11zM3 12.5h7v7L3 18.5zm8 0h10V21l-10-1.4z"/></svg>Windows</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span data-i18n="phones">iPhone i Android: beta</span></span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span data-i18n="phones">Android i iPhone</span></span>
       </div>
 
       <div class="demo-wrap" aria-label="Przykład: dyktowanie w komunikatorze" data-i18n-aria="demoAria" role="img">
@@ -427,6 +452,32 @@ footer .brand{font-size:17px}
     </div>
   </section>
 
+  <section class="phone" aria-labelledby="phone-h">
+    <div class="wrap phone-grid">
+      <div>
+        <span class="eyebrow" data-i18n="phoneEy">Na telefonie</span>
+        <h2 id="phone-h" data-i18n="phoneH">Dymek, który pisze za Ciebie w każdej aplikacji</h2>
+        <p class="sub" style="margin-bottom:24px" data-i18n="phoneSub">Na Androidzie Głos to mały dymek nad Twoją zwykłą klawiaturą. Przytrzymaj go i mów, a tekst trafi do WhatsAppa, Messengera czy Gmaila. Na iPhonie działa jako klawiatura Głos.</p>
+        <ul class="ticks">
+          <li data-i18n="ph1">Zostajesz przy Gboard albo klawiaturze Samsunga</li>
+          <li data-i18n="ph2">Przesuń dymek w dowolne miejsce, zmień jego rozmiar</li>
+          <li data-i18n="ph3">Słownik, zamiany i gotowe fragmenty, także na telefonie</li>
+          <li data-i18n="ph4">Jedno konto: słownik i style synchronizują się z komputerem</li>
+        </ul>
+      </div>
+      <div class="phone-mock reveal" aria-hidden="true">
+        <div class="pm-screen">
+          <div class="pm-head"><span class="av" style="background:#25b366">W</span><b>Kasia</b></div>
+          <div class="pm-msg in">Idziemy jutro na siłownię?</div>
+          <div class="pm-msg out">Jasne, będę o 18:00. Weź ręcznik!</div>
+          <div class="pm-input">Wiadomość</div>
+          <div class="pm-bubble"><i></i><i></i><i></i></div>
+          <div class="pm-kb"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="cennik" class="pricing" aria-labelledby="price-h">
     <div class="wrap">
       <div class="center">
@@ -469,7 +520,7 @@ footer .brand{font-size:17px}
         <details><summary data-i18n="q1">Czy Głos dobrze radzi sobie z polskim?</summary><p data-i18n="a1">Tak. Głos jest strojony i testowany na polskiej mowie: zapisuje ą, ę, ł, ż, poprawnie odmienia nazwy ze słownika i zapisuje liczby oraz kwoty tak, jak piszą Polacy.</p></details>
         <details><summary data-i18n="q2">Gdzie trafia moje nagranie?</summary><p data-i18n="a2">W Głos Cloud na serwer w UE, który przekazuje je do Mistral (francuska firma, serwery w Europie) i usuwa po przetworzeniu. W trybie prywatnym nagranie nie opuszcza komputera.</p></details>
         <details><summary data-i18n="q3">W jakich aplikacjach działa?</summary><p data-i18n="a3">We wszystkich, w których możesz wpisać tekst: komunikatory, poczta, dokumenty, przeglądarka, edytory kodu. Głos wstawia tekst w miejscu kursora.</p></details>
-        <details><summary data-i18n="q4">Czy jest wersja na telefon?</summary><p data-i18n="a4">Tak, klawiatura Głos na Androida i iPhone’a jest w becie. Osoby z listy dostaną ją pierwsze.</p></details>
+        <details><summary data-i18n="q4">Czy jest wersja na telefon?</summary><p data-i18n="a4">Tak. Na Androidzie Głos to dymek nad klawiaturą, na iPhonie klawiatura Głos. Obie wersje są w becie, a osoby z listy dostaną je pierwsze.</p></details>
         <details><summary data-i18n="q5">Czy mogę używać Głosu w firmie?</summary><p data-i18n="a5">Tak. Plan Zespoły daje wspólny słownik, możliwość wymuszenia trybu prywatnego, fakturę VAT i umowę powierzenia przetwarzania danych.</p></details>
       </div>
     </div>
@@ -501,11 +552,11 @@ footer .brand{font-size:17px}
 <script>
 (function(){
   var EN = {
-    skip:"Skip to content", navHow:"How it works", navPrivacy:"Privacy", navPricing:"Pricing", navJoin:"Join the beta",
+    skip:"Skip to content", navHow:"How it works", navPrivacy:"Privacy", navPricing:"Pricing", navJoin:"Join the beta", navLogin:"Sign in",
     newTag:"Beta", newText:"Polish and English in one sentence",
     h1a:"Speak in", h1b:"Głos writes.",
     lead:"Hold a key and say what you want to write. Głos drops the ums, fixes punctuation and puts clean text wherever your cursor is.",
-    emailPh:"you@email.com", joinBtn:"Join the beta", phones:"iPhone and Android: beta",
+    emailPh:"you@email.com", joinBtn:"Join the beta", phones:"Android and iPhone", phoneEy:"On your phone", phoneH:"A bubble that writes for you in every app", phoneSub:"On Android, Głos is a small bubble above your normal keyboard. Hold it and speak, and the text lands in WhatsApp, Messenger or Gmail. On iPhone it works as the Głos keyboard.", ph1:"Keep using Gboard or the Samsung keyboard", ph2:"Move the bubble anywhere and change its size", ph3:"Dictionary, replacements and snippets on your phone too", ph4:"One account: your dictionary and styles sync with your computer",
     demoAria:"Example: dictating in a messenger", phMsg:"Write a message…",
     appsLead:"Works everywhere you type. No plugins.",
     speedEy:"Speed", speedH:"You speak almost 4 times faster than you type",
@@ -548,7 +599,7 @@ footer .brand{font-size:17px}
     q1:"How well does Głos handle Polish?", a1:"Very well. Głos is tuned and tested on Polish speech: it writes ą, ę, ł, ż, inflects names from your dictionary and writes numbers and amounts the Polish way.",
     q2:"Where does my recording go?", a2:"With Głos Cloud, to our EU server, which passes it to Mistral (a French company with European servers) and deletes it after processing. In private mode it never leaves your computer.",
     q3:"Which apps does it work in?", a3:"Any app where you can type: messengers, email, documents, browsers, code editors. Głos inserts the text at your cursor.",
-    q4:"Is there a phone version?", a4:"Yes, the Głos keyboard for Android and iPhone is in beta. People on the list get it first.",
+    q4:"Is there a phone version?", a4:"Yes. On Android Głos is a floating bubble above your keyboard; on iPhone it is the Głos keyboard. Both are in beta, and people on the list get them first.",
     q5:"Can I use Głos at work?", a5:"Yes. The Teams plan adds a shared dictionary, the option to enforce private mode, VAT invoices and a data processing agreement.",
     betaH:"Stop typing. Start talking.", betaSub:"Leave your email. We'll send the installer and your access code when it's your turn.",
     foot:"Dictation in Polish and English. Made in Poland.",

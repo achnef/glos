@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twoje konto · Głos</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3355ff">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
+<link rel="stylesheet" href="/auth.css">
+<style>
+main{max-width:1080px;margin:8px auto 60px;padding:0 24px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px;align-items:start}
+.card{padding:26px}
+.hero{background:linear-gradient(135deg,#3355ff,#1f33b8);color:#fff;border-radius:26px;padding:28px;margin-bottom:18px;box-shadow:0 30px 60px -36px rgba(51,85,255,.7)}
+.hero .muted{color:#dfe5ff}
+.hero h1{color:#fff}
+.meter{height:10px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden;margin:14px 0 6px}
+.meter i{display:block;height:100%;width:0;background:#fff;border-radius:999px;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.plan{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-weight:600;font-size:14px}
+.dl{display:grid;gap:10px;margin-top:14px}
+.dl a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.dl a:hover{box-shadow:inset 0 0 0 1.5px var(--cobalt)}
+.dl a small{display:block;font-weight:400;color:var(--ink-2);font-size:13px}
+.dl .ic{width:38px;height:38px;border-radius:12px;background:var(--cobalt-soft);color:var(--cobalt);display:flex;align-items:center;justify-content:center;flex:none}
+.dl .ic svg{width:20px;height:20px}
+.entries{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.entries li{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;border-radius:14px;background:var(--bg)}
+.entries li b{font-weight:600}
+.entries li span{color:var(--ink-2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entries button{border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:20px;line-height:1;padding:4px 8px;border-radius:8px}
+.entries button:hover{color:var(--red);background:#fde8e8}
+.add{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:14px}
+.add.one{grid-template-columns:1fr auto}
+.add .btn{height:auto;padding:0 18px}
+.empty{color:var(--ink-3);font-size:14px;margin-top:12px}
+.danger-zone{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.add{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span>Głos</a>
+  <div class="right">
+    <div class="lang" role="group" aria-label="Język / Language"><button type="button" data-lang="pl" aria-pressed="true">PL</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+    <button class="btn ghost" id="b-out" style="height:38px" data-i="signOut">Wyloguj</button>
+  </div>
+</header>
+
+<main id="main" class="hidden">
+  <div class="hero">
+    <p class="muted small" style="margin:0" id="who"></p>
+    <h1 data-i="hello">Twoje konto Głos</h1>
+    <span class="plan" id="plan">Darmowy</span>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <p class="muted small" style="margin:0" id="usage"></p>
+  </div>
+
+  <div class="grid">
+    <div style="display:grid;gap:18px">
+      <section class="card">
+        <h2 data-i="getApps">Pobierz aplikacje</h2>
+        <p class="muted small" style="margin:0" data-i="getAppsSub">Zaloguj się w każdej tym samym kontem.</p>
+        <div class="dl">
+          <a href="https://github.com/achnef/glos/releases/latest" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10 4.5v7H3zm8-1.2L21 3v8.5H11zM3 12.5h7v7L3 18.5zm8 0h10V21l-10-1.4z"/></svg></span><span>Windows<small data-i="dlWin">Instalator .exe / .msi</small></span></a>
+          <a href="https://github.com/achnef/glos/releases/latest" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg></span><span>macOS<small data-i="dlMac">Plik .dmg</small></span></a>
+          <a href="https://github.com/achnef/glos/releases/latest" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span><span>Android<small data-i="dlAndroid">Dymek nad każdą klawiaturą (beta)</small></span></a>
+          <a href="#" aria-disabled="true" style="opacity:.6;pointer-events:none"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span><span>iPhone<small data-i="dlIos">Wkrótce w TestFlight</small></span></a>
+        </div>
+      </section>
+      <section class="card">
+        <h2 data-i="accountTitle">Konto</h2>
+        <p class="muted small" data-i="accountSub">Usunięcie konta kasuje też słownik i style zapisane w chmurze. Historia dyktowania zostaje tylko na Twoich urządzeniach.</p>
+        <div class="danger-zone">
+          <a class="btn ghost" href="/login.html?reset=1" id="b-pass" data-i="changePass">Zmień hasło</a>
+          <button class="btn danger" id="b-del" data-i="delete">Usuń konto</button>
+        </div>
+        <p class="note" id="note-acc" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 data-i="dictTitle">Twój słownik</h2>
+      <p class="muted small" style="margin:0" data-i="dictSub">Synchronizuje się z aplikacjami na komputerze i telefonie.</p>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true" data-kind="word" data-i="kWord">Słowa</button>
+        <button type="button" role="tab" aria-selected="false" data-kind="replace" data-i="kReplace">Zamiany</button>
+        <button type="button" role="tab" aria-selected="false" data-kind="snippet" data-i="kSnippet">Fragmenty</button>
+      </div>
+      <p class="muted small" id="kind-hint"></p>
+      <form class="add" id="f-add" novalidate>
+        <input id="a1" maxlength="200" required>
+        <input id="a2" maxlength="4000">
+        <button class="btn primary" type="submit" data-i="add">Dodaj</button>
+      </form>
+      <ul class="entries" id="list"></ul>
+      <p class="empty hidden" id="empty" data-i="empty">Nic tu jeszcze nie ma.</p>
+      <p class="note" id="note" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+
+const EN = {
+  signOut:"Sign out", hello:"Your Głos account", getApps:"Get the apps", getAppsSub:"Sign in to each with the same account.",
+  dlWin:".exe / .msi installer", dlMac:".dmg file", dlAndroid:"Bubble above any keyboard (beta)", dlIos:"Coming soon in TestFlight",
+  accountTitle:"Account", accountSub:"Deleting your account also deletes the dictionary and styles stored in the cloud. Dictation history stays only on your devices.",
+  changePass:"Change password", delete:"Delete account", dictTitle:"Your dictionary", dictSub:"Syncs with the apps on your computer and phone.",
+  kWord:"Words", kReplace:"Replace", kSnippet:"Snippets", add:"Add", empty:"Nothing here yet.",
+  hWord:"Names and terms Głos should spell exactly like this, in every form.", hReplace:"When Głos hears the first, it writes the second.", hSnippet:"Say the phrase and Głos inserts the whole text.",
+  pWord:"e.g. Kowalczyk", pFrom:"When you hear", pTo:"Write", pTrigger:"When I say", pText:"Insert text",
+  free:"Free", plus:"Plus", team:"Teams", unlimited:"Unlimited during the beta", used:"{n} of {l} words this week",
+  confirmDel:"Delete your Głos account? This can't be undone.", deleted:"Account deleted.", failed:"Something went wrong. Try again.", exists:"Already in your dictionary."
+};
+const PL = {};
+document.querySelectorAll("[data-i]").forEach(el => PL[el.dataset.i] = el.textContent);
+Object.assign(PL, {
+  hWord:"Imiona i terminy, które Głos ma zapisywać dokładnie tak, w każdej odmianie.", hReplace:"Gdy Głos usłyszy pierwsze, wpisze drugie.", hSnippet:"Powiedz frazę, a Głos wstawi cały tekst.",
+  pWord:"np. Kowalczyk", pFrom:"Gdy usłyszysz", pTo:"Napisz", pTrigger:"Gdy powiem", pText:"Wstaw tekst",
+  free:"Darmowy", plus:"Plus", team:"Zespoły", unlimited:"Bez limitu w czasie bety", used:"{n} z {l} słów w tym tygodniu",
+  confirmDel:"Usunąć konto Głos? Tego nie da się cofnąć.", deleted:"Konto usunięte.", failed:"Coś poszło nie tak. Spróbuj ponownie.", exists:"To już jest w słowniku."
+});
+let lang = "pl";
+try { lang = localStorage.getItem("glos-lang") || ((navigator.language||"pl").startsWith("pl") ? "pl" : "en"); } catch {}
+const T = k => (lang === "en" ? EN : PL)[k] || k;
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+const cfg = await fetch("/v1/config").then(r => r.json()).catch(() => ({}));
+if (!cfg.supabaseUrl) location.replace("/login.html");
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: "pkce", persistSession: true } });
+const { data: { session } } = await sb.auth.getSession();
+if (!session) location.replace("/login.html");
+$("#main").classList.remove("hidden");
+$("#who").textContent = session.user.email || "";
+
+let kind = "word", rows = [], me = null;
+
+function apply(l){
+  lang = l === "en" ? "en" : "pl";
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i]").forEach(el => { const v = (lang === "en" ? EN : PL)[el.dataset.i]; if (v) el.textContent = v; });
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  try { localStorage.setItem("glos-lang", lang); } catch {}
+  renderKind(); renderUsage();
+}
+document.querySelectorAll(".lang button").forEach(b => b.onclick = () => apply(b.dataset.lang));
+
+function renderUsage(){
+  if (!me) return;
+  const plan = me.account?.plan || "free";
+  $("#plan").textContent = T(plan === "plus" ? "plus" : plan === "team" ? "team" : "free");
+  const u = me.usage || {};
+  if (u.limit) {
+    $("#usage").textContent = T("used").replace("{n}", u.words.toLocaleString(lang)).replace("{l}", u.limit.toLocaleString(lang));
+    $("#meter").style.width = Math.min(100, u.words / u.limit * 100) + "%";
+  } else { $("#usage").textContent = T("unlimited"); $("#meter").style.width = "100%"; }
+}
+
+function renderKind(){
+  document.querySelectorAll("[data-kind]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.kind === kind)));
+  $("#kind-hint").textContent = T({ word:"hWord", replace:"hReplace", snippet:"hSnippet" }[kind]);
+  const one = kind === "word";
+  $("#f-add").classList.toggle("one", one);
+  $("#a2").classList.toggle("hidden", one);
+  $("#a1").placeholder = T(kind === "word" ? "pWord" : kind === "replace" ? "pFrom" : "pTrigger");
+  $("#a2").placeholder = T(kind === "replace" ? "pTo" : "pText");
+  renderList();
+}
+
+function renderList(){
+  const list = rows.filter(r => r.kind === kind);
+  $("#list").innerHTML = list.map(r => `<li><b>${esc(r.source)}</b>${r.target ? `<span>→ ${esc(r.target)}</span>` : "<span></span>"}<button aria-label="Usuń" data-id="${r.id}">×</button></li>`).join("");
+  $("#empty").classList.toggle("hidden", list.length > 0);
+  $("#list").querySelectorAll("button").forEach(b => b.onclick = async () => {
+    const id = +b.dataset.id;
+    const { error } = await sb.from("dictionary").delete().eq("id", id);
+    if (error) return note(T("failed"), "err");
+    rows = rows.filter(r => r.id !== id); renderList();
+  });
+}
+
+const note = (t, c = "", id = "#note") => { const n = $(id); n.textContent = t; n.className = "note " + c; };
+
+document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { kind = b.dataset.kind; note(""); renderKind(); });
+
+$("#f-add").onsubmit = async e => {
+  e.preventDefault();
+  const source = $("#a1").value.trim(), target = kind === "word" ? "" : $("#a2").value.trim();
+  if (!source || (kind !== "word" && !target)) return;
+  if (rows.some(r => r.kind === kind && r.source.toLowerCase() === source.toLowerCase())) return note(T("exists"), "err");
+  const { data, error } = await sb.from("dictionary").insert({ kind, source, target }).select().single();
+  if (error) return note(T("failed"), "err");
+  rows.push(data); $("#a1").value = ""; $("#a2").value = ""; note(""); renderList(); $("#a1").focus();
+};
+
+$("#b-out").onclick = async () => { await sb.auth.signOut(); location.replace("/"); };
+
+$("#b-del").onclick = async () => {
+  if (!confirm(T("confirmDel"))) return;
+  const { data: { session: s } } = await sb.auth.getSession();
+  const r = await fetch("/v1/account", { method: "DELETE", headers: { authorization: "Bearer " + s.access_token } }).catch(() => null);
+  if (!r || !r.ok) return note(T("failed"), "err", "#note-acc");
+  await sb.auth.signOut();
+  note(T("deleted"), "ok", "#note-acc");
+  setTimeout(() => location.replace("/"), 1200);
+};
+
+const [dict, meRes] = await Promise.all([
+  sb.from("dictionary").select("id,kind,source,target").order("source"),
+  fetch("/v1/me", { headers: { authorization: "Bearer " + session.access_token } }).then(r => r.ok ? r.json() : null).catch(() => null),
+]);
+rows = dict.data || [];
+me = meRes;
+apply(lang);
+</script>
+</body>
+</html>
