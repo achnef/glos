@@ -1,11 +1,13 @@
-import { checkAuth, json, mistralKey, MISTRAL } from "../../../lib/common.js";
+import { json, mistralKey, MISTRAL } from "../../../lib/common.js";
+import { addUsage, authorize, overLimit } from "../../../lib/auth.js";
 
 const MAX_BYTES = 4_000_000; // ~2 minutes of 16 kHz mono WAV, under Vercel's request limit
 
 // OpenAI-compatible speech-to-text: multipart "file" (+ optional "language", "prompt").
 export async function POST(req: Request): Promise<Response> {
-  const denied = checkAuth(req);
-  if (denied) return denied;
+  const caller = await authorize(req);
+  if (caller instanceof Response) return caller;
+  if (await overLimit(caller)) return json({ error: "weekly limit reached" }, 429);
 
   let form: FormData;
   try {
@@ -35,7 +37,9 @@ export async function POST(req: Request): Promise<Response> {
     });
     if (r.ok) {
       const data = (await r.json()) as { text?: string };
-      return json({ text: data.text ?? "", model });
+      const text = data.text ?? "";
+      await addUsage(caller, text.split(/\s+/).filter(Boolean).length);
+      return json({ text, model });
     }
     lastStatus = r.status;
     // Log only Mistral's error message (never the audio or text) so problems show in Vercel logs.
