@@ -1,0 +1,8 @@
+{
+  "name": "glos-cloud",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Głos Cloud: EU proxy to Mistral for speech-to-text and rewrite. Holds the Mistral key; the app never sees it.",
+  "engines": { "node": ">=20" }
+}

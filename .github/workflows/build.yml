@@ -1,0 +1,85 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-15   # Apple Silicon (explicit label: macos-latest queues were stuck)
+            name: macOS
+          - platform: windows-latest
+            name: Windows
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Point whisper.cpp bindings at LLVM (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
+
+      - name: Cache built-in AI engine
+        uses: actions/cache@v4
+        with:
+          path: src-tauri/binaries
+          key: llama-server-b12930-${{ runner.os }}-v1
+
+      - name: Build built-in AI engine (macOS)
+        if: runner.os == 'macOS'
+        run: ./scripts/build-llama-server.sh
+
+      - name: Build built-in AI engine (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/build-llama-server.ps1
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Unit tests (text clean-up)
+        working-directory: src-tauri
+        run: cargo test --lib
+
+      - name: Build app
+        id: tauri
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('Głos {0}', github.ref_name) || '' }}
+          releaseDraft: true
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: Glos-${{ matrix.name }}
+          if-no-files-found: warn
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe
