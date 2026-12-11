@@ -1,6 +1,7 @@
 //! Głos — hold a shortcut, speak Polish and/or English, clean text lands at your cursor.
 //! Everything runs on this computer unless the person turns on Cloud-boost.
 
+mod account;
 mod audio;
 mod cleanup;
 mod cloud;
@@ -55,6 +56,14 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
+}
+
+/// Settings with the Głos Cloud token resolved: the account token when signed in, else the beta code.
+fn with_account(store: &Store, mut s: Settings) -> Settings {
+    if s.engine == "cloud" {
+        s.cloud_code = account::bearer(store, &s);
+    }
+    s
 }
 
 /// Settings with the rewrite endpoint resolved. For the built-in engine this starts
@@ -160,7 +169,7 @@ fn start_session(app: &AppHandle, command: bool) {
         return;
     }
     let settings = st.settings.lock().unwrap().clone();
-    if settings.engine == "cloud" && settings.cloud_code.trim().is_empty() {
+    if settings.engine == "cloud" && !account::ready(&st.store, &settings) {
         pill(app, "error", "no-code", false);
         show_main(app);
         let _ = app.emit_to("main", "need-code", ());
@@ -251,7 +260,7 @@ fn process(
         return Ok(None);
     }
     let st = app.state::<AppState>();
-    let settings = st.settings.lock().unwrap().clone();
+    let settings = with_account(&st.store, st.settings.lock().unwrap().clone());
     let dict = st.store.dictionary();
     pill(app, "thinking", "", false);
     let t0 = Instant::now();
@@ -551,7 +560,32 @@ fn reset_modes(state: State<AppState>) -> Vec<Mode> {
 }
 
 #[tauri::command]
-fn save_dictionary(state: State<AppState>, dictionary: Vec<DictEntry>) {
+fn save_dictionary(app: AppHandle, state: State<AppState>, dictionary: Vec<DictEntry>) {
+    let old = state.store.dictionary();
+    let removed: Vec<(String, String)> = old
+        .iter()
+        .filter(|o| {
+            !dictionary
+                .iter()
+                .any(|n| n.kind == o.kind && n.from.eq_ignore_ascii_case(&o.from))
+        })
+        .map(|o| (o.kind.clone(), o.from.clone()))
+        .collect();
+    let settings = state.settings.lock().unwrap().clone();
+    save_dictionary_now(&state, dictionary);
+    let app2 = app.clone();
+    thread::spawn(move || {
+        let st = app2.state::<AppState>();
+        for (k, f) in &removed {
+            account::delete_remote(&st.store, &settings, k, f);
+        }
+        if account::sync(&st.store, &settings).is_ok() {
+            let _ = app2.emit_to("main", "account-changed", ());
+        }
+    });
+}
+
+fn save_dictionary_now(state: &State<AppState>, dictionary: Vec<DictEntry>) {
     state.store.save_dictionary(&dictionary);
 }
 
@@ -626,7 +660,13 @@ async fn test_llm(app: AppHandle, settings: Settings) -> Result<String, String> 
 }
 
 #[tauri::command]
-async fn test_cloud(settings: Settings) -> Result<String, String> {
+async fn test_cloud(app: AppHandle, settings: Settings) -> Result<String, String> {
+    let settings = tauri::async_runtime::spawn_blocking(move || {
+        let st = app.state::<AppState>();
+        with_account(&st.store, settings)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     tauri::async_runtime::spawn_blocking(move || cloud::check(&settings))
         .await
         .map_err(|e| e.to_string())?
@@ -670,6 +710,106 @@ fn hotkey_status(app: AppHandle, state: State<AppState>) -> Result<(), String> {
 }
 
 // ---------- app ----------
+
+// ---------- account ----------
+
+#[derive(Serialize)]
+struct AccountInfo {
+    email: Option<String>,
+}
+
+fn blocking<T: Send + 'static>(
+    app: AppHandle,
+    f: impl FnOnce(&Store, &Settings) -> Result<T, String> + Send + 'static,
+) -> impl std::future::Future<Output = Result<T, String>> {
+    async move {
+        tauri::async_runtime::spawn_blocking(move || {
+            let st = app.state::<AppState>();
+            let settings = st.settings.lock().unwrap().clone();
+            f(&st.store, &settings)
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+}
+
+#[tauri::command]
+fn account_status(state: State<AppState>) -> AccountInfo {
+    AccountInfo {
+        email: account::load(&state.store).map(|a| a.email),
+    }
+}
+
+#[tauri::command]
+async fn account_sign_in(
+    app: AppHandle,
+    email: String,
+    password: String,
+) -> Result<String, String> {
+    blocking(app, move |store, s| {
+        let e = account::sign_in(store, s, &email, &password)?;
+        let _ = account::sync(store, s);
+        Ok(e)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn account_sign_up(
+    app: AppHandle,
+    email: String,
+    password: String,
+) -> Result<String, String> {
+    blocking(app, move |store, s| {
+        account::sign_up(store, s, &email, &password)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn account_send_code(app: AppHandle, email: String) -> Result<(), String> {
+    blocking(app, move |_, s| account::send_code(s, &email)).await
+}
+
+#[tauri::command]
+async fn account_verify(app: AppHandle, email: String, code: String) -> Result<String, String> {
+    blocking(app, move |store, s| {
+        let e = account::verify_code(store, s, &email, &code)?;
+        let _ = account::sync(store, s);
+        Ok(e)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn account_web_login(app: AppHandle, provider: Option<String>) -> Result<String, String> {
+    let main = app.clone();
+    let r = blocking(app, move |store, s| {
+        let e = account::web_login(store, s, provider.as_deref())?;
+        let _ = account::sync(store, s);
+        Ok(e)
+    })
+    .await;
+    show_main(&main);
+    r
+}
+
+#[tauri::command]
+async fn account_sync(app: AppHandle) -> Result<usize, String> {
+    blocking(app, |store, s| account::sync(store, s)).await
+}
+
+#[tauri::command]
+fn account_sign_out(state: State<AppState>) {
+    account::sign_out(&state.store);
+}
+
+#[tauri::command]
+fn open_url(url: String) {
+    if url.starts_with("https://") {
+        let _ = open::that(url);
+    }
+}
 
 pub fn run() {
     tauri::Builder::default()
@@ -779,7 +919,16 @@ pub fn run() {
             test_cloud,
             mic_check,
             open_data_folder,
-            hotkey_status
+            hotkey_status,
+            account_status,
+            account_sign_in,
+            account_sign_up,
+            account_send_code,
+            account_verify,
+            account_web_login,
+            account_sync,
+            account_sign_out,
+            open_url
         ])
         .build(tauri::generate_context!())
         .expect("error while building Głos")

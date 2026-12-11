@@ -6,7 +6,7 @@
     <string name="kb_tap_to_finish">Słucham… stuknij, by skończyć</string>
     <string name="kb_listening">Słucham… puść, by skończyć</string>
     <string name="kb_writing">Piszę…</string>
-    <string name="kb_need_code">Dodaj kod dostępu w aplikacji Głos (stuknij tutaj)</string>
+    <string name="kb_need_code">Zaloguj się w aplikacji Głos (stuknij tutaj)</string>
     <string name="kb_bad_code">Kod dostępu nie działa. Sprawdź go w aplikacji Głos (stuknij tutaj)</string>
     <string name="kb_need_mic">Zezwól na mikrofon w aplikacji Głos (stuknij tutaj)</string>
     <string name="kb_mic_busy">Mikrofon jest zajęty przez inną aplikację</string>

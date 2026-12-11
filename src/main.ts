@@ -34,6 +34,8 @@ let obStep = 0;
 let obMic: { level?: number; error?: string } = {};
 let llmTest: { busy?: boolean; ok?: string; err?: string } = {};
 let cloudTest: { busy?: boolean; ok?: string; err?: string } = {};
+let account: { email?: string | null; busy?: boolean; msg?: string; ok?: boolean; codeSent?: boolean } = {};
+const signedIn = () => !!account.email;
 
 const app = document.getElementById("app")!;
 
@@ -65,6 +67,7 @@ function modeName(id: string) {
 async function refresh() {
   snap = await invoke<Snapshot>("get_state");
   history = await invoke<HistoryItem[]>("get_history");
+  account.email = (await invoke<{ email: string | null }>("account_status")).email;
   setLang(snap.settings.ui_language);
   document.documentElement.lang = lang();
   render();
@@ -151,7 +154,7 @@ function renderStart() {
     <p class="muted">${t("holdHint", { key: keys(s.hotkey) })}</p>
     <p class="muted small">${t("commandHint", { key: keys(s.command_hotkey) })}</p>
   </div>${langSwitch()}</div>
-  ${s.engine === "cloud" && !s.cloud_code.trim() ? `<div class="banner warn row spread"><span>${t("needCode")}</span><button class="btn primary" data-nav="settings">${t("navSettings")}</button></div>` : ""}
+  ${s.engine === "cloud" && !s.cloud_code.trim() && !signedIn() ? `<div class="banner warn row spread"><span>${t("needAccount")}</span><button class="btn primary" data-nav="settings">${t("navSettings")}</button></div>` : ""}
   ${s.engine === "private" && model && !model.downloaded ? `<div class="banner warn row spread"><span>${t("needModel")}</span><button class="btn primary" data-nav="settings">${t("download")}</button></div>` : ""}
   <section class="grid" aria-label="${t("statWordsSub")}">
     <div class="card"><div class="small muted">${t("statWords")}</div><div class="stat">${fmt(words)}</div><div class="small muted">${t("statWordsSub")}</div></div>
@@ -301,11 +304,68 @@ function engineSection() {
   </section>`;
 }
 
+function accountBlock() {
+  const msg = account.msg ? `<div class="banner ${account.ok ? "ok" : "err"}">${esc(account.msg)}</div>` : "";
+  if (signedIn()) {
+    return `<div class="row spread"><div><div class="small muted">${t("accSignedIn")}</div><strong>${esc(account.email || "")}</strong></div>
+      <div class="row"><button class="btn" data-action="acc-sync" ${account.busy ? "disabled" : ""}>${account.busy ? t("accSyncing") : t("accSync")}</button>
+      <button class="btn" data-action="acc-manage">${t("accManage")}</button><button class="btn" data-action="acc-out">${t("accOut")}</button></div></div>${msg}`;
+  }
+  return `<p class="small muted">${t("accLead")}</p>
+    <div class="row"><button class="btn primary" data-action="acc-web" ${account.busy ? "disabled" : ""}>${account.busy ? t("accWaiting") : t("accWeb")}</button>
+      <button class="btn" data-action="acc-web" data-acc-provider="google" ${account.busy ? "disabled" : ""}>${t("accGoogle")}</button>
+      <button class="btn" data-action="acc-web" data-acc-provider="apple" ${account.busy ? "disabled" : ""}>${t("accApple")}</button></div>
+    <div class="small muted">${t("accOr")}</div>
+    <div class="row">
+      <label class="field" style="flex:1 1 200px"><span>${t("accEmail")}</span><input type="email" id="acc-email" autocomplete="email"></label>
+      <label class="field" style="flex:1 1 180px"><span>${account.codeSent ? t("accCode") : t("accPassword")}</span><input type="${account.codeSent ? "text" : "password"}" id="acc-secret" autocomplete="off"></label>
+    </div>
+    <div class="row">${account.codeSent
+      ? `<button class="btn primary" data-action="acc-verify">${t("accVerify")}</button>`
+      : `<button class="btn primary" data-action="acc-signin">${t("accSignIn")}</button><button class="btn" data-action="acc-signup">${t("accSignUp")}</button><button class="btn" data-action="acc-send-code">${t("accSendCode")}</button>`}</div>
+    ${msg}`;
+}
+
+function accountError(err: unknown): string {
+  const e = String(err);
+  if (e.includes("wrong-login")) return t("accWrong");
+  if (e.includes("exists")) return t("accExists");
+  if (e.includes("confirm-email")) return t("accConfirm");
+  if (e.includes("bad-code")) return t("accBadCode");
+  if (e.includes("accounts-off")) return t("accOff");
+  if (e.includes("timeout")) return t("accTimeout");
+  return t("accFail");
+}
+
+async function accountAction(kind: string, el: HTMLElement) {
+  const email = (document.getElementById("acc-email") as HTMLInputElement | null)?.value.trim() ?? "";
+  const secret = (document.getElementById("acc-secret") as HTMLInputElement | null)?.value ?? "";
+  const keepEmail = email;
+  const run = async (work: () => Promise<unknown>, okMsg?: string) => {
+    account = { ...account, busy: true, msg: undefined }; render();
+    try { await work(); account = { ...account, busy: false, ok: true, msg: okMsg }; await refresh(); }
+    catch (err) { account = { ...account, busy: false, ok: String(err).includes("confirm-email"), msg: accountError(err) }; render(); }
+    const box = document.getElementById("acc-email") as HTMLInputElement | null;
+    if (box && keepEmail) box.value = keepEmail;
+  };
+  switch (kind) {
+    case "acc-web": return run(() => invoke("account_web_login", { provider: el.dataset.accProvider ?? null }));
+    case "acc-signin": return run(() => invoke("account_sign_in", { email, password: secret }));
+    case "acc-signup": return run(() => invoke("account_sign_up", { email, password: secret }));
+    case "acc-send-code": return run(async () => { await invoke("account_send_code", { email }); account.codeSent = true; }, t("accCodeSent"));
+    case "acc-verify": return run(async () => { await invoke("account_verify", { email, code: secret.trim() }); account.codeSent = false; });
+    case "acc-sync": return run(() => invoke("account_sync"), t("accSynced"));
+    case "acc-out": await invoke("account_sign_out"); account = {}; return refresh();
+    case "acc-manage": return invoke("open_url", { url: snap.settings.cloud_url.replace(/\/v1\/?$/, "") + "/account.html" });
+  }
+}
+
 function renderSettings() {
   const s = snap.settings;
   const opt = (v: string, label: string, cur: string) => `<option value="${v}" ${v === cur ? "selected" : ""}>${label}</option>`;
   return `
   <div class="head"><h1>${t("settingsTitle")}</h1></div>
+  <section class="card stack"><h2>${t("accTitle")}</h2>${accountBlock()}</section>
   ${engineSection()}
 
   <section class="card stack"><h2>${t("sGeneral")}</h2>
@@ -369,7 +429,7 @@ function renderOnboarding() {
   const s = snap.settings;
   const model = snap.models.find((m) => m.id === s.speech_model)!;
   const prog = downloads[model.id];
-  const stepReady = s.engine === "cloud" ? s.cloud_code.trim() !== "" : model.downloaded;
+  const stepReady = s.engine === "cloud" ? (s.cloud_code.trim() !== "" || signedIn()) : model.downloaded;
   const dots = [0, 1, 2, 3, 4].map((i) => `<i class="${i === obStep ? "on" : ""}"></i>`).join("");
   let body = "";
   if (obStep === 0) {
@@ -390,7 +450,8 @@ function renderOnboarding() {
         ${rw.downloaded ? `<div class="banner ok">${t("obModelDone")}</div>`
           : rwProg !== undefined ? `<div class="progress"><i style="width:${Math.round(rwProg * 100)}%"></i></div><span class="small muted">${t("downloading")} ${Math.round(rwProg * 100)}%</span>`
           : `<button class="btn" data-download="${rw.id}" style="align-self:flex-start;height:40px">${t("download")} · ${(rw.size_mb / 1000).toFixed(1)} GB</button>`}</div>` : ""}`;
-    const cloudBlock = `
+    const cloudBlock = `${accountBlock()}
+      <p class="small muted">${t("accBeta")}</p>
       <div class="row">
         <label class="field" style="flex:1 1 200px"><span>${t("cloudCode")}</span><input type="password" id="cloud-code" value="${esc(s.cloud_code)}" autocomplete="off"></label>
         <button class="btn" data-action="test-cloud" style="align-self:flex-end;height:34px">${cloudTest.busy ? t("testing") : t("test")}</button>
@@ -498,6 +559,9 @@ app.addEventListener("click", async (e) => {
     }
     case "open-folder":
       await invoke("open_data_folder");
+      break;
+    case "acc-web": case "acc-signin": case "acc-signup": case "acc-send-code": case "acc-verify": case "acc-sync": case "acc-out": case "acc-manage":
+      await accountAction(d.action!, el);
       break;
     case "wipe":
       if (confirm(t("confirmWipe"))) { await invoke("wipe_all"); await refresh(); }
@@ -620,7 +684,8 @@ listen("open-compare", async () => {
   if (history[0]) openCompare.add(history[0].id);
   page = "history"; render();
 });
-listen("need-code", () => { page = "settings"; flash = { kind: "warn", text: t("needCode") }; render(); });
+listen("need-code", () => { page = "settings"; flash = { kind: "warn", text: t("needAccount") }; render(); });
+listen("account-changed", () => refresh());
 listen("need-model", () => { page = "settings"; flash = { kind: "warn", text: t("needModel") }; render(); });
 
 refresh();

@@ -52,6 +52,7 @@ class BubbleService : AccessibilityService() {
     private lateinit var icon: LogoBars
     private lateinit var label: TextView
     private var shown = false
+    private var builtSize = 0
     private var keyboardTopY = 0
     // dragging
     private var downRawX = 0f
@@ -82,7 +83,13 @@ class BubbleService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (state == State.IDLE) refresh()
+        if (state != State.IDLE) return
+        if (builtSize != prefs.bubbleSize) {
+            root?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+            shown = false
+            buildBubble()
+        }
+        refresh()
     }
 
     override fun onInterrupt() {}
@@ -99,7 +106,8 @@ class BubbleService : AccessibilityService() {
     // ---------- bubble view ----------
 
     private fun buildBubble() {
-        val size = (56 * dp).toInt()
+        builtSize = prefs.bubbleSize
+        val size = (prefs.bubbleSize * dp).toInt()
         bubble = FrameLayout(this).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.brand)) }
             elevation = 8 * dp
@@ -146,7 +154,7 @@ class BubbleService : AccessibilityService() {
         val r = root ?: return
         val ime = try { windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } } catch (_: Exception) { null }
         val focus = try { findFocus(AccessibilityNodeInfo.FOCUS_INPUT) } catch (_: Exception) { null }
-        val usable = ime != null && focus != null && focus.isEditable && !isPassword(focus)
+        val usable = prefs.bubbleEnabled && ime != null && focus != null && focus.isEditable && !isPassword(focus)
         if (usable) {
             val b = Rect()
             ime!!.getBoundsInScreen(b)
@@ -267,7 +275,7 @@ class BubbleService : AccessibilityService() {
     }
 
     private fun start() {
-        if (prefs.accessCode.isBlank()) { say(getString(R.string.kb_need_code), ::openApp); return }
+        if (!Account(this).ready()) { say(getString(R.string.kb_need_code), ::openApp); return }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             say(getString(R.string.kb_need_mic), ::openApp); return
         }
@@ -280,7 +288,7 @@ class BubbleService : AccessibilityService() {
         state = State.RECORDING
         setBubble(recording = true)
         say(getString(R.string.kb_listening))
-        bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        if (prefs.haptics) bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         main.postDelayed(autoStop, 110_000L)
     }
 
@@ -292,7 +300,7 @@ class BubbleService : AccessibilityService() {
         recorder = null
         leaveForeground()
         setBubble(recording = false)
-        bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        if (prefs.haptics) bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         if (Wav.durationMs(pcm.size) < 350) { state = State.IDLE; flash(getString(R.string.kb_too_short)); return }
         if (peak < 0.03f) { state = State.IDLE; flash(getString(R.string.kb_nothing_heard)); return }
         state = State.WORKING
@@ -301,7 +309,7 @@ class BubbleService : AccessibilityService() {
         val myJob = ++job
         val pkg = targetPackage
         worker.execute {
-            val result = Dictation.run(prefs, pcm, pkg)
+            val result = Dictation.run(this, prefs, pcm, pkg)
             main.post { if (myJob == job) deliver(result) }
         }
     }

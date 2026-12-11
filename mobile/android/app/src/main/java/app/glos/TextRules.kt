@@ -65,8 +65,39 @@ Rules:
         else -> "Keep the speaker's level of formality."
     }
 
-    fun systemPrompt(style: Style): String =
-        "$BASE_PROMPT\nMode (${style.name.lowercase()}): ${style.prompt}\n${formalityRule(style.formality)}"
+    /** How formal the text should be; chosen per app type on the Styles screen. */
+    enum class Tone(val rule: String) {
+        FORMAL("Polish: address the reader formally (Pan/Pani/Państwo). English: polite professional tone. Full sentences and full punctuation."),
+        CASUAL("Polish: address the reader informally (ty). English: casual, friendly tone. Normal capitalisation and punctuation."),
+        VERY_CASUAL("Very casual: short, relaxed, lowercase start is fine, minimal punctuation, no trailing period."),
+    }
+
+    fun systemPrompt(style: Style, tone: Tone? = null, words: List<String> = emptyList()): String {
+        val sb = StringBuilder("$BASE_PROMPT\nMode (${style.name.lowercase()}): ${style.prompt}\n")
+        sb.append(tone?.rule ?: formalityRule(style.formality))
+        val w = words.map { it.trim() }.filter { it.isNotEmpty() }.take(80)
+        if (w.isNotEmpty()) sb.append("\nSpell these names and terms exactly like this (inflect them when grammar needs it): ").append(w.joinToString(", ")).append(".")
+        return sb.toString()
+    }
+
+    private fun norm(s: String) = s.lowercase().replace(Regex("""[^\p{L}\p{N} ]"""), " ").replace(Regex("""\s+"""), " ").trim()
+
+    /** If the whole utterance is a snippet trigger ("mój adres"), returns the saved text. */
+    fun matchSnippet(transcript: String, snippets: List<Pair<String, String>>): String? {
+        val t = norm(transcript)
+        if (t.isEmpty()) return null
+        return snippets.firstOrNull { norm(it.first) == t && it.second.isNotBlank() }?.second
+    }
+
+    /** Whole-word, case-insensitive replacements ("glos" → "Głos"). */
+    fun applyReplacements(text: String, pairs: List<Pair<String, String>>): String {
+        var out = text
+        for ((from, to) in pairs) {
+            if (from.isBlank()) continue
+            out = Regex("""(?i)(?<![\p{L}\p{N}])""" + Regex.escape(from.trim()) + """(?![\p{L}\p{N}])""").replace(out) { to }
+        }
+        return out
+    }
 
     private val FILLER = Regex("""(?i)(^|[\s,])(y{2,}|e{2,}|m{2,}|h?m{2,}|um+|uh+|erm+|eh+|yhm)(?=[\s,.!?]|$)""")
     private val SPACES = Regex("""\s{2,}""")

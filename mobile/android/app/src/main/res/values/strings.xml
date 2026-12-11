@@ -9,7 +9,7 @@
     <string name="kb_tap_to_finish">Listening… tap to finish</string>
     <string name="kb_listening">Listening… release to finish</string>
     <string name="kb_writing">Writing…</string>
-    <string name="kb_need_code">Add your access code in the Głos app (tap here)</string>
+    <string name="kb_need_code">Sign in to Głos in the app (tap here)</string>
     <string name="kb_bad_code">Access code not accepted. Check it in the Głos app (tap here)</string>
     <string name="kb_need_mic">Allow the microphone in the Głos app (tap here)</string>
     <string name="kb_mic_busy">The microphone is in use by another app</string>

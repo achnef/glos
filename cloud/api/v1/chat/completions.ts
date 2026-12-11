@@ -1,4 +1,5 @@
-import { checkAuth, json, mistralKey, MISTRAL } from "../../../lib/common.js";
+import { json, mistralKey, MISTRAL } from "../../../lib/common.js";
+import { authorize } from "../../../lib/auth.js";
 
 type Msg = { role: string; content: string };
 const MAX_CHARS = 24_000;
@@ -6,8 +7,8 @@ const MAX_CHARS = 24_000;
 // OpenAI-compatible chat endpoint used for the rewrite step and command mode.
 // The model is chosen by the server, so the app can't run up costs with a bigger one.
 export async function POST(req: Request): Promise<Response> {
-  const denied = checkAuth(req);
-  if (denied) return denied;
+  const caller = await authorize(req);
+  if (caller instanceof Response) return caller;
 
   let body: { messages?: unknown; temperature?: unknown };
   try {

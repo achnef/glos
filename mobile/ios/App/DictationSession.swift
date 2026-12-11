@@ -11,6 +11,7 @@ final class DictationSession: ObservableObject {
     @Published private(set) var active = false
     @Published private(set) var busy = false
     @Published var lastError: String?
+    @Published var historyVersion = 0
 
     /// The session ends by itself after this long without dictation, to save battery.
     let idleLimit: TimeInterval = 10 * 60
@@ -102,16 +103,28 @@ final class DictationSession: ObservableObject {
         busy = true
         job += 1
         let myJob = job
-        let client = CloudClient(server: Shared.server, code: Shared.code)
+        let server = Shared.server
         let language = Shared.language, style = Shared.style, rewrite = Shared.rewrite
+        let tone = Shared.toneFor(style)
+        let personal = Store.shared.personal
+        let durationMs = Wav.durationMs(sampleCount: samples.count)
         Task.detached {
             var text = "", err = ""
             do {
-                text = try await client.dictate(wav: Wav.data(samples: samples), language: language, style: style, rewrite: rewrite)
+                let token = try await Account.shared.bearer()
+                let client = CloudClient(server: server, code: token)
+                text = try await client.dictate(wav: Wav.data(samples: samples), language: language, style: style,
+                                                rewrite: rewrite, tone: tone, personal: personal)
             } catch let e as CloudError {
                 err = Self.code(for: e.kind)
+            } catch let e as AuthError {
+                err = e.kind == .wrongLogin ? "badcode" : "offline"
             } catch {
                 err = "server"
+            }
+            if !text.isEmpty && Shared.saveHistory {
+                Store.shared.addHistory(HistoryItem(ts: Date().timeIntervalSince1970, app: style == .chat ? "Czat" : "",
+                                                    text: text, words: TextRules.wordCount(text), ms: durationMs))
             }
             await MainActor.run {
                 guard myJob == self.job else { return }
@@ -119,6 +132,7 @@ final class DictationSession: ObservableObject {
                 if !text.isEmpty { Shared.wordsTotal += TextRules.wordCount(text) }
                 Shared.publish(result: text, error: err)
                 DarwinBus.post(DarwinBus.done)
+                self.historyVersion += 1
             }
         }
     }

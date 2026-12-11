@@ -160,12 +160,12 @@ impl Store {
         self.dir.join("models")
     }
 
-    fn load<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
+    pub fn load<T: DeserializeOwned>(&self, name: &str) -> Option<T> {
         let text = fs::read_to_string(self.dir.join(name)).ok()?;
         serde_json::from_str(&text).ok()
     }
 
-    fn save<T: Serialize>(&self, name: &str, value: &T) {
+    pub fn save<T: Serialize>(&self, name: &str, value: &T) {
         let path = self.dir.join(name);
         let tmp = self.dir.join(format!("{name}.tmp"));
         if let Ok(text) = serde_json::to_string_pretty(value) {

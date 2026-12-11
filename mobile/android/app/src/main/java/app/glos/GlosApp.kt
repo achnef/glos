@@ -1,0 +1,745 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package app.glos
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private enum class Tab4 { HOME, WORDS, STYLES, SETTINGS }
+
+@Composable
+fun GlosApp(a: MainActivity, tick: Int) {
+    var tab by remember { mutableStateOf(Tab4.HOME) }
+    val t = a::t
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                listOf(
+                    Triple(Tab4.HOME, Icons.Default.Home, t("Start", "Home")),
+                    Triple(Tab4.WORDS, Icons.Default.Edit, t("Słownik", "Dictionary")),
+                    Triple(Tab4.STYLES, Icons.Default.Star, t("Style", "Styles")),
+                    Triple(Tab4.SETTINGS, Icons.Default.Settings, t("Ustawienia", "Settings")),
+                ).forEach { (id, icon, label) ->
+                    NavigationBarItem(selected = tab == id, onClick = { tab = id }, icon = { Icon(icon, null) }, label = { Text(label) })
+                }
+            }
+        },
+    ) { pad ->
+        Box(Modifier.padding(pad).fillMaxSize()) {
+            when (tab) {
+                Tab4.HOME -> HomeScreen(a, tick)
+                Tab4.WORDS -> WordsScreen(a, tick)
+                Tab4.STYLES -> key(tick) { StylesScreen(a) }
+                Tab4.SETTINGS -> SettingsScreen(a, tick)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- shared pieces
+
+@Composable
+private fun Header(title: String, sub: String? = null) {
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Glos.Cobalt), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_launcher_foreground), null, tint = Color.White, modifier = Modifier.size(54.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+        }
+        if (sub != null) Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+@Composable
+private fun Section(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Card(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) { Column(Modifier.padding(18.dp)) { content() } }
+}
+
+// ---------------------------------------------------------------- home
+
+@Composable
+private fun HomeScreen(a: MainActivity, tick: Int) {
+    val t = a::t
+    var history by remember { mutableStateOf(a.data.history()) }
+    var query by remember { mutableStateOf("") }
+    var refresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick, refresh) { history = a.data.history() }
+    val stats = remember(history) { StatsCalc.compute(history) }
+    val bubble = a.bubbleEnabled()
+    val kb = a.keyboardActive()
+    val mic = a.micAllowed()
+    val code = a.account.ready()
+    val ready = (bubble || kb) && mic && code
+    val shown = history.filter { query.isBlank() || it.text.contains(query, true) || it.app.contains(query, true) }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { Header("Głos", if (ready) t("Przytrzymaj niebieski dymek nad klawiaturą i mów.", "Hold the blue bubble above your keyboard and speak.") else null) }
+        item { AnimatedVisibility(!ready) { SetupCard(a, bubble || kb, mic, code) } }
+        item { StatsHero(a, stats) }
+        item { TryCard(a) }
+        item {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(t("Historia", "History"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Text("${history.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (history.isNotEmpty()) item {
+            OutlinedTextField(
+                value = query, onValueChange = { query = it }, singleLine = true,
+                leadingIcon = { Icon(Icons.Default.Search, null) },
+                placeholder = { Text(t("Szukaj w podyktowanych tekstach", "Search your dictations")) },
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
+        if (history.isEmpty()) item {
+            Section {
+                Text(t("Tu pojawi się wszystko, co podyktujesz.", "Everything you dictate shows up here."), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    t("Historia zostaje tylko na tym telefonie. Możesz ją wyłączyć w Ustawieniach.", "History stays on this phone only. You can turn it off in Settings."),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+        var lastDay = ""
+        shown.forEach { h ->
+            val day = dayLabel(a, h.ts)
+            if (day != lastDay) {
+                lastDay = day
+                item(key = "d$day") { Text(day, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 22.dp, top = 12.dp, bottom = 2.dp)) }
+            }
+            item(key = h.ts) { HistoryRow(a, h) { a.data.deleteHistory(h.ts); refresh++ } }
+        }
+    }
+}
+
+private fun dayLabel(a: MainActivity, ts: Long): String {
+    val d = StatsCalc.dayStart(ts)
+    val today = StatsCalc.dayStart(System.currentTimeMillis())
+    return when ((today - d) / 86_400_000L) {
+        0L -> a.t("Dziś", "Today")
+        1L -> a.t("Wczoraj", "Yesterday")
+        else -> SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date(ts)).replaceFirstChar { it.uppercase() }
+    }
+}
+
+@Composable
+private fun SetupCard(a: MainActivity, bubble: Boolean, mic: Boolean, code: Boolean) {
+    val t = a::t
+    val done = listOf(bubble, mic, code).count { it }
+    val progress by animateFloatAsState(done / 3f, tween(600), label = "setup")
+    var disclosure by remember { mutableStateOf(false) }
+    var login by remember { mutableStateOf(false) }
+    Section {
+        Text(t("Jeszcze $done z 3 kroków", "$done of 3 steps done"), style = MaterialTheme.typography.titleMedium)
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(6.dp).clip(CircleShape))
+        SetupStep(1, t("Włącz dymek Głos", "Turn on the Głos bubble"), t("Pojawia się nad Twoją klawiaturą w każdej aplikacji.", "Appears above your keyboard in every app."), bubble, t("Włącz", "Turn on")) { disclosure = true }
+        SetupStep(2, t("Zezwól na mikrofon", "Allow the microphone"), t("Głos słucha tylko, gdy trzymasz dymek.", "Głos only listens while you hold the bubble."), mic, t("Zezwól", "Allow")) { a.askMic() }
+        SetupStep(3, t("Zaloguj się", "Sign in"), t("Jedno konto na telefonie i komputerze.", "One account on your phone and computer."), code, t("Zaloguj", "Sign in")) { login = true }
+    }
+    if (login) LoginDialog(a) { login = false }
+    if (disclosure) AlertDialog(
+        onDismissRequest = { disclosure = false },
+        title = { Text(a.getString(R.string.disclosure_title)) },
+        text = { Text(a.getString(R.string.disclosure_text)) },
+        confirmButton = { Button(onClick = { disclosure = false; a.openAccessibility() }) { Text(a.getString(R.string.disclosure_ok)) } },
+        dismissButton = { TextButton(onClick = { disclosure = false }) { Text(a.getString(R.string.disclosure_cancel)) } },
+    )
+}
+
+@Composable
+private fun SetupStep(n: Int, title: String, sub: String, done: Boolean, action: String?, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(30.dp).clip(CircleShape).background(if (done) Glos.Cobalt else MaterialTheme.colorScheme.onSurface),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (done) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            else Text("$n", color = MaterialTheme.colorScheme.surface, fontWeight = FontWeight.Bold)
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (!done && action != null) Button(onClick = onClick, contentPadding = PaddingValues(horizontal = 16.dp)) { Text(action) }
+    }
+}
+
+@Composable
+private fun StatsHero(a: MainActivity, s: Stats) {
+    val t = a::t
+    val words by animateIntAsState(s.weekWords, tween(900), label = "w")
+    val max = (s.days.maxOrNull() ?: 0).coerceAtLeast(1)
+    val dayNames = remember {
+        val f = SimpleDateFormat("EEEEE", Locale.getDefault())
+        (6 downTo 0).map { ago -> f.format(Date(System.currentTimeMillis() - ago * 86_400_000L)).uppercase() }
+    }
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(26.dp))
+            .background(Brush.linearGradient(listOf(Glos.Cobalt, Glos.CobaltDeep))),
+    ) {
+        Column(Modifier.padding(22.dp)) {
+            Text(t("W tym tygodniu", "This week"), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("%,d".format(words).replace(',', ' '), color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp)
+                Text(" " + t("słów", "words"), color = Color.White.copy(alpha = 0.85f), fontSize = 18.sp, modifier = Modifier.padding(bottom = 9.dp))
+            }
+            // weekly bars
+            Row(Modifier.fillMaxWidth().height(86.dp).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                s.days.forEachIndexed { i, v ->
+                    val h by animateFloatAsState(if (v == 0) 0.06f else v / max.toFloat(), tween(700, delayMillis = i * 60), label = "bar$i")
+                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                        Box(Modifier.fillMaxWidth().fillMaxHeight(h * 0.78f).clip(RoundedCornerShape(6.dp)).background(if (i == 6) Color.White else Color.White.copy(alpha = 0.45f)))
+                        Text(dayNames[i], color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MiniStat(Modifier.weight(1f), "${s.savedMinutes} min", t("zaoszczędzone", "saved"))
+                MiniStat(Modifier.weight(1f), if (s.wpm > 0) "${s.wpm}" else "–", t("słów/min", "words/min"))
+                MiniStat(Modifier.weight(1f), "${s.streak}", t("dni z rzędu", "day streak"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniStat(m: Modifier, value: String, label: String) {
+    Column(m.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(value, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(label, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun TryCard(a: MainActivity) {
+    var text by remember { mutableStateOf("") }
+    Section {
+        Text(a.t("Wypróbuj", "Try it"), style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = text, onValueChange = { text = it }, minLines = 3, shape = RoundedCornerShape(16.dp),
+            placeholder = { Text(a.getString(R.string.try_hint)) },
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun HistoryRow(a: MainActivity, h: HistoryItem, onDelete: () -> Unit) {
+    val clip = LocalClipboardManager.current
+    var open by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).animateContentSize().clickable { open = !open },
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(h.ts)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (h.app.isNotBlank()) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(h.app, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 8.dp, vertical = 2.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                Text("${h.words} " + a.t("sł.", "w"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(h.text, style = MaterialTheme.typography.bodyLarge, maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { clip.setText(AnnotatedString(h.text)); copied = true }) {
+                        Text(if (copied) a.t("Skopiowano", "Copied") else a.t("Kopiuj", "Copy"))
+                    }
+                    TextButton(onClick = onDelete) { Icon(Icons.Default.Delete, null); Spacer(Modifier.width(4.dp)); Text(a.t("Usuń", "Delete")) }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- dictionary, replacements, snippets
+
+@Composable
+private fun WordsScreen(a: MainActivity, tick: Int) {
+    val t = a::t
+    var tab by remember { mutableIntStateOf(0) }
+    var words by remember { mutableStateOf(a.data.words()) }
+    var reps by remember { mutableStateOf(a.data.replacements()) }
+    var snips by remember { mutableStateOf(a.data.snippets()) }
+    var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(tick) { words = a.data.words(); reps = a.data.replacements(); snips = a.data.snippets() }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Header(t("Słownik", "Dictionary"), t("Naucz Głos swoich słów. Głos na Androidzie ma to, czego jeszcze nie ma Wispr Flow.", "Teach Głos your words."))
+            TabRow(selectedTabIndex = tab, containerColor = Color.Transparent, modifier = Modifier.padding(horizontal = 8.dp)) {
+                listOf(t("Słowa", "Words"), t("Zamiany", "Replace"), t("Fragmenty", "Snippets")).forEachIndexed { i, s ->
+                    Tab(selected = tab == i, onClick = { tab = i }, text = { Text(s) })
+                }
+            }
+            val hint = when (tab) {
+                0 -> t("Imiona, nazwy firm i terminy. Głos zapisze je poprawnie i odmieni: Kowalczyk → Kowalczyka.", "Names, brands and terms. Głos spells them right, in every form.")
+                1 -> t("Gdy Głos usłyszy pierwsze, wpisze drugie. Np. „glos” → „Głos”.", "When Głos hears the first, it writes the second.")
+                else -> t("Powiedz krótką frazę, a Głos wstawi cały tekst. Np. „mój adres”.", "Say a short phrase and Głos inserts the full text.")
+            }
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp, 14.dp, 20.dp, 6.dp))
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+                when (tab) {
+                    0 -> items(words, key = { "w" + it.word }) { w ->
+                        EntryRow(w.word, null) { words = words - w; a.data.setWords(words); a.background { a.account.deleteRemote("word", w.word) } }
+                    }
+                    1 -> items(reps, key = { "r" + it.from }) { r ->
+                        EntryRow(r.from, r.to) { reps = reps - r; a.data.setReplacements(reps); a.background { a.account.deleteRemote("replace", r.from) } }
+                    }
+                    else -> items(snips, key = { "s" + it.trigger }) { s ->
+                        EntryRow(s.trigger, s.text) { snips = snips - s; a.data.setSnippets(snips); a.background { a.account.deleteRemote("snippet", s.trigger) } }
+                    }
+                }
+                val empty = when (tab) { 0 -> words.isEmpty(); 1 -> reps.isEmpty(); else -> snips.isEmpty() }
+                if (empty) item {
+                    Text(t("Nic tu jeszcze nie ma. Dodaj pierwszą pozycję przyciskiem +.", "Nothing here yet. Add your first entry with +."),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
+                }
+            }
+        }
+        FloatingActionButton(
+            onClick = { adding = true }, containerColor = Glos.Cobalt, contentColor = Color.White,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+        ) { Icon(Icons.Default.Add, t("Dodaj", "Add")) }
+    }
+
+    if (adding) {
+        var first by remember { mutableStateOf("") }
+        var second by remember { mutableStateOf("") }
+        val needsSecond = tab != 0
+        AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text(when (tab) { 0 -> t("Nowe słowo", "New word"); 1 -> t("Nowa zamiana", "New replacement"); else -> t("Nowy fragment", "New snippet") }) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(first, { first = it }, singleLine = true, label = {
+                        Text(when (tab) { 0 -> t("Słowo lub nazwa", "Word or name"); 1 -> t("Gdy usłyszysz", "When you hear"); else -> t("Gdy powiem", "When I say") })
+                    })
+                    if (needsSecond) OutlinedTextField(second, { second = it }, minLines = if (tab == 2) 3 else 1, label = {
+                        Text(if (tab == 1) t("Napisz", "Write") else t("Wstaw tekst", "Insert text"))
+                    })
+                }
+            },
+            confirmButton = {
+                Button(enabled = first.isNotBlank() && (!needsSecond || second.isNotBlank()), onClick = {
+                    when (tab) {
+                        0 -> { words = (words + DictWord(first.trim())).distinctBy { it.word.lowercase() }; a.data.setWords(words) }
+                        1 -> { reps = (reps + Replacement(first.trim(), second.trim())).distinctBy { it.from.lowercase() }; a.data.setReplacements(reps) }
+                        else -> { snips = (snips + Snippet(first.trim(), second.trim())).distinctBy { it.trigger.lowercase() }; a.data.setSnippets(snips) }
+                    }
+                    adding = false
+                    a.background { a.account.sync(a.data) }
+                }) { Text(t("Dodaj", "Add")) }
+            },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text(t("Anuluj", "Cancel")) } },
+        )
+    }
+}
+
+@Composable
+private fun EntryRow(first: String, second: String?, onDelete: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer).padding(start = 16.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(first, style = MaterialTheme.typography.titleMedium)
+            if (second != null) Text("→ $second", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+// ---------------------------------------------------------------- styles
+
+@Composable
+private fun StylesScreen(a: MainActivity) {
+    val t = a::t
+    var on by remember { mutableStateOf(a.prefs.rewrite) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { Header(t("Style", "Styles"), t("Głos pisze inaczej w czacie, inaczej w mailu. Wybierz ton dla każdego rodzaju aplikacji.", "Głos writes differently in chat and in email. Pick a tone for each kind of app.")) }
+        item {
+            Section {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t("Dopasuj styl do aplikacji", "Match the style of the app"), style = MaterialTheme.typography.titleMedium)
+                        Text(t("Wyłączone: tylko interpunkcja i usuwanie „yyy”.", "Off: punctuation and filler removal only."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = on, onCheckedChange = { on = it; a.prefs.rewrite = it; a.background { a.account.pushSettings() } })
+                }
+            }
+        }
+        if (on) {
+            item { ToneCard(a, "chat", t("Komunikatory", "Messages"), "WhatsApp, Messenger, Slack, SMS") }
+            item { ToneCard(a, "email", t("E-mail", "Email"), "Gmail, Outlook") }
+            item { ToneCard(a, "other", t("Inne aplikacje", "Other apps"), t("Notatki, dokumenty, przeglądarka", "Notes, documents, browser")) }
+        }
+    }
+}
+
+@Composable
+private fun ToneCard(a: MainActivity, key: String, title: String, apps: String) {
+    val t = a::t
+    var tone by remember { mutableStateOf(a.prefs.tone(key)) }
+    val sample = when (tone) {
+        "formal" -> if (key == "email") t("Dzień dobry,\nprzesyłam fakturę za grudzień. Termin płatności: 14 dni.\nPozdrawiam", "Hello Anna,\nplease find the December invoice attached. Payment is due in 14 days.\nBest regards")
+            else t("Będę za piętnaście minut. Proszę zacząć beze mnie.", "I will be there in fifteen minutes. Please start without me.")
+        "very_casual" -> t("będę za 15 min, zaczynajcie bez mnie", "be there in 15, start without me")
+        else -> if (key == "email") t("Cześć Aniu,\nwysyłam fakturę za grudzień. Termin: 14 dni.\nDzięki!", "Hi Anna,\nhere's the December invoice. Due in 14 days.\nThanks!")
+            else t("Będę za 15 minut, zaczynajcie beze mnie", "I'll be there in 15 minutes, start without me")
+    }
+    Section(Modifier.animateContentSize()) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(apps, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("formal" to t("Formalnie", "Formal"), "casual" to t("Swobodnie", "Casual"), "very_casual" to t("Luźno", "Very casual")).forEach { (id, label) ->
+                FilterChip(selected = tone == id, onClick = { tone = id; a.prefs.setTone(key, id); a.background { a.account.pushSettings() } }, label = { Text(label) })
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(14.dp)) {
+            Text(sample, color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+// ---------------------------------------------------------------- settings
+
+@Composable
+private fun SettingsScreen(a: MainActivity, tick: Int) {
+    val t = a::t
+    var code by remember { mutableStateOf(a.prefs.accessCode) }
+    var server by remember { mutableStateOf(a.prefs.serverUrl) }
+    var check by remember { mutableStateOf("") }
+    var lang by remember { mutableStateOf(a.prefs.language) }
+    var size by remember { mutableIntStateOf(a.prefs.bubbleSize) }
+    var haptics by remember { mutableStateOf(a.prefs.haptics) }
+    var bubbleOn by remember { mutableStateOf(a.prefs.bubbleEnabled) }
+    var saveHistory by remember { mutableStateOf(a.prefs.saveHistory) }
+    var showServer by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val bubbleAllowed = remember(tick) { a.bubbleEnabled() }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { Header(t("Ustawienia", "Settings")) }
+        item { AccountSection(a, tick) }
+        item {
+            Section {
+                TextButton(onClick = { showServer = !showServer }, contentPadding = PaddingValues(0.dp)) { Text(t("Kod bety i serwer", "Beta code and server")) }
+                AnimatedVisibility(showServer) {
+                    Column {
+                        OutlinedTextField(code, { code = it.trim(); a.prefs.accessCode = code; a.refresh() }, singleLine = true, shape = RoundedCornerShape(14.dp),
+                            label = { Text(t("Kod dostępu (opcjonalnie)", "Access code (optional)")) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(server, { server = it; a.prefs.serverUrl = it }, singleLine = true, shape = RoundedCornerShape(14.dp),
+                            label = { Text(t("Serwer", "Server")) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Button(onClick = {
+                                check = t("Sprawdzam…", "Checking…")
+                                Thread {
+                                    val msg = try {
+                                        t("Działa · ", "Works · ") + CloudClient(a.prefs.serverUrl, a.account.bearer()).check()
+                                    } catch (e: CloudError) {
+                                        when (e.kind) {
+                                            CloudError.Kind.NO_CODE -> t("Zaloguj się albo wpisz kod", "Sign in or enter a code")
+                                            CloudError.Kind.BAD_CODE -> t("Nie działa: zaloguj się ponownie", "Not accepted: sign in again")
+                                            CloudError.Kind.NETWORK -> t("Brak połączenia", "No connection")
+                                            else -> t("Serwer nie odpowiedział", "The server didn't respond")
+                                        }
+                                    } catch (e: Exception) { t("Serwer nie odpowiedział", "The server didn't respond") }
+                                    a.runOnUiThread { check = msg }
+                                }.start()
+                            }) { Text(t("Sprawdź połączenie", "Test connection")) }
+                            Text(check, modifier = Modifier.padding(start = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Section {
+                Text(t("Mówię", "I speak"), style = MaterialTheme.typography.titleMedium)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    val opts = listOf("auto" to "PL + EN", "pl" to t("Polski", "Polish"), "en" to t("Angielski", "English"))
+                    opts.forEachIndexed { i, (id, label) ->
+                        SegmentedButton(selected = lang == id, onClick = { lang = id; a.prefs.language = id; a.background { a.account.pushSettings() } }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
+                    }
+                }
+            }
+        }
+        item {
+            Section {
+                Text(t("Dymek", "Bubble"), style = MaterialTheme.typography.titleMedium)
+                ToggleRow(t("Pokazuj dymek nad klawiaturą", "Show the bubble above the keyboard"), bubbleOn) { bubbleOn = it; a.prefs.bubbleEnabled = it }
+                ToggleRow(t("Wibracje", "Haptics"), haptics) { haptics = it; a.prefs.haptics = it }
+                Text(t("Rozmiar", "Size"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    val opts = listOf(48 to t("Mały", "Small"), 56 to t("Średni", "Medium"), 64 to t("Duży", "Large"))
+                    opts.forEachIndexed { i, (v, label) ->
+                        SegmentedButton(selected = size == v, onClick = { size = v; a.prefs.bubbleSize = v }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
+                    }
+                }
+                Text(t("Przeciągnij dymek palcem, aby go przesunąć. Zapamiętamy miejsce.", "Drag the bubble with your finger to move it. Głos remembers the spot."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+                if (!bubbleAllowed) OutlinedButton(onClick = { a.openAccessibility() }, modifier = Modifier.padding(top = 10.dp)) {
+                    Text(t("Włącz dymek w Ułatwieniach dostępu", "Turn on the bubble in Accessibility"))
+                }
+            }
+        }
+        item {
+            Section {
+                Text(t("Prywatność", "Privacy"), style = MaterialTheme.typography.titleMedium)
+                ToggleRow(t("Zapisuj historię na telefonie", "Keep history on this phone"), saveHistory) { saveHistory = it; a.prefs.saveHistory = it }
+                OutlinedButton(onClick = { confirmClear = true }, modifier = Modifier.padding(top = 6.dp)) { Text(t("Wyczyść historię", "Clear history")) }
+                Text(a.getString(R.string.privacy_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+            }
+        }
+        item {
+            Section {
+                Text(t("Wolisz klawiaturę?", "Prefer a keyboard?"), style = MaterialTheme.typography.titleMedium)
+                Text(t("Zamiast dymka możesz używać klawiatury Głos.", "You can use the Głos keyboard instead of the bubble."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { a.openKeyboardSettings() }) { Text(t("Włącz", "Turn on")) }
+                    OutlinedButton(onClick = { a.pickKeyboard() }) { Text(t("Wybierz", "Choose")) }
+                }
+            }
+        }
+        item {
+            val v = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName } catch (_: Exception) { "" }
+            Text("Głos $v", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(20.dp))
+        }
+    }
+    if (confirmClear) AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        title = { Text(t("Wyczyścić historię?", "Clear history?")) },
+        text = { Text(t("Usuniemy wszystkie zapisane dyktowania z tego telefonu. Tego nie da się cofnąć.", "All saved dictations will be removed from this phone. This can't be undone.")) },
+        confirmButton = { Button(onClick = { a.data.clearHistory(); confirmClear = false; a.refresh() }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5484D))) { Text(t("Wyczyść", "Clear")) } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(t("Anuluj", "Cancel")) } },
+    )
+}
+
+@Composable
+private fun ToggleRow(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = value, onCheckedChange = onChange)
+    }
+}
+
+
+
+// ---------------------------------------------------------------- account
+
+@Composable
+private fun AccountSection(a: MainActivity, tick: Int) {
+    val t = a::t
+    var login by remember { mutableStateOf(false) }
+    var syncing by remember { mutableStateOf(false) }
+    val signedIn = remember(tick) { a.account.signedIn }
+    Section {
+        Text(t("Konto", "Account"), style = MaterialTheme.typography.titleMedium)
+        if (signedIn) {
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Glos.Cobalt), contentAlignment = Alignment.Center) {
+                    Text(a.account.email.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(a.account.email, style = MaterialTheme.typography.titleSmall)
+                    Text(t("Słownik i style synchronizują się z innymi urządzeniami.", "Dictionary and styles sync with your other devices."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { syncing = true; a.background { a.account.sync(a.data); a.main.post { syncing = false } } }, enabled = !syncing) {
+                    Text(if (syncing) t("Synchronizuję…", "Syncing…") else t("Synchronizuj", "Sync now"))
+                }
+                OutlinedButton(onClick = {
+                    val site = a.prefs.serverUrl.trimEnd('/').removeSuffix("/v1")
+                    a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$site/account.html")))
+                }) { Text(t("Konto w przeglądarce", "Manage online")) }
+            }
+            TextButton(onClick = { a.background { a.account.signOut() } }, contentPadding = PaddingValues(0.dp)) { Text(t("Wyloguj", "Sign out")) }
+        } else {
+            Text(t("Zaloguj się, aby słownik i style były na wszystkich Twoich urządzeniach.", "Sign in to keep your dictionary and styles on all your devices."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            Button(onClick = { login = true }, modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) { Text(t("Zaloguj się lub utwórz konto", "Sign in or create an account")) }
+        }
+    }
+    if (login) LoginDialog(a) { login = false }
+}
+
+@Composable
+fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
+    val t = a::t
+    var mode by remember { mutableIntStateOf(0) } // 0 password, 1 code
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var codeSent by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf("") }
+    var ok by remember { mutableStateOf(false) }
+
+    fun message(e: Exception): String = when ((e as? AuthError)?.kind) {
+        AuthError.Kind.WRONG_LOGIN -> t("Nieprawidłowy e-mail lub hasło.", "Wrong email or password.")
+        AuthError.Kind.EXISTS -> t("Konto z tym e-mailem już istnieje. Zaloguj się.", "An account with this email exists. Sign in instead.")
+        AuthError.Kind.CONFIRM_EMAIL -> t("Sprawdź e-mail i kliknij link, aby potwierdzić konto. Potem zaloguj się.", "Check your email and tap the link to confirm, then sign in.")
+        AuthError.Kind.BAD_CODE -> t("Ten kod nie działa.", "That code doesn't work.")
+        AuthError.Kind.NOT_CONFIGURED -> t("Konta nie są jeszcze włączone.", "Accounts aren't switched on yet.")
+        AuthError.Kind.NETWORK -> t("Brak połączenia.", "No connection.")
+        else -> t("Coś poszło nie tak. Spróbuj ponownie.", "Something went wrong. Try again.")
+    }
+
+    fun run(work: () -> Unit, success: String? = null, close: Boolean = true) {
+        busy = true; msg = ""
+        Thread {
+            try {
+                work()
+                if (close) a.account.sync(a.data)
+                a.main.post { busy = false; ok = true; if (success != null) msg = success; if (close) { a.refresh(); onClose() } }
+            } catch (e: Exception) {
+                a.main.post { busy = false; ok = e is AuthError && e.kind == AuthError.Kind.CONFIRM_EMAIL; msg = message(e) }
+            }
+        }.start()
+    }
+
+    fun web(provider: String) {
+        val url = a.account.let { acc -> try { acc.webLoginUrl() } catch (_: Exception) { null } } ?: return
+        a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$url&provider=$provider")))
+        onClose()
+    }
+
+    val emailOk = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$").matches(email.trim())
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(t("Zaloguj się do Głosu", "Sign in to Głos")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { web("google") }, modifier = Modifier.fillMaxWidth()) { Text(t("Kontynuuj z Google", "Continue with Google")) }
+                OutlinedButton(onClick = { web("apple") }, modifier = Modifier.fillMaxWidth()) { Text(t("Kontynuuj z Apple", "Continue with Apple")) }
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                    SegmentedButton(selected = mode == 0, onClick = { mode = 0; msg = "" }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(t("Hasło", "Password")) }
+                    SegmentedButton(selected = mode == 1, onClick = { mode = 1; msg = "" }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(t("Kod e-mail", "Email code")) }
+                }
+                OutlinedTextField(email, { email = it }, singleLine = true, label = { Text("E-mail") }, modifier = Modifier.fillMaxWidth())
+                if (mode == 0) {
+                    OutlinedTextField(password, { password = it }, singleLine = true, label = { Text(t("Hasło (min. 8 znaków)", "Password (8+ characters)")) },
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                } else if (codeSent) {
+                    OutlinedTextField(code, { code = it.filter { c -> c.isDigit() } }, singleLine = true, label = { Text(t("Kod z e-maila", "Code from the email")) }, modifier = Modifier.fillMaxWidth())
+                }
+                if (msg.isNotEmpty()) Text(msg, color = if (ok) Glos.Ok else Color(0xFFE5484D), style = MaterialTheme.typography.bodySmall)
+                if (mode == 0) TextButton(enabled = !busy && emailOk && password.length >= 8, onClick = { run({ a.account.signUp(email.trim(), password) }) }, contentPadding = PaddingValues(0.dp)) {
+                    Text(t("Nie masz konta? Utwórz je", "No account? Create one"))
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = !busy && emailOk && (mode == 1 && (!codeSent || code.length >= 6) || mode == 0 && password.length >= 8), onClick = {
+                when {
+                    mode == 0 -> run({ a.account.signInPassword(email.trim(), password) })
+                    !codeSent -> run({ a.account.sendCode(email.trim()); a.main.post { codeSent = true } }, t("Wysłaliśmy kod na Twój e-mail.", "We sent a code to your email."), close = false)
+                    else -> run({ a.account.verifyCode(email.trim(), code) })
+                }
+            }) { Text(if (busy) "…" else if (mode == 1 && !codeSent) t("Wyślij kod", "Send code") else t("Zaloguj się", "Sign in")) }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(t("Anuluj", "Cancel")) } },
+    )
+}

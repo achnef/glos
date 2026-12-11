@@ -64,3 +64,43 @@ class TextRulesTest {
         assertEquals(0, TextRules.wordCount("   "))
     }
 }
+
+class PersonalizationTest {
+    @Test fun snippetMatchesWholeUtterance() {
+        val s = listOf("mój adres" to "ul. Długa 5, 00-001 Warszawa")
+        assertEquals("ul. Długa 5, 00-001 Warszawa", TextRules.matchSnippet("Mój adres.", s))
+        assertEquals(null, TextRules.matchSnippet("wyślij mój adres", s))
+    }
+
+    @Test fun replacementsAreWholeWord() {
+        val r = listOf("glos" to "Głos", "pr" to "PR")
+        assertEquals("Głos ma PR, a prawo nie", TextRules.applyReplacements("glos ma pr, a prawo nie", r))
+    }
+
+    @Test fun promptIncludesToneAndWords() {
+        val p = TextRules.systemPrompt(TextRules.Style.CHAT, TextRules.Tone.VERY_CASUAL, listOf("Kowalczyk", " "))
+        assertTrue(p.contains("Very casual"))
+        assertTrue(p.contains("Kowalczyk."))
+    }
+}
+
+class StatsTest {
+    @Test fun weekStreakAndSaved() {
+        val day = 86_400_000L
+        val now = StatsCalc.dayStart(System.currentTimeMillis()) + 12 * 3_600_000L
+        val items = listOf(
+            HistoryItem(now, "WhatsApp", "a", 40, 15_000),          // today
+            HistoryItem(now - day, "Gmail", "b", 80, 30_000),        // yesterday
+            HistoryItem(now - 3 * day, "Slack", "c", 20, 10_000),    // gap breaks the streak
+            HistoryItem(now - 10 * day, "x", "d", 100, 60_000),      // outside the week
+        )
+        val s = StatsCalc.compute(items, now)
+        assertEquals(140, s.weekWords)
+        assertEquals(2, s.streak)
+        assertEquals(40, s.days[6])
+        assertEquals(80, s.days[5])
+        assertEquals(240, s.totalWords)
+        assertTrue(s.savedMinutes >= 4) // 240 words ≈ 6 min typing, 1.9 min speaking
+        assertTrue(s.wpm > 100)
+    }
+}

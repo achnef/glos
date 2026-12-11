@@ -205,8 +205,8 @@ final class KeyboardViewController: UIInputViewController {
             setStatus(L("Włącz „Pełny dostęp” dla Głosu w Ustawieniach (stuknij)", "Turn on “Full Access” for Głos in Settings (tap)"))
             return
         }
-        if Shared.code.isEmpty {
-            setStatus(L("Dodaj kod dostępu w aplikacji Głos (stuknij)", "Add your access code in the Głos app (tap)"))
+        if !Account.shared.ready {
+            setStatus(L("Zaloguj się w aplikacji Głos (stuknij)", "Sign in in the Głos app (tap)"))
             return
         }
         guard Shared.sessionAlive else {
@@ -347,7 +347,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func statusTapped() {
-        if !hasFullAccess || Shared.code.isEmpty { openApp() }
+        if !hasFullAccess || !Account.shared.ready { openApp() }
     }
 
     // MARK: helpers
@@ -371,8 +371,8 @@ final class KeyboardViewController: UIInputViewController {
         resetMic()
         if !hasFullAccess {
             status.text = L("Włącz „Pełny dostęp” dla Głosu w Ustawieniach", "Turn on “Full Access” for Głos in Settings")
-        } else if Shared.code.isEmpty {
-            status.text = L("Dodaj kod dostępu w aplikacji Głos (stuknij)", "Add your access code in the Głos app (tap)")
+        } else if !Account.shared.ready {
+            status.text = L("Zaloguj się w aplikacji Głos (stuknij)", "Sign in in the Głos app (tap)")
         } else {
             status.text = Shared.sessionAlive
                 ? L("Przytrzymaj i mów albo stuknij, by zacząć", "Hold to talk, or tap to start")
