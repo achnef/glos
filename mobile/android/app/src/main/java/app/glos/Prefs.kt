@@ -28,6 +28,15 @@ class Prefs(context: Context) {
         get() = p.getBoolean("asked_mic", false)
         set(v) = p.edit().putBoolean("asked_mic", v).apply()
 
+    /** Bubble position chosen by dragging: which screen edge, and height above the keyboard. */
+    var bubbleLeft: Boolean
+        get() = p.getBoolean("bubble_left", false)
+        set(v) = p.edit().putBoolean("bubble_left", v).apply()
+
+    var bubbleLift: Int
+        get() = p.getInt("bubble_lift", 0)
+        set(v) = p.edit().putInt("bubble_lift", v).apply()
+
     var wordsTotal: Long
         get() = p.getLong("words", 0L)
         set(v) = p.edit().putLong("words", v).apply()
