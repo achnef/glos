@@ -29,7 +29,6 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.concurrent.Executors
@@ -50,9 +49,17 @@ class BubbleService : AccessibilityService() {
     private var root: LinearLayout? = null
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var bubble: FrameLayout
-    private lateinit var icon: ImageView
+    private lateinit var icon: LogoBars
     private lateinit var label: TextView
     private var shown = false
+    private var keyboardTopY = 0
+    // dragging
+    private var downRawX = 0f
+    private var downRawY = 0f
+    private var startX = 0
+    private var startY = 0
+    private var dragging = false
+    private val pendingStart = Runnable { if (state == State.IDLE && !dragging) start() }
 
     private var state = State.IDLE
     private var tapMode = false
@@ -98,8 +105,8 @@ class BubbleService : AccessibilityService() {
             elevation = 8 * dp
             contentDescription = getString(R.string.bubble_desc)
         }
-        icon = ImageView(this).apply { setImageResource(R.drawable.ic_mic); setColorFilter(0xFFFFFFFF.toInt()) }
-        bubble.addView(icon, FrameLayout.LayoutParams((26 * dp).toInt(), (26 * dp).toInt(), Gravity.CENTER))
+        icon = LogoBars(this)
+        bubble.addView(icon, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         label = TextView(this).apply {
             setTextColor(0xFFFFFFFF.toInt())
@@ -144,7 +151,10 @@ class BubbleService : AccessibilityService() {
             val b = Rect()
             ime!!.getBoundsInScreen(b)
             val screenH = resources.displayMetrics.heightPixels
-            params.y = (screenH - b.top).coerceAtLeast(0) + (10 * dp).toInt()
+            val aboveKeyboard = (screenH - b.top).coerceAtLeast(0) + (10 * dp).toInt()
+            params.y = aboveKeyboard + prefs.bubbleLift
+            applySide()
+            keyboardTopY = aboveKeyboard
             if (!shown) { r.visibility = View.VISIBLE; shown = true }
             try { wm.updateViewLayout(r, params) } catch (_: Exception) {}
         } else if (shown) {
@@ -155,16 +165,58 @@ class BubbleService : AccessibilityService() {
 
     // ---------- dictation ----------
 
+    /**
+     * Touch on the bubble: hold to talk, tap to start and tap to stop, or drag to move it.
+     * Recording starts a moment after the finger lands, so a drag never turns on the microphone.
+     */
     private fun onTouch(v: View, e: MotionEvent): Boolean {
+        val slop = 10 * dp
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> when (state) {
-                State.RECORDING -> if (tapMode) finish()
-                State.WORKING -> {}
-                State.IDLE -> { pressAt = SystemClock.elapsedRealtime(); tapMode = false; start() }
+            MotionEvent.ACTION_DOWN -> {
+                downRawX = e.rawX; downRawY = e.rawY
+                startX = params.x; startY = params.y
+                dragging = false
+                when (state) {
+                    State.RECORDING -> if (tapMode) finish()
+                    State.WORKING -> {}
+                    State.IDLE -> { pressAt = SystemClock.elapsedRealtime(); tapMode = false; main.postDelayed(pendingStart, 160) }
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = e.rawX - downRawX
+                val dy = e.rawY - downRawY
+                if (!dragging && state == State.IDLE && (kotlin.math.abs(dx) > slop || kotlin.math.abs(dy) > slop)) {
+                    dragging = true
+                    main.removeCallbacks(pendingStart)
+                    label.visibility = View.GONE
+                    // Work in left-edge coordinates while dragging.
+                    val screenW = resources.displayMetrics.widthPixels
+                    val rootW = root?.width ?: bubble.width
+                    if (params.gravity and Gravity.END == Gravity.END) startX = screenW - params.x - rootW
+                    params.gravity = Gravity.BOTTOM or Gravity.START
+                }
+                if (dragging) {
+                    val screenW = resources.displayMetrics.widthPixels
+                    val screenH = resources.displayMetrics.heightPixels
+                    params.x = (startX + dx).toInt().coerceIn(0, screenW - bubble.width)
+                    params.y = (startY - dy).toInt().coerceIn(keyboardTopY, screenH - bubble.height * 2)
+                    try { wm.updateViewLayout(root, params) } catch (_: Exception) {}
+                }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (state == State.RECORDING && !tapMode) {
-                    if (SystemClock.elapsedRealtime() - pressAt < 350 && e.actionMasked == MotionEvent.ACTION_UP) {
+                main.removeCallbacks(pendingStart)
+                if (dragging) {
+                    dragging = false
+                    snapToEdge()
+                    return true
+                }
+                val quick = SystemClock.elapsedRealtime() - pressAt < 350
+                if (state == State.IDLE && e.actionMasked == MotionEvent.ACTION_UP && quick) {
+                    // Released before the microphone started: a tap. Start and keep listening until the next tap.
+                    start()
+                    if (state == State.RECORDING) { tapMode = true; say(getString(R.string.kb_tap_to_finish)) }
+                } else if (state == State.RECORDING && !tapMode) {
+                    if (quick && e.actionMasked == MotionEvent.ACTION_UP) {
                         tapMode = true
                         say(getString(R.string.kb_tap_to_finish))
                     } else finish()
@@ -173,6 +225,45 @@ class BubbleService : AccessibilityService() {
             }
         }
         return true
+    }
+
+    /** After a drag the bubble glides to the nearest screen edge and remembers the spot. */
+    private fun snapToEdge() {
+        val screenW = resources.displayMetrics.widthPixels
+        val margin = (12 * dp).toInt()
+        val left = params.x + bubble.width / 2 < screenW / 2
+        val target = if (left) margin else screenW - bubble.width - margin
+        prefs.bubbleLeft = left
+        prefs.bubbleLift = (params.y - keyboardTopY).coerceAtLeast(0)
+        android.animation.ValueAnimator.ofInt(params.x, target).apply {
+            duration = 220
+            addUpdateListener {
+                params.x = it.animatedValue as Int
+                try { wm.updateViewLayout(root, params) } catch (_: Exception) {}
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    applySide()
+                    try { wm.updateViewLayout(root, params) } catch (_: Exception) {}
+                }
+            })
+            start()
+        }
+    }
+
+    /** Anchors the bubble to the left or right edge; the status label always sits on the inner side. */
+    private fun applySide() {
+        val r = root ?: return
+        val left = prefs.bubbleLeft
+        params.gravity = Gravity.BOTTOM or (if (left) Gravity.START else Gravity.END)
+        params.x = (12 * dp).toInt()
+        val wantLabelFirst = !left
+        val labelFirst = r.indexOfChild(label) == 0
+        if (wantLabelFirst != labelFirst) {
+            r.removeView(label)
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            if (left) { lp.marginStart = (8 * dp).toInt(); r.addView(label, lp) } else { lp.marginEnd = (8 * dp).toInt(); r.addView(label, 0, lp) }
+        }
     }
 
     private fun start() {
@@ -205,7 +296,7 @@ class BubbleService : AccessibilityService() {
         if (Wav.durationMs(pcm.size) < 350) { state = State.IDLE; flash(getString(R.string.kb_too_short)); return }
         if (peak < 0.03f) { state = State.IDLE; flash(getString(R.string.kb_nothing_heard)); return }
         state = State.WORKING
-        bubble.alpha = 0.6f
+        icon.setMode(LogoBars.Mode.WORKING, 0xFFFFFFFF.toInt())
         say(getString(R.string.kb_writing))
         val myJob = ++job
         val pkg = targetPackage
@@ -217,7 +308,7 @@ class BubbleService : AccessibilityService() {
 
     private fun deliver(result: Result<String>) {
         state = State.IDLE
-        bubble.alpha = 1f
+        icon.setMode(LogoBars.Mode.LOGO, 0xFFFFFFFF.toInt())
         result.onSuccess { text ->
             if (text.isBlank()) { flash(getString(R.string.kb_nothing_heard)); return }
             if (insert(text)) {
@@ -294,12 +385,13 @@ class BubbleService : AccessibilityService() {
             setColor(getColor(if (recording) R.color.mic_rec else R.color.brand))
             setStroke(if (recording) (3 * dp).toInt() else 0, getColor(R.color.accent))
         }
-        icon.setImageResource(if (recording) R.drawable.ic_stop else R.drawable.ic_mic)
+        icon.setMode(if (recording) LogoBars.Mode.LISTENING else LogoBars.Mode.LOGO, if (recording) getColor(R.color.accent) else 0xFFFFFFFF.toInt())
         if (!recording) { bubble.scaleX = 1f; bubble.scaleY = 1f }
     }
 
     private fun pulse(level: Float) {
-        val s = 1f + level.coerceIn(0f, 1f) * 0.18f
+        icon.level(level.coerceIn(0f, 1f))
+        val s = 1f + level.coerceIn(0f, 1f) * 0.12f
         bubble.animate().scaleX(s).scaleY(s).setDuration(90).start()
     }
 
