@@ -20,7 +20,7 @@ pub struct Settings {
     pub compare_hotkey: String,
     /// "cloud": Głos Cloud (EU, Mistral), nothing to download. "private": everything on this computer.
     pub engine: String,
-    /// Głos Cloud address, e.g. https://glos-cloud.vercel.app/v1
+    /// Głos Cloud address, e.g. https://glos-topaz.vercel.app/v1
     pub cloud_url: String,
     /// Access code for Głos Cloud (beta). Later replaced by a signed-in account.
     pub cloud_code: String,
@@ -56,7 +56,7 @@ impl Default for Settings {
             command_hotkey: "CommandOrControl+Shift+K".into(),
             compare_hotkey: "Alt+Shift+Space".into(),
             engine: "cloud".into(),
-            cloud_url: "https://glos-cloud.vercel.app/v1".into(),
+            cloud_url: "https://glos-topaz.vercel.app/v1".into(),
             cloud_code: String::new(),
             speech_model: "large-v3-turbo-q5".into(),
             llm_enabled: true,
