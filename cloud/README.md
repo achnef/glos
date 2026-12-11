@@ -16,7 +16,7 @@ Audio and text are not logged or stored by this server.
 | --- | --- |
 | `MISTRAL_API_KEY` | Your key from console.mistral.ai (secret) |
 | `GLOS_ACCESS_CODES` | Comma-separated beta codes you give to testers, e.g. `ania-7f3k,test-92jd` |
-| `MISTRAL_STT_MODEL` | Optional, default `voxtral-mini-latest` |
+| `MISTRAL_STT_MODEL` | Optional, default `voxtral-mini-transcribe-3-0` (Voxtral 3, supports Polish) |
 | `MISTRAL_CHAT_MODEL` | Optional, default `mistral-small-latest` |
 
 ## Deploy
