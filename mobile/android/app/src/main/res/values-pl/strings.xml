@@ -94,9 +94,7 @@
     <string name="b2_text">Głos słucha tylko wtedy, gdy trzymasz dymek albo między dwoma stuknięciami.</string>
     <string name="b3_title">Dodaj kod dostępu</string>
     <string name="disclosure_title">Zanim włączysz</string>
-    <string name="disclosure_text">Głos używa usługi ułatwień dostępu Androida, żeby pokazać dymek nad klawiaturą i wstawić podyktowany tekst do pola, w którym piszesz.
-
-Głos czyta tylko aktywne pole tekstowe, wyłącznie po to, żeby wstawić tekst, i nigdy nie zbiera, nie zapisuje ani nie udostępnia zawartości ekranu. Twój głos trafia do Głos Cloud (serwery w UE) tylko podczas dyktowania i jest od razu usuwany.</string>
+    <string name="disclosure_text">Głos używa usługi ułatwień dostępu Androida, żeby pokazać dymek nad klawiaturą i wstawić podyktowany tekst do pola, w którym piszesz.\n\nGłos czyta tylko aktywne pole tekstowe, wyłącznie po to, żeby wstawić tekst, i nigdy nie zbiera, nie zapisuje ani nie udostępnia zawartości ekranu. Twój głos trafia do Głos Cloud (serwery w UE) tylko podczas dyktowania i jest od razu usuwany.</string>
     <string name="disclosure_ok">Zgadzam się, otwórz ustawienia</string>
     <string name="disclosure_cancel">Nie teraz</string>
     <string name="kb_option_title">Wolisz klawiaturę?</string>
