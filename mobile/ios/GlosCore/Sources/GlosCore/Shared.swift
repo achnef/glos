@@ -1,0 +1,95 @@
+import Foundation
+
+/// Settings and messages shared between the Głos app and the Głos keyboard (App Group).
+public enum Shared {
+    public static let group = "group.app.glos"
+    public static let defaults: UserDefaults = UserDefaults(suiteName: group) ?? .standard
+
+    enum Key {
+        static let server = "server", code = "code", language = "lang", rewrite = "rewrite"
+        static let heartbeat = "heartbeat", level = "level", style = "style"
+        static let result = "result", resultId = "resultId", error = "error", words = "words"
+    }
+
+    public static var server: String {
+        get { let s = defaults.string(forKey: Key.server) ?? ""; return s.isEmpty ? CloudClient.defaultServer : s }
+        set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Key.server) }
+    }
+    public static var code: String {
+        get { defaults.string(forKey: Key.code) ?? "" }
+        set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Key.code) }
+    }
+    /// "auto", "pl" or "en".
+    public static var language: String {
+        get { defaults.string(forKey: Key.language) ?? "auto" }
+        set { defaults.set(newValue, forKey: Key.language) }
+    }
+    public static var rewrite: Bool {
+        get { defaults.object(forKey: Key.rewrite) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.rewrite) }
+    }
+    public static var wordsTotal: Int {
+        get { defaults.integer(forKey: Key.words) }
+        set { defaults.set(newValue, forKey: Key.words) }
+    }
+
+    // Session: the app writes a heartbeat while it can listen; the keyboard checks it.
+    public static var heartbeat: Double {
+        get { defaults.double(forKey: Key.heartbeat) }
+        set { defaults.set(newValue, forKey: Key.heartbeat) }
+    }
+    public static var sessionAlive: Bool { Date().timeIntervalSince1970 - heartbeat < 3.5 }
+
+    public static var level: Double {
+        get { defaults.double(forKey: Key.level) }
+        set { defaults.set(newValue, forKey: Key.level) }
+    }
+    public static var style: TextRules.Style {
+        get { TextRules.Style(rawValue: defaults.string(forKey: Key.style) ?? "") ?? .default }
+        set { defaults.set(newValue.rawValue, forKey: Key.style) }
+    }
+
+    /// The last dictation result. `resultId` grows by one each time, so the keyboard inserts each result once.
+    public static var resultId: Int { defaults.integer(forKey: Key.resultId) }
+    public static var result: String { defaults.string(forKey: Key.result) ?? "" }
+    public static var error: String { defaults.string(forKey: Key.error) ?? "" }
+
+    public static func publish(result: String, error: String) {
+        defaults.set(result, forKey: Key.result)
+        defaults.set(error, forKey: Key.error)
+        defaults.set(resultId + 1, forKey: Key.resultId)
+    }
+}
+
+/// Cross-process signals between the app and the keyboard (Darwin notifications carry no data).
+public enum DarwinBus {
+    public static let start = "app.glos.start"
+    public static let stop = "app.glos.stop"
+    public static let cancel = "app.glos.cancel"
+    public static let done = "app.glos.done"
+
+    private final class Token {}
+    private static let token = Token()
+    private static var handlers: [String: () -> Void] = [:]
+
+    public static func post(_ name: String) {
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
+    }
+
+    /// Calls `handler` on the main queue whenever `name` is posted by any process.
+    public static func observe(_ name: String, _ handler: @escaping () -> Void) {
+        let first = handlers[name] == nil
+        handlers[name] = handler
+        guard first else { return }
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(token).toOpaque(),
+            { _, _, cfName, _, _ in
+                guard let raw = cfName?.rawValue else { return }
+                let n = raw as String
+                DispatchQueue.main.async { DarwinBus.handlers[n]?() }
+            },
+            name as CFString, nil, .deliverImmediately)
+    }
+}

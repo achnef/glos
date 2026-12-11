@@ -1,0 +1,149 @@
+import XCTest
+@testable import GlosCore
+
+final class TextRulesTests: XCTestCase {
+    func testRemovesFillers() {
+        XCTAssertEqual(TextRules.basic("yyy będę za dziesięć minut"), "Będę za dziesięć minut")
+        XCTAssertEqual(TextRules.basic("um so I think it works"), "So I think it works")
+        XCTAssertEqual(TextRules.basic("eee, zrobię  to jutro ."), "Zrobię to jutro.")
+        XCTAssertEqual(TextRules.basic("ok, eee, mamy to"), "Ok, mamy to")
+    }
+
+    func testKeepsRealWords() {
+        XCTAssertEqual(TextRules.basic("no dobra, mamy emocje"), "No dobra, mamy emocje")
+        XCTAssertEqual(TextRules.basic("umówmy się"), "Umówmy się")
+        XCTAssertEqual(TextRules.basic("  yyy  "), "")
+    }
+
+    func testPrompt() {
+        let p = TextRules.systemPrompt(.email)
+        XCTAssertTrue(p.contains("Never translate"))
+        XCTAssertTrue(p.contains("Pan/Pani"))
+        XCTAssertTrue(p.contains("$1,200"))
+    }
+
+    func testRewriteGuard() {
+        let base = "Będę za piętnaście minut"
+        XCTAssertEqual(TextRules.acceptRewrite(base: base, reply: "\"Będę za 15 minut\""), "Będę za 15 minut")
+        XCTAssertEqual(TextRules.acceptRewrite(base: base, reply: "<think>x</think> Będę za 15 minut"), "Będę za 15 minut")
+        XCTAssertEqual(TextRules.acceptRewrite(base: base, reply: ""), base)
+        XCTAssertEqual(TextRules.acceptRewrite(base: base, reply: "Oto poprawiony tekst, który przygotowałem dla Ciebie zgodnie z zasadami: Będę za piętnaście minut"), base)
+    }
+
+    func testSpacing() {
+        XCTAssertEqual(TextRules.withLeadingSpace(before: nil, text: "Hej"), "Hej")
+        XCTAssertEqual(TextRules.withLeadingSpace(before: "ok ", text: "Hej"), "Hej")
+        XCTAssertEqual(TextRules.withLeadingSpace(before: "ok.", text: "Hej"), " Hej")
+        XCTAssertEqual(TextRules.withLeadingSpace(before: "ok", text: ", jasne"), ", jasne")
+        XCTAssertEqual(TextRules.withLeadingSpace(before: "@", text: "Marta"), "Marta")
+    }
+
+    func testWav() {
+        let w = Wav.data(samples: [1, -1, 300])
+        XCTAssertEqual(w.count, 44 + 6)
+        XCTAssertEqual(String(data: w.prefix(4), encoding: .ascii), "RIFF")
+        XCTAssertEqual(String(data: w.subdata(in: 8..<12), encoding: .ascii), "WAVE")
+        XCTAssertEqual(w[24], 0x80); XCTAssertEqual(w[25], 0x3E) // 16000
+        XCTAssertEqual(w[40], 6)
+        XCTAssertEqual(w[44], 1); XCTAssertEqual(w[46], 0xFF); XCTAssertEqual(w[47], 0xFF)
+        XCTAssertEqual(Wav.durationMs(sampleCount: 16_000), 1000)
+    }
+}
+
+/// Answers requests like Głos Cloud would, and records what the client sent.
+final class StubProtocol: URLProtocol {
+    static var responses: [(Int, String)] = []
+    static var requests: [(URLRequest, Data)] = []
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        var body = request.httpBody ?? Data()
+        if body.isEmpty, let stream = request.httpBodyStream {
+            stream.open()
+            var buf = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let n = stream.read(&buf, maxLength: buf.count)
+                if n <= 0 { break }
+                body.append(buf, count: n)
+            }
+            stream.close()
+        }
+        Self.requests.append((request, body))
+        let (status, text) = Self.responses.isEmpty ? (500, "{}") : Self.responses.removeFirst()
+        let resp = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1",
+                                   headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: resp, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(text.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+final class CloudClientTests: XCTestCase {
+    var session: URLSession!
+
+    override func setUp() {
+        StubProtocol.responses = []
+        StubProtocol.requests = []
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [StubProtocol.self]
+        session = URLSession(configuration: cfg)
+    }
+
+    func client(_ code: String = "abc") -> CloudClient {
+        CloudClient(server: "https://example.test/v1/", code: code, session: session)
+    }
+
+    func testTranscribeSendsAudioAndLanguage() async throws {
+        StubProtocol.responses = [(200, #"{"text":"  cześć "}"#)]
+        let t = try await client(" abc ").transcribe(wav: Wav.data(samples: [0, 0]), language: "pl")
+        XCTAssertEqual(t, "cześć")
+        let (req, body) = StubProtocol.requests[0]
+        XCTAssertEqual(req.url?.absoluteString, "https://example.test/v1/audio/transcriptions")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer abc")
+        let text = String(decoding: body, as: UTF8.self)
+        XCTAssertTrue(text.contains("filename=\"audio.wav\""))
+        XCTAssertTrue(text.contains("name=\"language\"\r\n\r\npl\r\n"))
+    }
+
+    func testDictateRewritesInStyle() async throws {
+        StubProtocol.responses = [
+            (200, #"{"text":"yyy będę za piętnaście minut"}"#),
+            (200, #"{"choices":[{"message":{"content":"Będę za 15 minut"}}]}"#),
+        ]
+        let out = try await client().dictate(wav: Wav.data(samples: [0]), language: "auto", style: .chat, rewrite: true)
+        XCTAssertEqual(out, "Będę za 15 minut")
+        let chatBody = try JSONSerialization.jsonObject(with: StubProtocol.requests[1].1) as! [String: Any]
+        let messages = chatBody["messages"] as! [[String: String]]
+        XCTAssertEqual(messages[1]["content"], "Będę za piętnaście minut")
+        XCTAssertTrue(messages[0]["content"]!.contains("Casual chat"))
+    }
+
+    func testRewriteFailureKeepsTranscript() async throws {
+        StubProtocol.responses = [(200, #"{"text":"hello there"}"#), (502, "{}")]
+        let out = try await client().dictate(wav: Wav.data(samples: [0]), language: "en", style: .default, rewrite: true)
+        XCTAssertEqual(out, "Hello there")
+    }
+
+    func testBadCode() async {
+        StubProtocol.responses = [(401, #"{"error":"invalid access code"}"#)]
+        do { _ = try await client().check(); XCTFail("expected error") } catch let e as CloudError {
+            XCTAssertEqual(e.kind, .badCode)
+        } catch { XCTFail("wrong error \(error)") }
+    }
+
+    func testNoCodeNeverCallsServer() async {
+        do { _ = try await client("  ").check(); XCTFail("expected error") } catch let e as CloudError {
+            XCTAssertEqual(e.kind, .noCode)
+        } catch { XCTFail("wrong error \(error)") }
+        XCTAssertTrue(StubProtocol.requests.isEmpty)
+    }
+
+    func testCheck() async throws {
+        StubProtocol.responses = [(200, #"{"ok":true,"region":"fra1","provider":"mistral"}"#)]
+        let s = try await client().check()
+        XCTAssertEqual(s, "mistral · fra1")
+    }
+}

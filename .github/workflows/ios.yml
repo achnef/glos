@@ -1,0 +1,30 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["mobile/ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shared logic tests
+        working-directory: mobile/ios/GlosCore
+        run: swift test
+      - name: Generate Xcode project
+        working-directory: mobile/ios
+        run: |
+          brew install xcodegen
+          xcodegen
+      - name: Build app and keyboard (simulator, unsigned)
+        working-directory: mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Glos.xcodeproj -scheme Glos -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 60
