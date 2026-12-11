@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Głos: dyktowanie po polsku i angielsku w każdej aplikacji</title>
+<meta name="description" content="Przytrzymaj klawisz, mów po polsku, angielsku albo w obu naraz. Czysty tekst pojawia się w Messengerze, WhatsAppie, Slacku, mailu i każdej innej aplikacji. Prywatnie: chmura w UE albo w pełni offline.">
+<meta property="og:title" content="Głos: mów, a Głos pisze">
+<meta property="og:description" content="Dyktowanie po polsku i angielsku w każdej aplikacji. Chmura w UE albo tryb w pełni prywatny.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --paper:#f4f6f2; --paper-2:#e9ede6; --white:#ffffff;
+  --ink:#14171a; --ink-2:#4f565d; --line:#d5dbd2;
+  --green:#0f6b5c; --green-deep:#0b4239; --green-soft:#dcefea; --mint:#4cc2a8;
+  --amber:#e8a33d; --amber-soft:#fbebd3; --red:#c93434; --red-soft:#f8e1e1;
+  --pill:#14171a;
+  --sans: system-ui, -apple-system, "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --r-sm:6px; --r-md:10px; --r-lg:18px; --r-pill:999px;
+  --wrap:1160px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--green)}
+img,svg{display:block}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:4px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 12px;border-radius:var(--r-md);z-index:10}
+.skip:focus{left:8px}
+
+/* header */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid transparent;transition:border-color .2s}
+.top.scrolled{border-bottom-color:var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.mark{width:30px;height:30px;border-radius:9px;background:var(--green);display:flex;align-items:center;justify-content:center;gap:2.5px}
+.mark i{display:block;width:3px;border-radius:2px;background:var(--green-soft)}
+.top nav{margin-left:auto;display:flex;align-items:center;gap:6px}
+.top nav a.link{color:var(--ink-2);text-decoration:none;padding:8px 10px;border-radius:var(--r-md);font-size:15px}
+.top nav a.link:hover{color:var(--ink);background:var(--paper-2)}
+.lang{display:inline-flex;background:var(--paper-2);border-radius:var(--r-pill);padding:3px}
+.lang button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--ink-2);padding:5px 11px;border-radius:var(--r-pill);cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--white);color:var(--ink);box-shadow:0 1px 2px rgba(20,23,26,.08)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:650;font-size:16px;height:48px;padding:0 22px;border-radius:var(--r-pill);border:0;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.primary{background:var(--green);color:#fff}
+.btn.primary:hover{background:var(--green-deep)}
+.btn.small{height:38px;padding:0 16px;font-size:15px}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+@media (max-width:760px){.top nav a.link{display:none}}
+
+/* hero */
+.hero{padding:56px 0 72px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:56px;align-items:center}
+h1{font-size:clamp(46px,7.2vw,92px);line-height:.95;letter-spacing:-.045em;font-weight:850;margin:0 0 22px}
+.lead{font-size:clamp(18px,1.7vw,21px);color:var(--ink-2);max-width:31em;margin:0 0 28px}
+.form{display:flex;gap:8px;max-width:500px;background:var(--white);padding:6px;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1.5px var(--line)}
+.form:focus-within{box-shadow:inset 0 0 0 2px var(--green)}
+.form input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;padding:0 16px;color:var(--ink);outline:none}
+.form .btn{height:44px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.note{font-size:14px;color:var(--ink-2);margin:12px 4px 0;min-height:1.5em}
+.note.ok{color:var(--green);font-weight:600}
+.note.err{color:var(--red);font-weight:600}
+.platforms{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font-size:15px;color:var(--ink-2)}
+.platforms b{color:var(--ink);font-weight:650}
+
+/* demo stage */
+.stage{position:relative;background:var(--green-deep);border-radius:28px;padding:28px 26px 96px;min-height:470px;overflow:hidden;color:#eef3f1}
+.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 85% 0%,rgba(76,194,168,.22),transparent 60%);pointer-events:none}
+.chat{position:relative;display:flex;flex-direction:column;gap:10px}
+.chat .who{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-weight:650}
+.chat .avatar{width:34px;height:34px;border-radius:50%;background:#2a6c60;display:flex;align-items:center;justify-content:center;font-size:14px}
+.chat .who small{display:block;font-weight:400;color:#a9c4bd;font-size:13px}
+.msg{max-width:84%;padding:10px 14px;border-radius:18px;font-size:16px;line-height:1.45}
+.msg.in{background:#1d5a4f;align-self:flex-start;border-bottom-left-radius:6px}
+.msg.out{background:#f4f6f2;color:var(--ink);align-self:flex-end;border-bottom-right-radius:6px;min-height:46px}
+.raw{font-family:var(--mono);font-size:14px;color:#cfe2dc;align-self:flex-end;max-width:90%;text-align:right;min-height:21px}
+.raw s{color:#f2a6a6;text-decoration-thickness:2px}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--green);vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.pill{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:48px;padding:0 8px 0 18px;border-radius:var(--r-pill);background:var(--pill);color:#f7f5f0;box-shadow:0 12px 30px rgba(0,0,0,.35);font-size:13px;white-space:nowrap}
+.wave{display:flex;align-items:center;gap:3px;height:28px}
+.wave i{display:block;width:3px;border-radius:2px;background:var(--amber);height:5px;transition:height .09s}
+.pill .tag{color:#a3a9b0;font-weight:600}
+.pill .badge{background:#143a33;color:var(--mint);padding:5px 11px;border-radius:var(--r-pill);font-weight:600}
+.pill .state{font-weight:600}
+@media (max-width:920px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:40px}.stage{min-height:440px}}
+@media (max-width:520px){.wrap{padding:0 18px}.hero{padding:32px 0 48px}.form{flex-direction:column;border-radius:22px;padding:8px}.form input{height:46px}.form .btn{width:100%}.stage{padding:22px 18px 92px;border-radius:22px}.pill{gap:8px;padding:0 6px 0 14px}.top .btn.small{padding:0 12px;font-size:14px}.brand{font-size:19px}}
+
+/* sections */
+section{padding:88px 0}
+h2{font-size:clamp(32px,4.4vw,54px);line-height:1.02;letter-spacing:-.035em;font-weight:820;margin:0 0 18px;max-width:16em}
+.sub{font-size:19px;color:var(--ink-2);max-width:36em;margin:0 0 40px}
+
+.apps{padding:28px 0 8px}
+.apps p{margin:0 0 14px;color:var(--ink-2);font-size:15px}
+.apps ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.apps li{padding:9px 16px;border-radius:var(--r-pill);background:var(--white);box-shadow:inset 0 0 0 1px var(--line);font-weight:600;font-size:15px}
+
+.examples{display:grid;gap:0;border-top:1.5px solid var(--ink)}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;padding:26px 0;border-bottom:1px solid var(--line)}
+.ex .said{font-family:var(--mono);font-size:15px;color:var(--ink-2);line-height:1.6}
+.ex .said s{color:var(--red);background:var(--red-soft);text-decoration-thickness:2px;border-radius:3px;padding:0 2px}
+.ex .got{font-size:21px;font-weight:600;letter-spacing:-.01em;line-height:1.35}
+.ex .got mark{background:var(--amber-soft);color:inherit;border-radius:3px;padding:0 2px}
+.ex .ctx{display:block;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+@media (max-width:760px){.ex{grid-template-columns:1fr;gap:8px}}
+
+.privacy{background:var(--green-deep);color:#eaf2ef}
+.privacy h2{color:#fff}
+.privacy .sub{color:#b9d3cc}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:var(--r-lg);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.mode{padding:32px}
+.mode+.mode{border-left:1px solid rgba(255,255,255,.16)}
+.mode h3{font-size:26px;letter-spacing:-.02em;margin:0 0 6px;color:#fff}
+.mode .what{color:var(--mint);font-weight:650;margin:0 0 18px}
+.mode ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.mode li{padding-left:28px;position:relative;color:#dbe8e4}
+.mode li::before{content:"";position:absolute;left:0;top:.45em;width:14px;height:8px;border-left:2.5px solid var(--mint);border-bottom:2.5px solid var(--mint);transform:rotate(-45deg)}
+.promise{margin-top:28px;font-size:16px;color:#b9d3cc;max-width:46em}
+@media (max-width:760px){.modes{grid-template-columns:1fr}.mode+.mode{border-left:0;border-top:1px solid rgba(255,255,255,.16)}}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s}
+.steps li::before{content:counter(s);display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:19px;margin-bottom:18px}
+.steps h3{font-size:22px;margin:0 0 8px;letter-spacing:-.02em}
+.steps p{margin:0;color:var(--ink-2)}
+kbd{font:600 14px/1 var(--mono);padding:4px 8px;border-radius:var(--r-sm);background:var(--white);box-shadow:inset 0 0 0 1.5px var(--ink-2),0 2px 0 var(--ink-2);white-space:nowrap}
+@media (max-width:760px){.steps{grid-template-columns:1fr;gap:28px}}
+
+.features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px}
+.feature{padding:24px 0;border-top:1px solid var(--line)}
+.feature h3{font-size:21px;margin:0 0 6px;letter-spacing:-.015em}
+.feature p{margin:0;color:var(--ink-2)}
+@media (max-width:760px){.features{grid-template-columns:1fr}}
+
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch}
+.plan{background:var(--white);border-radius:var(--r-lg);padding:30px;box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column}
+.plan.main{box-shadow:inset 0 0 0 2.5px var(--green)}
+.plan h3{font-size:22px;margin:0 0 4px}
+.plan .price{font-size:42px;font-weight:820;letter-spacing:-.03em;margin:10px 0 2px}
+.plan .price small{font-size:16px;font-weight:500;color:var(--ink-2);letter-spacing:0}
+.plan .for{color:var(--ink-2);margin:0 0 18px;font-size:15px}
+.plan ul{margin:0 0 24px;padding:0;list-style:none;display:grid;gap:9px;font-size:16px}
+.plan li{padding-left:24px;position:relative}
+.plan li::before{content:"";position:absolute;left:2px;top:.5em;width:11px;height:6px;border-left:2px solid var(--green);border-bottom:2px solid var(--green);transform:rotate(-45deg)}
+.plan .btn{margin-top:auto}
+.pnote{margin:18px 0 0;font-size:14px;color:var(--ink-2)}
+@media (max-width:900px){.plans{grid-template-columns:1fr}}
+
+.faq{max-width:780px}
+.faq details{border-top:1px solid var(--line);padding:4px 0}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;list-style:none;font-size:19px;font-weight:650;padding:18px 40px 18px 0;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";position:absolute;right:8px;top:50%;width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+.faq details[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+.faq details p{margin:0 0 20px;color:var(--ink-2);max-width:42em}
+
+.final{background:var(--ink);color:#fff;text-align:left}
+.final h2{color:#fff}
+.final .sub{color:#b7bec4}
+.final .form{box-shadow:none}
+.final .note{color:#b7bec4}
+.final .note.ok{color:var(--mint)}
+.final .note.err{color:#f39b9b}
+
+footer{padding:36px 0 48px;font-size:14px;color:var(--ink-2)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+footer .brand{font-size:17px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Przejdź do treści</a>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="#main" aria-label="Głos"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span>Głos</a>
+    <nav aria-label="Menu">
+      <a class="link" href="#jak" data-i18n="navHow">Jak to działa</a>
+      <a class="link" href="#prywatnosc" data-i18n="navPrivacy">Prywatność</a>
+      <a class="link" href="#cennik" data-i18n="navPricing">Cennik</a>
+      <div class="lang" role="group" aria-label="Język / Language">
+        <button type="button" data-lang="pl" aria-pressed="true">PL</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <a class="btn primary small" href="#beta" data-i18n="navJoin">Dołącz do bety</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1 data-i18n="h1">Mów. Głos pisze.</h1>
+        <p class="lead" data-i18n="lead">Przytrzymaj klawisz i powiedz, co chcesz napisać: po polsku, po angielsku albo w obu naraz. Czysty tekst pojawia się tam, gdzie masz kursor.</p>
+        <form class="form js-waitlist" novalidate>
+          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+          <input type="email" name="email" required autocomplete="email" data-i18n-ph="emailPh" placeholder="twoj@email.pl" aria-label="E-mail">
+          <button class="btn primary" type="submit" data-i18n="joinBtn">Dołącz do bety</button>
+        </form>
+        <p class="note" role="status" aria-live="polite"></p>
+        <div class="platforms"><span data-i18n-html="plat"><b>Mac</b> i <b>Windows</b></span><span data-i18n="soon">iPhone i Android wkrótce</span></div>
+      </div>
+
+      <div class="stage" aria-label="Przykład dyktowania w komunikatorze" data-i18n-aria="stageAria">
+        <div class="chat">
+          <div class="who"><span class="avatar" aria-hidden="true">M</span><span>Marta<small data-i18n="chatApp">Messenger</small></span></div>
+          <div class="msg in" data-i18n="chatIn">O której będziesz? Zaczynamy o 18:30.</div>
+          <div class="raw js-raw" aria-hidden="true"></div>
+          <div class="msg out js-out"><span class="js-text"></span><span class="caret" aria-hidden="true"></span></div>
+        </div>
+        <div class="pill" aria-hidden="true">
+          <span class="wave js-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="tag js-tag">PL+EN</span>
+          <span class="badge" data-i18n="badge">Styl: czat</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="apps">
+    <div class="wrap">
+      <p data-i18n="appsLead">Działa wszędzie, gdzie piszesz, bez instalowania wtyczek:</p>
+      <ul>
+        <li data-i18n="appMessages">Wiadomości</li><li>Messenger</li><li>WhatsApp</li><li>Slack</li><li>Teams</li><li>Gmail</li><li>Outlook</li><li>Word</li><li>Notion</li><li>VS Code</li><li>ChatGPT i Claude</li>
+      </ul>
+    </div>
+  </div>
+
+  <section id="jak" aria-labelledby="ex-h">
+    <div class="wrap">
+      <h2 id="ex-h" data-i18n="exH">Mówisz jak człowiek. Wstawia się jak tekst.</h2>
+      <p class="sub" data-i18n="exSub">Głos usuwa „yyy”, poprawia interpunkcję, rozumie, kiedy się poprawiasz, i zostawia angielskie słowa z polskimi końcówkami.</p>
+      <div class="examples">
+        <div class="ex">
+          <div class="said"><span class="ctx" data-i18n="ex1ctx">Mówisz w Messengerze</span><s>no więc yyy</s> będę za dziesięć minut <s>nie czekaj</s> za piętnaście</div>
+          <div class="got" data-i18n-html="ex1got">Będę za piętnaście minut</div>
+        </div>
+        <div class="ex">
+          <div class="said"><span class="ctx" data-i18n="ex2ctx">Mówisz na Slacku</span>zmergowałem pull requesta <s>eee</s> i zrobię deploy na staging po lunchu</div>
+          <div class="got" data-i18n-html="ex2got">Zmergowałem PR-a i zrobię deploy na staging po lunchu.</div>
+        </div>
+        <div class="ex">
+          <div class="said"><span class="ctx" data-i18n="ex3ctx">Mówisz w Gmailu</span>dzień dobry przesyłam fakturę na tysiąc dwieście złotych termin płatności czternaście dni</div>
+          <div class="got" data-i18n-html="ex3got">Dzień dobry,<br>przesyłam fakturę na <mark>1 200 zł</mark>. Termin płatności: <mark>14 dni</mark>.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-h" style="padding-top:24px">
+    <div class="wrap">
+      <h2 id="how-h" data-i18n="howH">Trzy ruchy, zero klikania</h2>
+      <ol class="steps">
+        <li><h3 data-i18n="s1h">Przytrzymaj</h3><p data-i18n-html="s1p"><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Spacja</kbd> w dowolnej aplikacji. Na Macu <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Spacja</kbd>.</p></li>
+        <li><h3 data-i18n="s2h">Mów</h3><p data-i18n="s2p">Naturalnie, z przerwami i poprawkami. Po polsku, po angielsku albo mieszając oba.</p></li>
+        <li><h3 data-i18n="s3h">Puść</h3><p data-i18n="s3p">Po około sekundzie gotowy tekst pojawia się w miejscu kursora. Twój schowek zostaje nietknięty.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="privacy" id="prywatnosc" aria-labelledby="priv-h">
+    <div class="wrap">
+      <h2 id="priv-h" data-i18n="privH">Twój głos nie trafia tam, gdzie nie chcesz</h2>
+      <p class="sub" data-i18n="privSub">Wybierasz, jak działa Głos. Możesz to zmienić w każdej chwili.</p>
+      <div class="modes">
+        <div class="mode">
+          <h3>Głos Cloud</h3>
+          <p class="what" data-i18n="cloudWhat">Zainstaluj i mów. Nic nie pobierasz.</p>
+          <ul>
+            <li data-i18n="cloud1">Przetwarzanie na serwerach w UE (Frankfurt, Mistral)</li>
+            <li data-i18n="cloud2">Nagranie i tekst usuwane zaraz po przetworzeniu</li>
+            <li data-i18n="cloud3">Nie używamy Twoich danych do trenowania modeli</li>
+          </ul>
+        </div>
+        <div class="mode">
+          <h3 data-i18n="privName">Tryb prywatny</h3>
+          <p class="what" data-i18n="privWhat">Wszystko na Twoim komputerze, także offline.</p>
+          <ul>
+            <li data-i18n="priv1">Jednorazowe pobranie modeli, potem bez internetu</li>
+            <li data-i18n="priv2">Dla prawników, lekarzy i firm z RODO</li>
+            <li data-i18n="priv3">Bez limitu słów, za darmo</li>
+          </ul>
+        </div>
+      </div>
+      <p class="promise" data-i18n="promise">W obu trybach: bez zrzutów ekranu i bez konta. Głos widzi tylko nazwę aplikacji, żeby dobrać styl tekstu.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="feat-h">
+    <div class="wrap">
+      <h2 id="feat-h" data-i18n="featH">Więcej niż dyktowanie</h2>
+      <div class="features">
+        <div class="feature"><h3 data-i18n="f1h">Styl dopasowany do aplikacji</h3><p data-i18n="f1p">Krótko i swobodnie w komunikatorach, uprzejmie i z formą Pan/Pani w mailach, dokładnie w edytorze kodu.</p></div>
+        <div class="feature"><h3 data-i18n="f2h">Polecenia głosowe</h3><p data-i18n="f2p">Zaznacz tekst i powiedz „skróć to”, „bardziej formalnie” albo „przetłumacz na angielski”.</p></div>
+        <div class="feature"><h3 data-i18n="f3h">Słownik, który zna odmianę</h3><p data-i18n="f3p">Dodaj „Kowalczyk” raz, a Głos poprawnie zapisze Kowalczyka i Kowalczykowi.</p></div>
+        <div class="feature"><h3 data-i18n="f4h">Zobacz, co zmienił Głos</h3><p data-i18n="f4p">Jeden skrót pokazuje Twoje słowa obok wstawionego tekstu. AI niczego nie zmienia po cichu.</p></div>
+        <div class="feature"><h3 data-i18n="f5h">Gotowe fragmenty</h3><p data-i18n="f5p">Powiedz „mój adres” albo „podpis firmowy”, a Głos wstawi cały zapisany tekst.</p></div>
+        <div class="feature"><h3 data-i18n="f6h">Lekki</h3><p data-i18n="f6p">Siedzi w pasku menu i nie spowalnia komputera. Działa w tle tylko wtedy, gdy mówisz.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cennik" aria-labelledby="price-h" style="background:var(--paper-2)">
+    <div class="wrap">
+      <h2 id="price-h" data-i18n="priceH">Prosty cennik</h2>
+      <p class="sub" data-i18n="priceSub">Uczestnicy bety mają Plus za darmo do premiery.</p>
+      <div class="plans">
+        <div class="plan">
+          <h3 data-i18n="p1h">Darmowy</h3>
+          <div class="price">0 zł</div>
+          <p class="for" data-i18n="p1for">Na start i do codziennych wiadomości</p>
+          <ul><li data-i18n="p1a">2 000 słów tygodniowo w Głos Cloud</li><li data-i18n="p1b">Tryb prywatny bez limitu</li><li data-i18n="p1c">Polski i angielski</li></ul>
+          <a class="btn ghost" href="#beta" data-i18n="joinBtn">Dołącz do bety</a>
+        </div>
+        <div class="plan main">
+          <h3>Plus</h3>
+          <div class="price">19 zł<small data-i18n="perMonth"> / miesiąc</small></div>
+          <p class="for" data-i18n="p2for">Dla osób, które piszą dużo</p>
+          <ul><li data-i18n="p2a">Bez limitu w Głos Cloud</li><li data-i18n="p2b">Polecenia głosowe i własne tryby</li><li data-i18n="p2c">Klawiatura na iPhone i Androida</li><li data-i18n="p2d">Albo 149 zł jednorazowo, na zawsze</li></ul>
+          <a class="btn primary" href="#beta" data-i18n="joinBtn">Dołącz do bety</a>
+        </div>
+        <div class="plan">
+          <h3 data-i18n="p3h">Zespoły</h3>
+          <div class="price">25 zł<small data-i18n="perUser"> / osoba / mies.</small></div>
+          <p class="for" data-i18n="p3for">Kancelarie, gabinety, firmy</p>
+          <ul><li data-i18n="p3a">Wspólny słownik i style</li><li data-i18n="p3b">Wymuszenie trybu prywatnego</li><li data-i18n="p3c">Faktura VAT i umowa powierzenia danych</li></ul>
+          <a class="btn ghost" href="#beta" data-i18n="contact">Zapisz zespół na betę</a>
+        </div>
+      </div>
+      <p class="pnote" data-i18n="pnote">Ceny brutto. Mogą się zmienić przed premierą; uczestnicy bety zachowają cenę z dnia zapisu.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="faq-h">
+    <div class="wrap faq">
+      <h2 id="faq-h" data-i18n="faqH">Pytania</h2>
+      <details><summary data-i18n="q1">Czy Głos działa z polskimi znakami i odmianą?</summary><p data-i18n="a1">Tak. Głos jest strojony i testowany na polskiej mowie: zapisuje ą, ę, ł, ż, poprawnie odmienia nazwy ze słownika i zapisuje liczby oraz kwoty tak, jak piszą Polacy.</p></details>
+      <details><summary data-i18n="q2">Gdzie trafia moje nagranie?</summary><p data-i18n="a2">W Głos Cloud na serwer w UE, który przekazuje je do Mistral (francuska firma, serwery w Europie) i usuwa po przetworzeniu. W trybie prywatnym nagranie nie opuszcza komputera.</p></details>
+      <details><summary data-i18n="q3">W jakich aplikacjach działa?</summary><p data-i18n="a3">We wszystkich, w których możesz wpisać tekst: komunikatory, poczta, dokumenty, przeglądarka, edytory kodu. Głos wkleja tekst w miejscu kursora.</p></details>
+      <details><summary data-i18n="q4">Kiedy będzie wersja na telefon?</summary><p data-i18n="a4">Klawiatura na Androida jest w budowie, iPhone zaraz po niej. Osoby z listy bety dostaną ją pierwsze.</p></details>
+      <details><summary data-i18n="q5">Czy mogę używać Głosu w firmie?</summary><p data-i18n="a5">Tak. Plan Zespoły daje wspólny słownik, możliwość wymuszenia trybu prywatnego, fakturę VAT i umowę powierzenia przetwarzania danych.</p></details>
+    </div>
+  </section>
+
+  <section class="final" id="beta" aria-labelledby="beta-h">
+    <div class="wrap">
+      <h2 id="beta-h" data-i18n="betaH">Pisz trzy razy szybciej. Zacznij od bety.</h2>
+      <p class="sub" data-i18n="betaSub">Zostaw e-mail. Wyślemy instalator i kod dostępu, gdy przyjdzie Twoja kolej.</p>
+      <form class="form js-waitlist" novalidate>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <input type="email" name="email" required autocomplete="email" data-i18n-ph="emailPh" placeholder="twoj@email.pl" aria-label="E-mail">
+        <button class="btn primary" type="submit" data-i18n="joinBtn">Dołącz do bety</button>
+      </form>
+      <p class="note" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#main"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span>Głos</a>
+    <span data-i18n="foot">Dyktowanie po polsku i angielsku. Zrobione w Polsce.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var EN = {
+    skip:"Skip to content", navHow:"How it works", navPrivacy:"Privacy", navPricing:"Pricing", navJoin:"Join the beta",
+    h1:"Speak. Głos writes.",
+    lead:"Hold a key and say what you want to write: in Polish, English or both at once. Clean text appears wherever your cursor is.",
+    emailPh:"you@email.com", joinBtn:"Join the beta", soon:"iPhone and Android coming soon", plat:"<b>Mac</b> and <b>Windows</b>",
+    stageAria:"Example of dictating in a messenger", chatApp:"Messenger", chatIn:"What time will you be here? We start at 6:30.", badge:"Chat style",
+    appsLead:"Works everywhere you type, no plugins needed:", appMessages:"Messages",
+    exH:"You speak like a person. It lands as text.",
+    exSub:"Głos removes the ums, fixes punctuation, understands when you correct yourself, and handles Polish and English in one sentence.",
+    ex1ctx:"You say in Messenger", ex1got:"I'll be there in fifteen minutes",
+    ex2ctx:"You say in Slack", ex2got:"Zmergowałem PR-a i zrobię deploy na staging po lunchu.",
+    ex3ctx:"You say in Gmail", ex3got:"Dzień dobry,<br>przesyłam fakturę na <mark>1 200 zł</mark>. Termin płatności: <mark>14 dni</mark>.",
+    howH:"Three moves, zero clicks",
+    s1h:"Hold", s1p:"<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Space</kbd> in any app. On a Mac <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Space</kbd>.",
+    s2h:"Speak", s2p:"Naturally, with pauses and corrections. Polish, English or a mix of both.",
+    s3h:"Release", s3p:"About a second later the finished text appears at your cursor. Your clipboard stays untouched.",
+    privH:"Your voice only goes where you want it to",
+    privSub:"You choose how Głos works, and you can switch any time.",
+    cloudWhat:"Install and speak. Nothing to download.",
+    cloud1:"Processed on EU servers (Frankfurt, Mistral)", cloud2:"Audio and text deleted right after processing", cloud3:"Your data is never used to train models",
+    privName:"Private mode", privWhat:"Everything on your computer, even offline.",
+    priv1:"One-time model download, then no internet needed", priv2:"For lawyers, doctors and GDPR-sensitive companies", priv3:"Unlimited words, free",
+    promise:"In both modes: no screenshots and no account. Głos only sees the app name, to pick the right writing style.",
+    featH:"More than dictation",
+    f1h:"Style that fits the app", f1p:"Short and casual in messengers, polite in email, exact in your code editor.",
+    f2h:"Voice commands", f2p:"Select text and say “shorten this”, “make it formal” or “translate to Polish”.",
+    f3h:"A dictionary that knows grammar", f3p:"Add “Kowalczyk” once and Głos spells every Polish form of it correctly.",
+    f4h:"See what Głos changed", f4p:"One shortcut shows your words next to the inserted text. The AI never changes anything silently.",
+    f5h:"Snippets", f5p:"Say “my address” or “company signature” and Głos inserts the full saved text.",
+    f6h:"Light", f6p:"Lives in the menu bar and doesn't slow your computer down. It only works when you speak.",
+    priceH:"Simple pricing", priceSub:"Beta testers get Plus for free until launch.",
+    p1h:"Free", p1for:"To get started and for everyday messages", p1a:"2,000 words a week in Głos Cloud", p1b:"Unlimited private mode", p1c:"Polish and English",
+    perMonth:" / month", p2for:"For people who write a lot", p2a:"Unlimited Głos Cloud", p2b:"Voice commands and custom modes", p2c:"iPhone and Android keyboard", p2d:"Or 149 zł once, forever",
+    p3h:"Teams", perUser:" / person / month", p3for:"Law firms, clinics, companies", p3a:"Shared dictionary and styles", p3b:"Enforce private mode", p3c:"VAT invoice and data processing agreement",
+    contact:"Sign your team up for the beta", pnote:"Prices include VAT. They may change before launch; beta testers keep the price from the day they joined.",
+    faqH:"Questions",
+    q1:"Does Głos handle Polish characters and grammar?", a1:"Yes. Głos is tuned and tested on Polish speech: it writes ą, ę, ł, ż, inflects names from your dictionary and writes numbers and amounts the Polish way.",
+    q2:"Where does my recording go?", a2:"With Głos Cloud, to our EU server, which passes it to Mistral (a French company with European servers) and deletes it after processing. In private mode it never leaves your computer.",
+    q3:"Which apps does it work in?", a3:"Any app where you can type: messengers, email, documents, browsers, code editors. Głos pastes the text at your cursor.",
+    q4:"When is the phone version coming?", a4:"The Android keyboard is being built, iPhone right after. People on the beta list get it first.",
+    q5:"Can I use Głos at work?", a5:"Yes. The Teams plan adds a shared dictionary, the option to enforce private mode, VAT invoices and a data processing agreement.",
+    betaH:"Write three times faster. Start with the beta.", betaSub:"Leave your email. We'll send the installer and your access code when it's your turn.",
+    foot:"Dictation in Polish and English. Made in Poland.",
+    ok:"You're on the list. We'll email you when your beta access is ready.", dup:"You're already on the list. We'll be in touch.",
+    bad:"That email address doesn't look right. Check it and try again.", fail:"Couldn't save your email. Check your connection and try again.",
+    sending:"Saving…",
+    demoRaw:'<s>so um</s> I’ll be there in ten minutes <s>no wait</s> fifteen', demoOut:"I'll be there in fifteen minutes", demoTag:"EN"
+  };
+  var PL = {};
+  document.querySelectorAll("[data-i18n]").forEach(function(el){ PL[el.getAttribute("data-i18n")] = el.textContent; });
+  document.querySelectorAll("[data-i18n-html]").forEach(function(el){ PL[el.getAttribute("data-i18n-html")] = el.innerHTML; });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function(el){ PL[el.getAttribute("data-i18n-ph")] = el.getAttribute("placeholder"); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(function(el){ PL[el.getAttribute("data-i18n-aria")] = el.getAttribute("aria-label"); });
+  Object.assign(PL, {
+    ok:"Jesteś na liście. Napiszemy, gdy Twój dostęp do bety będzie gotowy.", dup:"Ten adres już jest na liście. Odezwiemy się.",
+    bad:"Ten adres e-mail wygląda na błędny. Sprawdź go i spróbuj ponownie.", fail:"Nie udało się zapisać adresu. Sprawdź połączenie i spróbuj ponownie.",
+    sending:"Zapisuję…",
+    demoRaw:'<s>no więc yyy</s> będę za dziesięć minut <s>nie czekaj</s> za piętnaście', demoOut:"Będę za piętnaście minut", demoTag:"PL+EN"
+  });
+  var dict = {pl: PL, en: EN};
+  var lang = "pl";
+  try { lang = localStorage.getItem("glos-lang") || ((navigator.language || "pl").toLowerCase().indexOf("pl") === 0 ? "pl" : "en"); } catch (e) {}
+
+  function apply(l){
+    lang = l === "en" ? "en" : "pl";
+    var t = dict[lang];
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach(function(el){ var k = el.getAttribute("data-i18n"); if (t[k] != null) el.textContent = t[k]; });
+    document.querySelectorAll("[data-i18n-html]").forEach(function(el){ var k = el.getAttribute("data-i18n-html"); if (t[k] != null) el.innerHTML = t[k]; });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(el){ el.setAttribute("placeholder", t[el.getAttribute("data-i18n-ph")]); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function(el){ el.setAttribute("aria-label", t[el.getAttribute("data-i18n-aria")]); });
+    document.querySelectorAll(".lang button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
+    document.title = lang === "pl" ? "Głos: dyktowanie po polsku i angielsku w każdej aplikacji" : "Głos: dictation in Polish and English, in every app";
+    try { localStorage.setItem("glos-lang", lang); } catch (e) {}
+    restartDemo();
+  }
+  document.querySelectorAll(".lang button").forEach(function(b){ b.addEventListener("click", function(){ apply(b.getAttribute("data-lang")); }); });
+
+  // header border on scroll
+  var top = document.getElementById("top");
+  addEventListener("scroll", function(){ top.classList.toggle("scrolled", scrollY > 8); }, {passive:true});
+
+  // ---------- hero demo: one loop, the page's only ambient motion ----------
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var raw = document.querySelector(".js-raw"), text = document.querySelector(".js-text"), tag = document.querySelector(".js-tag");
+  var bars = Array.prototype.slice.call(document.querySelectorAll(".js-wave i"));
+  var timers = [];
+  function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+  function wave(on){
+    clearInterval(wave.id);
+    if (!on) { bars.forEach(function(b){ b.style.height = "5px"; }); return; }
+    wave.id = setInterval(function(){ bars.forEach(function(b){ b.style.height = (5 + Math.round(Math.random() * 21)) + "px"; }); }, 110);
+  }
+  function restartDemo(){
+    timers.forEach(clearTimeout); timers = []; wave(false);
+    var t = dict[lang];
+    tag.textContent = t.demoTag;
+    if (reduce) { raw.innerHTML = t.demoRaw; text.textContent = t.demoOut; return; }
+    raw.innerHTML = ""; text.textContent = "";
+    // 1. speaking: raw words appear in time with the waveform
+    var words = t.demoRaw.split(" ");
+    wave(true);
+    words.forEach(function(_, i){ later(function(){ raw.innerHTML = words.slice(0, i + 1).join(" "); }, 400 + i * 280); });
+    var spoken = 400 + words.length * 280;
+    // 2. release: the clean text is typed into the message
+    later(function(){ wave(false); }, spoken + 200);
+    var out = t.demoOut;
+    for (var i = 1; i <= out.length; i++) (function(n){ later(function(){ text.textContent = out.slice(0, n); }, spoken + 600 + n * 28); })(i);
+    // 3. hold, then loop
+    later(restartDemo, spoken + 600 + out.length * 28 + 4200);
+  }
+
+  // ---------- waitlist ----------
+  var API = "/v1/waitlist";
+  document.querySelectorAll(".js-waitlist").forEach(function(form){
+    var note = form.nextElementSibling;
+    form.addEventListener("submit", function(e){
+      e.preventDefault();
+      var t = dict[lang];
+      var email = form.email.value.trim();
+      note.className = "note";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { note.textContent = t.bad; note.className = "note err"; form.email.focus(); return; }
+      var btn = form.querySelector("button"); btn.disabled = true; note.textContent = t.sending;
+      fetch(API, { method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({ email: email, lang: lang, website: form.website.value }) })
+        .then(function(r){ return r.json().then(function(j){ return {status: r.status, body: j}; }); })
+        .then(function(res){
+          if (res.status === 200) { note.textContent = res.body.already ? t.dup : t.ok; note.className = "note ok"; form.reset(); }
+          else if (res.status === 400) { note.textContent = t.bad; note.className = "note err"; }
+          else { note.textContent = t.fail; note.className = "note err"; }
+        })
+        .catch(function(){ note.textContent = t.fail; note.className = "note err"; })
+        .then(function(){ btn.disabled = false; });
+    });
+  });
+
+  apply(lang);
+})();
+</script>
+</body>
+</html>
