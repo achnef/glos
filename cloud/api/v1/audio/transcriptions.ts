@@ -18,7 +18,7 @@ export async function POST(req: Request): Promise<Response> {
   if (file.size > MAX_BYTES) return json({ error: "audio too long" }, 413);
 
   const out = new FormData();
-  out.append("model", process.env.MISTRAL_STT_MODEL || "voxtral-mini-latest");
+  out.append("model", process.env.MISTRAL_STT_MODEL || "voxtral-mini-transcribe-3-0");
   out.append("file", file, "audio.wav");
   const language = String(form.get("language") || "");
   if (language === "pl" || language === "en") out.append("language", language);
