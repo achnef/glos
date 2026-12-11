@@ -139,7 +139,7 @@ class BubbleService : AccessibilityService() {
         val r = root ?: return
         val ime = try { windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } } catch (_: Exception) { null }
         val focus = try { findFocus(AccessibilityNodeInfo.FOCUS_INPUT) } catch (_: Exception) { null }
-        val usable = ime != null && focus != null && focus.isEditable && !isPassword(focus) && focus.packageName?.toString() != packageName
+        val usable = ime != null && focus != null && focus.isEditable && !isPassword(focus)
         if (usable) {
             val b = Rect()
             ime!!.getBoundsInScreen(b)

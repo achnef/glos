@@ -76,7 +76,7 @@
     <string name="rewrite_label">Dopasuj styl do aplikacji</string>
     <string name="rewrite_text">Krótko i swobodnie w komunikatorach, uprzejmie w mailach. Wyłączone: tylko poprawa interpunkcji.</string>
     <string name="try_title">Wypróbuj tutaj</string>
-    <string name="try_hint">Stuknij tutaj, przełącz na Głos i przytrzymaj mikrofon</string>
+    <string name="try_hint">Stuknij tutaj i przytrzymaj niebieski dymek Głos nad klawiaturą</string>
     <string name="privacy_note">Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral) i usuwa zaraz potem. Nic nie służy do trenowania modeli. Głos widzi tylko nazwę aplikacji, w której piszesz, żeby dobrać styl.</string>
 
     <string name="bubble_name">Dymek Głos</string>
