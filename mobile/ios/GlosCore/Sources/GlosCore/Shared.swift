@@ -28,6 +28,27 @@ public enum Shared {
         get { defaults.object(forKey: Key.rewrite) as? Bool ?? true }
         set { defaults.set(newValue, forKey: Key.rewrite) }
     }
+    /// Tone per app type ("chat", "email", "other"): "formal", "casual" or "very_casual".
+    public static func tone(_ category: String) -> String {
+        defaults.string(forKey: "tone_" + category) ?? (category == "email" ? "formal" : "casual")
+    }
+    public static func setTone(_ category: String, _ value: String) { defaults.set(value, forKey: "tone_" + category) }
+    public static func toneFor(_ style: TextRules.Style) -> TextRules.Tone? {
+        let key: String
+        switch style {
+        case .chat: key = "chat"
+        case .email: key = "email"
+        case .default: key = "other"
+        default: return nil
+        }
+        return TextRules.Tone(rawValue: tone(key))
+    }
+
+    public static var saveHistory: Bool {
+        get { defaults.object(forKey: "save_history") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "save_history") }
+    }
+
     public static var wordsTotal: Int {
         get { defaults.integer(forKey: Key.words) }
         set { defaults.set(newValue, forKey: Key.words) }

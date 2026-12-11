@@ -9,6 +9,16 @@ public struct CloudError: Error, Equatable {
 
 /// Głos Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
 /// The Mistral key lives on the server; the phone only holds the person's access code.
+/// The person's dictionary: names to spell right, replacements and snippets.
+public struct Personal: Sendable {
+    public var words: [String] = []
+    public var replacements: [(String, String)] = []
+    public var snippets: [(String, String)] = []
+    public init(words: [String] = [], replacements: [(String, String)] = [], snippets: [(String, String)] = []) {
+        self.words = words; self.replacements = replacements; self.snippets = snippets
+    }
+}
+
 public struct CloudClient: Sendable {
     public static let defaultServer = "https://glos-topaz.vercel.app/v1"
 
@@ -74,16 +84,23 @@ public struct CloudClient: Sendable {
     }
 
     /// Transcribe, clean, then (optionally) rewrite in the app's style. Rewrite failures fall back to the plain text.
-    public func dictate(wav: Data, language: String, style: TextRules.Style, rewrite: Bool) async throws -> String {
-        let base = TextRules.basic(try await transcribe(wav: wav, language: language))
-        guard rewrite, !base.isEmpty else { return base }
-        do {
-            return TextRules.acceptRewrite(base: base, reply: try await chat(system: TextRules.systemPrompt(style), user: base))
-        } catch let e as CloudError where e.kind == .badCode {
-            throw e
-        } catch {
-            return base
+    public func dictate(wav: Data, language: String, style: TextRules.Style, rewrite: Bool,
+                        tone: TextRules.Tone? = nil, personal: Personal = Personal()) async throws -> String {
+        let raw = try await transcribe(wav: wav, language: language)
+        if let snippet = TextRules.matchSnippet(raw, personal.snippets) { return snippet }
+        let base = TextRules.basic(raw)
+        var text = base
+        if rewrite, !base.isEmpty {
+            do {
+                let prompt = TextRules.systemPrompt(style, tone: tone, words: personal.words)
+                text = TextRules.acceptRewrite(base: base, reply: try await chat(system: prompt, user: base))
+            } catch let e as CloudError where e.kind == .badCode {
+                throw e
+            } catch {
+                text = base
+            }
         }
+        return TextRules.applyReplacements(text, personal.replacements)
     }
 
     public static func error(forStatus status: Int) -> CloudError {

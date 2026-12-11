@@ -147,3 +147,55 @@ final class CloudClientTests: XCTestCase {
         XCTAssertEqual(s, "mistral · fra1")
     }
 }
+
+final class PersonalTests: XCTestCase {
+    func testSnippetAndReplacements() {
+        XCTAssertEqual(TextRules.matchSnippet("Mój adres.", [("mój adres", "ul. Długa 5")]), "ul. Długa 5")
+        XCTAssertNil(TextRules.matchSnippet("wyślij mój adres", [("mój adres", "x")]))
+        XCTAssertEqual(TextRules.applyReplacements("glos ma pr, a prawo nie", [("glos", "Głos"), ("pr", "PR")]), "Głos ma PR, a prawo nie")
+    }
+
+    func testPromptToneAndWords() {
+        let p = TextRules.systemPrompt(.chat, tone: .veryCasual, words: ["Kowalczyk", " "])
+        XCTAssertTrue(p.contains("Very casual"))
+        XCTAssertTrue(p.contains("Kowalczyk."))
+    }
+
+    func testStats() {
+        let cal = Calendar(identifier: .gregorian)
+        let now = cal.startOfDay(for: Date()).addingTimeInterval(12 * 3600)
+        let day = 86_400.0
+        let items = [
+            HistoryItem(ts: now.timeIntervalSince1970, app: "WhatsApp", text: "a", words: 40, ms: 15_000),
+            HistoryItem(ts: now.timeIntervalSince1970 - day, app: "Gmail", text: "b", words: 80, ms: 30_000),
+            HistoryItem(ts: now.timeIntervalSince1970 - 3 * day, app: "", text: "c", words: 20, ms: 10_000),
+        ]
+        let s = StatsCalc.compute(items, now: now, calendar: cal)
+        XCTAssertEqual(s.weekWords, 140)
+        XCTAssertEqual(s.streak, 2)
+        XCTAssertEqual(s.days[6], 40)
+        XCTAssertEqual(s.days[5], 80)
+    }
+
+    func testStoreRoundTrip() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = Store(directory: dir)
+        store.setEntries([Entry(kind: .word, source: "Kowalczyk"), Entry(kind: .word, source: "kowalczyk"), Entry(kind: .replace, source: "glos", target: "Głos")])
+        XCTAssertEqual(store.entries.count, 2)
+        XCTAssertEqual(store.personal.replacements.first?.1, "Głos")
+        store.addHistory(HistoryItem(ts: 1, app: "x", text: "hej", words: 1, ms: 500))
+        XCTAssertEqual(store.history.count, 1)
+    }
+
+    func testDictateUsesSnippetAndReplacements() async throws {
+        StubProtocol.responses = [(200, #"{"text":"mój adres"}"#)]
+        StubProtocol.requests = []
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [StubProtocol.self]
+        let c = CloudClient(server: "https://example.test/v1", code: "c", session: URLSession(configuration: cfg))
+        let out = try await c.dictate(wav: Wav.data(samples: [0]), language: "pl", style: .chat, rewrite: true,
+                                      personal: Personal(snippets: [("mój adres", "ul. Długa 5")]))
+        XCTAssertEqual(out, "ul. Długa 5")
+        XCTAssertEqual(StubProtocol.requests.count, 1) // no rewrite call for a snippet
+    }
+}
