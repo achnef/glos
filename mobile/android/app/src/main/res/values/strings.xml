@@ -80,4 +80,29 @@
     <string name="try_title">Try it here</string>
     <string name="try_hint">Tap here, switch to Głos and hold the microphone</string>
     <string name="privacy_note">Your voice is processed by Głos Cloud on servers in the EU (Mistral) and deleted right after. Nothing is used to train models. Głos sees only the name of the app you type in, to choose the writing style.</string>
+
+    <!-- bubble -->
+    <string name="bubble_name">Głos bubble</string>
+    <string name="bubble_desc">Głos: hold to talk</string>
+    <string name="bubble_service_desc">Shows the Głos bubble above your keyboard when you type. Hold it and speak; Głos puts the text into the field. Głos only reads the field you are typing in, only while you dictate, and never stores what is on your screen.</string>
+    <string name="notif_channel">Dictation</string>
+    <string name="notif_listening">Głos is listening</string>
+    <string name="setup_title2">Talk in any app. Głos writes.</string>
+    <string name="setup_not_ready2">Three quick steps and the Głos bubble appears above your keyboard in WhatsApp, Messenger, Gmail and every other app.</string>
+    <string name="setup_ready2">All set. Open any app, tap a text field and hold the blue Głos bubble above your keyboard.</string>
+    <string name="b1_title">Turn on the Głos bubble</string>
+    <string name="b1_text">In Accessibility → Installed apps, open Głos and turn it on. It lets the bubble appear above your keyboard and put text into the field. You keep your usual keyboard.</string>
+    <string name="b1_button">Turn on the bubble</string>
+    <string name="b2_title">Allow the microphone</string>
+    <string name="b2_text">Głos listens only while you hold the bubble, or between two taps.</string>
+    <string name="b3_title">Add your access code</string>
+    <string name="disclosure_title">Before you turn it on</string>
+    <string name="disclosure_text">Głos uses Android's accessibility service to show the bubble above your keyboard and insert your dictated text into the field you are typing in.
+
+Głos reads only the focused text field, only to insert text, and never collects, stores or shares what is on your screen. Your voice is sent to Głos Cloud (EU servers) only while you dictate, and deleted right after.</string>
+    <string name="disclosure_ok">I agree, open settings</string>
+    <string name="disclosure_cancel">Not now</string>
+    <string name="kb_option_title">Prefer a keyboard?</string>
+    <string name="kb_option_text">You can also use the Głos keyboard instead of the bubble.</string>
+    <string name="kb_option_button">Set up the Głos keyboard</string>
 </resources>

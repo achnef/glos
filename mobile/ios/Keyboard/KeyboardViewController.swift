@@ -23,8 +23,8 @@ final class KeyboardViewController: UIInputViewController {
     private let wave = WaveView()
     private let globe = UIButton(type: .system)
 
-    private let green = UIColor(red: 15 / 255, green: 107 / 255, blue: 92 / 255, alpha: 1)
-    private let amber = UIColor(red: 232 / 255, green: 163 / 255, blue: 61 / 255, alpha: 1)
+    private let brand = UIColor(red: 51 / 255, green: 85 / 255, blue: 255 / 255, alpha: 1)
+    private let accent = UIColor(red: 125 / 255, green: 147 / 255, blue: 255 / 255, alpha: 1)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -80,7 +80,7 @@ final class KeyboardViewController: UIInputViewController {
         top.alignment = .center
         status.setContentHuggingPriority(.defaultLow, for: .horizontal)
 
-        mic.backgroundColor = green
+        mic.backgroundColor = brand
         mic.layer.cornerRadius = 46
         mic.tintColor = .white
         mic.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 34, weight: .semibold)), for: .normal)
@@ -118,7 +118,7 @@ final class KeyboardViewController: UIInputViewController {
         backspace.addTarget(self, action: #selector(deleteUp), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         let enter = key("", #selector(returnKey))
         enter.setImage(UIImage(systemName: "return"), for: .normal)
-        enter.backgroundColor = green
+        enter.backgroundColor = brand
         enter.tintColor = .white
         for b in [globe, backspace] { styleKey(b, alt: true) }
 
@@ -222,7 +222,7 @@ final class KeyboardViewController: UIInputViewController {
         DarwinBus.post(DarwinBus.start)
         state = .listening
         mic.backgroundColor = .black
-        mic.layer.borderColor = amber.cgColor
+        mic.layer.borderColor = accent.cgColor
         mic.layer.borderWidth = 4
         mic.setImage(UIImage(systemName: "stop.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 26, weight: .bold)), for: .normal)
         wave.active = true
@@ -359,7 +359,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func resetMic() {
-        mic.backgroundColor = green
+        mic.backgroundColor = brand
         mic.layer.borderWidth = 0
         mic.alpha = 1
         mic.setImage(UIImage(systemName: "mic.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 34, weight: .semibold)), for: .normal)
@@ -414,7 +414,7 @@ final class WaveView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let ctx = UIGraphicsGetCurrentContext() else { return }
-        let color = active ? UIColor(red: 232 / 255, green: 163 / 255, blue: 61 / 255, alpha: 1) : UIColor.tertiaryLabel
+        let color = active ? UIColor(red: 125 / 255, green: 147 / 255, blue: 255 / 255, alpha: 1) : UIColor.tertiaryLabel
         ctx.setStrokeColor(color.cgColor)
         ctx.setLineWidth(4)
         ctx.setLineCap(.round)

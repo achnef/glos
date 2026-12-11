@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#121514</color>
-    <color name="surface">#1C2120</color>
-    <color name="kb_bg">#161A19</color>
-    <color name="key">#2A302E</color>
-    <color name="key_alt">#202624</color>
-    <color name="key_pressed">#3A423F</color>
-    <color name="ink">#EEF2EF</color>
-    <color name="ink_soft">#A6AFAA</color>
-    <color name="ink_faint">#4D5652</color>
-    <color name="line">#2C3330</color>
-    <color name="green">#16806E</color>
-    <color name="green_deep">#4CC2A8</color>
-    <color name="green_soft">#143A33</color>
-    <color name="amber">#E8A33D</color>
+    <color name="paper">#0B1020</color>
+    <color name="surface">#141B33</color>
+    <color name="kb_bg">#0E1428</color>
+    <color name="key">#1F2742</color>
+    <color name="key_alt">#171E36</color>
+    <color name="key_pressed">#2A3456</color>
+    <color name="ink">#EEF1FA</color>
+    <color name="ink_soft">#9AA3BD</color>
+    <color name="ink_faint">#4A5370</color>
+    <color name="line">#222B47</color>
+    <color name="brand">#3355FF</color>
+    <color name="brand_deep">#8EA0FF</color>
+    <color name="brand_soft">#1A2450</color>
+    <color name="accent">#8EA0FF</color>
     <color name="red">#F08A8A</color>
     <color name="mic_rec">#000000</color>
 </resources>

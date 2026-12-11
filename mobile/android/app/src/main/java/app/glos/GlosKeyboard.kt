@@ -206,29 +206,10 @@ class GlosKeyboard : InputMethodService() {
         setStatus(getString(R.string.kb_writing))
         mic.alpha = 0.55f
         val myJob = ++job
-        val style = TextRules.styleFor(currentInputEditorInfo?.packageName)
-        val client = CloudClient(prefs.serverUrl, prefs.accessCode)
-        val language = prefs.language
-        val rewrite = prefs.rewrite
+        val pkg = currentInputEditorInfo?.packageName
         if (worker.isShutdown) worker = Executors.newSingleThreadExecutor()
         worker.execute {
-            val result: Result<String> = try {
-                val raw = client.transcribe(Wav.fromPcm16(pcm), language)
-                val base = TextRules.basic(raw)
-                val text = if (rewrite && base.isNotEmpty()) {
-                    try {
-                        TextRules.acceptRewrite(base, client.chat(TextRules.systemPrompt(style), base))
-                    } catch (e: CloudError) {
-                        if (e.kind == CloudError.Kind.BAD_CODE) throw e
-                        base // rewrite is a bonus: keep the plain transcript if it fails
-                    }
-                } else base
-                Result.success(text)
-            } catch (e: CloudError) {
-                Result.failure(e)
-            } catch (e: Exception) {
-                Result.failure(CloudError(CloudError.Kind.SERVER, e.message ?: "error"))
-            }
+            val result = Dictation.run(prefs, pcm, pkg)
             main.post { if (myJob == job) deliver(result) }
         }
     }
