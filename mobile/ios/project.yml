@@ -12,7 +12,7 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     CODE_SIGN_STYLE: Automatic
 targets:
   Glos:
@@ -35,6 +35,9 @@ targets:
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.productivity
         NSMicrophoneUsageDescription: "Głos słucha tylko wtedy, gdy trzymasz mikrofon na klawiaturze Głos. / Głos only listens while you hold the microphone on the Głos keyboard."
         CFBundleURLTypes:
           - CFBundleURLName: app.glos
@@ -43,6 +46,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.glos
         PRODUCT_NAME: Glos
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   GlosKeyboard:
     type: app-extension
     platform: iOS

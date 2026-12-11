@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -109,13 +110,16 @@ fun GlosApp(a: MainActivity, tick: Int) {
             }
         },
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
+        // Tablets and foldables: keep a comfortable reading width, centred.
+        Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+          Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
             when (tab) {
                 Tab4.HOME -> HomeScreen(a, tick)
                 Tab4.WORDS -> WordsScreen(a, tick)
                 Tab4.STYLES -> key(tick) { StylesScreen(a) }
                 Tab4.SETTINGS -> SettingsScreen(a, tick)
             }
+          }
         }
     }
 }
