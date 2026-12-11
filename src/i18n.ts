@@ -2,6 +2,16 @@
 export type Lang = "pl" | "en";
 
 const pl = {
+  accTitle: "Konto Głos", accLead: "Jedno konto na komputerze, telefonie i w przeglądarce. Słownik synchronizuje się sam.",
+  accWeb: "Zaloguj się w przeglądarce", accGoogle: "Google", accApple: "Apple", accOr: "albo e-mailem",
+  accEmail: "E-mail", accPassword: "Hasło (min. 8 znaków)", accSignIn: "Zaloguj się", accSignUp: "Utwórz konto",
+  accSendCode: "Wyślij kod e-mail", accCode: "Kod z e-maila", accVerify: "Zaloguj kodem",
+  accSignedIn: "Zalogowano jako", accSync: "Synchronizuj", accSyncing: "Synchronizuję…", accSynced: "Zsynchronizowano.", accOut: "Wyloguj", accManage: "Konto w przeglądarce",
+  accWaiting: "Dokończ logowanie w przeglądarce…", accWrong: "Nieprawidłowy e-mail lub hasło.", accExists: "Konto z tym e-mailem już istnieje. Zaloguj się.",
+  accConfirm: "Sprawdź e-mail i kliknij link, aby potwierdzić konto. Potem zaloguj się.", accBadCode: "Ten kod nie działa.", accCodeSent: "Wysłaliśmy kod na Twój e-mail.",
+  accOff: "Konta nie są jeszcze włączone na serwerze.", accFail: "Nie udało się. Sprawdź połączenie i spróbuj ponownie.", accTimeout: "Logowanie w przeglądarce nie zostało dokończone.",
+  accBeta: "Masz kod bety? Możesz go wpisać zamiast logowania.",
+  needAccount: "Zaloguj się do Głos Cloud w Ustawieniach albo przełącz na tryb prywatny.",
   navStart: "Start", navHistory: "Historia", navDictionary: "Słownik", navModes: "Tryby", navSettings: "Ustawienia",
   onDevice: "Na urządzeniu", cloudOn: "Cloud-boost włączony",
   speech: "Mowa", rewrite: "Redakcja", rewriteOff: "reguły offline", sentToday: "Wysłano", bytes: "bajtów",
@@ -86,6 +96,16 @@ const pl = {
 export type Key = keyof typeof pl;
 
 const en: Record<Key, string> = {
+  accTitle: "Głos account", accLead: "One account on your computer, phone and browser. Your dictionary syncs automatically.",
+  accWeb: "Sign in with your browser", accGoogle: "Google", accApple: "Apple", accOr: "or with email",
+  accEmail: "Email", accPassword: "Password (8+ characters)", accSignIn: "Sign in", accSignUp: "Create account",
+  accSendCode: "Email me a code", accCode: "Code from the email", accVerify: "Sign in with code",
+  accSignedIn: "Signed in as", accSync: "Sync now", accSyncing: "Syncing…", accSynced: "Synced.", accOut: "Sign out", accManage: "Manage online",
+  accWaiting: "Finish signing in in your browser…", accWrong: "Wrong email or password.", accExists: "An account with this email already exists. Sign in instead.",
+  accConfirm: "Check your email and click the link to confirm your account, then sign in.", accBadCode: "That code doesn't work.", accCodeSent: "We sent a code to your email.",
+  accOff: "Accounts aren't switched on on the server yet.", accFail: "That didn't work. Check your connection and try again.", accTimeout: "Signing in in the browser wasn't finished.",
+  accBeta: "Have a beta code? You can enter it instead of signing in.",
+  needAccount: "Sign in to Głos Cloud in Settings, or switch to private mode.",
   navStart: "Home", navHistory: "History", navDictionary: "Dictionary", navModes: "Modes", navSettings: "Settings",
   onDevice: "On-device", cloudOn: "Cloud-boost on",
   speech: "Speech", rewrite: "Rewrite", rewriteOff: "offline rules", sentToday: "Sent", bytes: "bytes",
