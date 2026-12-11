@@ -31,7 +31,7 @@ class WaveView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        paint.color = context.getColor(if (active) R.color.amber else R.color.ink_faint)
+        paint.color = context.getColor(if (active) R.color.accent else R.color.ink_faint)
         val cx = width / 2f
         val cy = height / 2f
         val hole = 64f * dp

@@ -41,7 +41,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
-            android:text="@string/setup_title"
+            android:text="@string/setup_title2"
             android:textColor="@color/ink"
             android:textSize="32sp"
             android:textStyle="bold"
@@ -56,45 +56,35 @@
         <TextView
             android:id="@+id/words_text"
             style="@style/CardText"
-            android:textColor="@color/green_deep"
+            android:textColor="@color/brand_deep"
             android:textStyle="bold"
             android:visibility="gone" />
 
-        <!-- 1. Turn on -->
+        <!-- 1. Bubble -->
         <LinearLayout style="@style/Card" android:layout_marginTop="20dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                 <TextView android:id="@+id/step1_state" style="@style/StepBadge" android:tag="1" android:text="1" />
-                <TextView style="@style/CardTitle" android:text="@string/step1_title" />
+                <TextView style="@style/CardTitle" android:text="@string/b1_title" />
             </LinearLayout>
-            <TextView style="@style/CardText" android:text="@string/step1_text" />
-            <Button android:id="@+id/enable_btn" style="@style/PrimaryButton" android:text="@string/step1_button" />
+            <TextView style="@style/CardText" android:text="@string/b1_text" />
+            <Button android:id="@+id/enable_btn" style="@style/PrimaryButton" android:text="@string/b1_button" />
         </LinearLayout>
 
-        <!-- 2. Choose -->
+        <!-- 2. Microphone -->
         <LinearLayout style="@style/Card">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                <TextView android:id="@+id/step2_state" style="@style/StepBadge" android:tag="2" android:text="2" />
-                <TextView style="@style/CardTitle" android:text="@string/step2_title" />
+                <TextView android:id="@+id/step3_state" style="@style/StepBadge" android:tag="2" android:text="2" />
+                <TextView style="@style/CardTitle" android:text="@string/b2_title" />
             </LinearLayout>
-            <TextView style="@style/CardText" android:text="@string/step2_text" />
-            <Button android:id="@+id/choose_btn" style="@style/PrimaryButton" android:text="@string/step2_button" />
-        </LinearLayout>
-
-        <!-- 3. Microphone -->
-        <LinearLayout style="@style/Card">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                <TextView android:id="@+id/step3_state" style="@style/StepBadge" android:tag="3" android:text="3" />
-                <TextView style="@style/CardTitle" android:text="@string/step3_title" />
-            </LinearLayout>
-            <TextView style="@style/CardText" android:text="@string/step3_text" />
+            <TextView style="@style/CardText" android:text="@string/b2_text" />
             <Button android:id="@+id/mic_btn" style="@style/PrimaryButton" android:text="@string/step3_button" />
         </LinearLayout>
 
-        <!-- 4. Access code -->
+        <!-- 3. Access code -->
         <LinearLayout style="@style/Card">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                <TextView android:id="@+id/step4_state" style="@style/StepBadge" android:tag="4" android:text="4" />
-                <TextView style="@style/CardTitle" android:text="@string/step4_title" />
+                <TextView android:id="@+id/step4_state" style="@style/StepBadge" android:tag="3" android:text="3" />
+                <TextView style="@style/CardTitle" android:text="@string/b3_title" />
             </LinearLayout>
             <TextView style="@style/CardText" android:text="@string/step4_text" />
             <EditText
@@ -124,7 +114,7 @@
                 android:layout_marginTop="8dp"
                 android:gravity="center_vertical"
                 android:text="@string/server_toggle"
-                android:textColor="@color/green_deep"
+                android:textColor="@color/brand_deep"
                 android:textSize="14sp" />
             <LinearLayout android:id="@+id/server_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
                 <EditText
@@ -176,6 +166,16 @@
                 android:textColor="@color/ink"
                 android:textColorHint="@color/ink_faint"
                 android:textSize="16sp" />
+        </LinearLayout>
+
+        <!-- Keyboard option -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:layout_width="match_parent" android:layout_weight="0" android:text="@string/kb_option_title" />
+            <TextView style="@style/CardText" android:text="@string/kb_option_text" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <Button android:id="@+id/kb_btn" style="@style/PrimaryButton" android:layout_marginEnd="10dp" android:text="@string/kb_option_button" />
+                <Button android:id="@+id/choose_btn" style="@style/PrimaryButton" android:text="@string/step2_button" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView

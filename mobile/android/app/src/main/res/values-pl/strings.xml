@@ -78,4 +78,26 @@
     <string name="try_title">Wypróbuj tutaj</string>
     <string name="try_hint">Stuknij tutaj, przełącz na Głos i przytrzymaj mikrofon</string>
     <string name="privacy_note">Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral) i usuwa zaraz potem. Nic nie służy do trenowania modeli. Głos widzi tylko nazwę aplikacji, w której piszesz, żeby dobrać styl.</string>
+
+    <string name="bubble_name">Dymek Głos</string>
+    <string name="bubble_desc">Głos: przytrzymaj i mów</string>
+    <string name="bubble_service_desc">Pokazuje dymek Głos nad klawiaturą, gdy piszesz. Przytrzymaj go i mów; Głos wstawi tekst do pola. Głos czyta tylko pole, w którym piszesz, tylko podczas dyktowania, i nigdy nie zapisuje zawartości ekranu.</string>
+    <string name="notif_channel">Dyktowanie</string>
+    <string name="notif_listening">Głos słucha</string>
+    <string name="setup_title2">Mów w każdej aplikacji. Głos pisze.</string>
+    <string name="setup_not_ready2">Trzy szybkie kroki i dymek Głos pojawi się nad klawiaturą w WhatsAppie, Messengerze, Gmailu i każdej innej aplikacji.</string>
+    <string name="setup_ready2">Gotowe. Otwórz dowolną aplikację, stuknij pole tekstowe i przytrzymaj niebieski dymek Głos nad klawiaturą.</string>
+    <string name="b1_title">Włącz dymek Głos</string>
+    <string name="b1_text">W Ułatwieniach dostępu → Zainstalowane aplikacje otwórz Głos i włącz go. Dzięki temu dymek pojawia się nad klawiaturą i wstawia tekst. Zostajesz przy swojej klawiaturze.</string>
+    <string name="b1_button">Włącz dymek</string>
+    <string name="b2_title">Zezwól na mikrofon</string>
+    <string name="b2_text">Głos słucha tylko wtedy, gdy trzymasz dymek albo między dwoma stuknięciami.</string>
+    <string name="b3_title">Dodaj kod dostępu</string>
+    <string name="disclosure_title">Zanim włączysz</string>
+    <string name="disclosure_text">Głos używa usługi ułatwień dostępu Androida, żeby pokazać dymek nad klawiaturą i wstawić podyktowany tekst do pola, w którym piszesz.\n\nGłos czyta tylko aktywne pole tekstowe, wyłącznie po to, żeby wstawić tekst, i nigdy nie zbiera, nie zapisuje ani nie udostępnia zawartości ekranu. Twój głos trafia do Głos Cloud (serwery w UE) tylko podczas dyktowania i jest od razu usuwany.</string>
+    <string name="disclosure_ok">Zgadzam się, otwórz ustawienia</string>
+    <string name="disclosure_cancel">Nie teraz</string>
+    <string name="kb_option_title">Wolisz klawiaturę?</string>
+    <string name="kb_option_text">Zamiast dymka możesz też używać klawiatury Głos.</string>
+    <string name="kb_option_button">Ustaw klawiaturę Głos</string>
 </resources>

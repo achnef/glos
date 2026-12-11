@@ -3,9 +3,9 @@ import GlosCore
 import SwiftUI
 
 extension Color {
-    static let glosGreen = Color(red: 15 / 255, green: 107 / 255, blue: 92 / 255)
-    static let glosMint = Color(red: 76 / 255, green: 194 / 255, blue: 168 / 255)
-    static let glosAmber = Color(red: 232 / 255, green: 163 / 255, blue: 61 / 255)
+    static let glosBlue = Color(red: 51 / 255, green: 85 / 255, blue: 255 / 255)
+    static let glosSoft = Color(red: 142 / 255, green: 160 / 255, blue: 255 / 255)
+    static let glosAccent = Color(red: 125 / 255, green: 147 / 255, blue: 255 / 255)
 }
 
 struct SetupView: View {
@@ -55,10 +55,10 @@ struct SetupView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 11).fill(Color.glosGreen).frame(width: 40, height: 40)
+                RoundedRectangle(cornerRadius: 11).fill(Color.glosBlue).frame(width: 40, height: 40)
                     .overlay(HStack(spacing: 3) {
                         Capsule().frame(width: 4, height: 11); Capsule().frame(width: 4, height: 21); Capsule().frame(width: 4, height: 15)
-                    }.foregroundStyle(Color(red: 0.86, green: 0.94, blue: 0.92)))
+                    }.foregroundStyle(Color.white))
                 Text("Głos").font(.system(size: 26, weight: .heavy))
             }
             Text(L("Mów w każdej aplikacji. Głos pisze.", "Speak in any app. Głos writes."))
@@ -69,7 +69,7 @@ struct SetupView: View {
     private var sessionCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Circle().fill(session.active ? Color.glosAmber : Color.secondary.opacity(0.4)).frame(width: 10, height: 10)
+                Circle().fill(session.active ? Color.glosAccent : Color.secondary.opacity(0.4)).frame(width: 10, height: 10)
                 Text(session.active ? L("Mikrofon gotowy", "Microphone ready") : L("Mikrofon wyłączony", "Microphone off"))
                     .font(.headline)
             }
@@ -84,7 +84,7 @@ struct SetupView: View {
                 Text(session.active ? L("Zakończ sesję", "End session") : L("Włącz mikrofon", "Start session"))
                     .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
             }
-            .buttonStyle(.borderedProminent).tint(session.active ? .primary : .glosGreen)
+            .buttonStyle(.borderedProminent).tint(session.active ? .primary : .glosBlue)
             .buttonBorderShape(.capsule)
         }
         .card()
@@ -92,7 +92,7 @@ struct SetupView: View {
 
     private var backHint: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "arrow.uturn.left.circle.fill").font(.title2).foregroundStyle(Color.glosGreen)
+            Image(systemName: "arrow.uturn.left.circle.fill").font(.title2).foregroundStyle(Color.glosBlue)
             Text(L("Gotowe. Wróć do poprzedniej aplikacji: stuknij „◀” w lewym górnym rogu ekranu.",
                    "Ready. Go back to your previous app: tap “◀” in the top-left corner of the screen."))
                 .font(.subheadline.weight(.semibold))
@@ -104,12 +104,12 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 Text(done ? "✓" : "\(n)").font(.subheadline.bold()).foregroundStyle(.white)
-                    .frame(width: 28, height: 28).background(Circle().fill(done ? Color.glosGreen : Color.primary))
+                    .frame(width: 28, height: 28).background(Circle().fill(done ? Color.glosBlue : Color.primary))
                 Text(title).font(.headline)
             }
             Text(text).font(.subheadline).foregroundStyle(.secondary)
             if !done {
-                Button(button, action: action).buttonStyle(.borderedProminent).tint(.glosGreen).buttonBorderShape(.capsule)
+                Button(button, action: action).buttonStyle(.borderedProminent).tint(.glosBlue).buttonBorderShape(.capsule)
             }
         }
         .card()
@@ -119,7 +119,7 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 Text(code.isEmpty ? "4" : "✓").font(.subheadline.bold()).foregroundStyle(.white)
-                    .frame(width: 28, height: 28).background(Circle().fill(code.isEmpty ? Color.primary : Color.glosGreen))
+                    .frame(width: 28, height: 28).background(Circle().fill(code.isEmpty ? Color.primary : Color.glosBlue))
                 Text(L("Dodaj kod dostępu", "Add your access code")).font(.headline)
             }
             Text(L("Dostałeś go razem z zaproszeniem do bety.", "You received it with your beta invitation."))
@@ -129,7 +129,7 @@ struct SetupView: View {
                 .padding(12).background(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.35)))
                 .onChange(of: code) { v in Shared.code = v }
             HStack {
-                Button(L("Sprawdź", "Check"), action: check).buttonStyle(.borderedProminent).tint(.glosGreen)
+                Button(L("Sprawdź", "Check"), action: check).buttonStyle(.borderedProminent).tint(.glosBlue)
                     .buttonBorderShape(.capsule).disabled(checking)
                 Text(checkResult).font(.subheadline).foregroundStyle(.secondary)
             }
@@ -139,7 +139,7 @@ struct SetupView: View {
                     .padding(12).background(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.35)))
                     .onChange(of: server) { v in Shared.server = v }
             }
-            .font(.subheadline).tint(.glosGreen)
+            .font(.subheadline).tint(.glosBlue)
         }
         .card()
     }
@@ -155,7 +155,7 @@ struct SetupView: View {
             .pickerStyle(.segmented)
             .onChange(of: language) { v in Shared.language = v }
             Toggle(L("Dopasuj styl do pola tekstu", "Match the style of the field"), isOn: $rewrite)
-                .tint(.glosGreen)
+                .tint(.glosBlue)
                 .onChange(of: rewrite) { v in Shared.rewrite = v }
             Text(L("Krótko w wiadomościach, uprzejmie w mailach. Wyłączone: tylko interpunkcja.",
                    "Short in messages, polite in email. Off: punctuation only."))

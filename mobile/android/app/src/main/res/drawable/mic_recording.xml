@@ -3,7 +3,7 @@
     <item>
         <shape android:shape="oval">
             <solid android:color="@color/mic_rec" />
-            <stroke android:width="4dp" android:color="@color/amber" />
+            <stroke android:width="4dp" android:color="@color/accent" />
         </shape>
     </item>
 </layer-list>

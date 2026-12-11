@@ -1,34 +1,34 @@
-/* Głos design tokens (from the Głos design system). Light first, dark follows the OS. */
+/* Głos design tokens: Cobalt (same as the website). Light first, dark follows the OS. */
 :root {
-  --surface: #f7f5f0;
+  --surface: #f5f7fc;
   --surface-raised: #ffffff;
-  --surface-sunken: #eeebe4;
-  --line: #ddd8ce;
-  --line-strong: #767b82;
-  --ink: #14171a;
-  --ink-muted: #5b6168;
-  --brand: #0f6b5c;
-  --brand-soft: #dcefea;
+  --surface-sunken: #eceff6;
+  --line: #e3e7f0;
+  --line-strong: #8a92a6;
+  --ink: #0b1020;
+  --ink-muted: #555e72;
+  --brand: #3355ff;
+  --brand-soft: #eef1ff;
   --on-brand: #ffffff;
-  --listen: #e8a33d;
-  --listen-soft: #fbebd3;
-  --record: #c93434;
-  --record-soft: #f8e1e1;
+  --listen: #3355ff;
+  --listen-soft: #eef1ff;
+  --record: #e5484d;
+  --record-soft: #fde8e8;
   --success: #2f7d4a;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
   --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --radius-pill: 999px;
   --shadow-popover: 0 4px 16px rgba(20, 23, 26, 0.12);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface: #111315; --surface-raised: #1a1d20; --surface-sunken: #0b0c0e;
-    --line: #2c3035; --line-strong: #6b7178; --ink: #f2f0ea; --ink-muted: #a3a9b0;
-    --brand: #4cc2a8; --brand-soft: #143a33; --on-brand: #0b1f1b;
-    --listen: #f2b457; --listen-soft: #3a2b14; --record: #f06a6a; --record-soft: #3d1a1a; --success: #5cc27f;
+    --surface: #0b1020; --surface-raised: #141b33; --surface-sunken: #070b17;
+    --line: #222b47; --line-strong: #6b7490; --ink: #eef1fa; --ink-muted: #9aa3bd;
+    --brand: #5b78ff; --brand-soft: #1a2450; --on-brand: #ffffff;
+    --listen: #8ea0ff; --listen-soft: #1a2450; --record: #f06a6a; --record-soft: #3d1a1a; --success: #5cc27f;
     --shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.4);
   }
 }

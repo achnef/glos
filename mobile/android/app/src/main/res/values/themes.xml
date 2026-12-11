@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Glos" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">@color/green</item>
+        <item name="android:colorPrimary">@color/brand</item>
         <item name="android:colorPrimaryDark">@color/paper</item>
-        <item name="android:colorAccent">@color/green</item>
-        <item name="android:colorControlActivated">@color/green</item>
+        <item name="android:colorAccent">@color/brand</item>
+        <item name="android:colorControlActivated">@color/brand</item>
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:statusBarColor">@color/paper</item>
         <item name="android:navigationBarColor">@color/paper</item>

@@ -1,20 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#F4F6F2</color>
+    <!-- Głos Cobalt: same palette as the website and the design system. -->
+    <color name="paper">#F5F7FC</color>
     <color name="surface">#FFFFFF</color>
-    <color name="kb_bg">#E6EAE3</color>
+    <color name="kb_bg">#ECEFF6</color>
     <color name="key">#FFFFFF</color>
-    <color name="key_alt">#D3DAD0</color>
-    <color name="key_pressed">#C3CCC0</color>
-    <color name="ink">#14171A</color>
-    <color name="ink_soft">#4F565D</color>
-    <color name="ink_faint">#A9B1AA</color>
-    <color name="line">#D5DBD2</color>
-    <color name="green">#0F6B5C</color>
-    <color name="green_deep">#0B4239</color>
-    <color name="green_soft">#DCEFEA</color>
-    <color name="amber">#E8A33D</color>
-    <color name="red">#C93434</color>
-    <color name="mic_rec">#14171A</color>
-    <color name="launcher_bg">#0F6B5C</color>
+    <color name="key_alt">#DCE1EC</color>
+    <color name="key_pressed">#C9D0E0</color>
+    <color name="ink">#0B1020</color>
+    <color name="ink_soft">#555E72</color>
+    <color name="ink_faint">#A3AABB</color>
+    <color name="line">#E3E7F0</color>
+    <color name="brand">#3355FF</color>
+    <color name="brand_deep">#1F33B8</color>
+    <color name="brand_soft">#EEF1FF</color>
+    <color name="accent">#7D93FF</color>
+    <color name="red">#E5484D</color>
+    <color name="mic_rec">#0B1020</color>
+    <color name="launcher_bg">#3355FF</color>
 </resources>

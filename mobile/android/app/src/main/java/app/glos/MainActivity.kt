@@ -2,6 +2,8 @@ package app.glos
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -29,7 +31,8 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
 
-        findViewById<Button>(R.id.enable_btn).setOnClickListener {
+        findViewById<Button>(R.id.enable_btn).setOnClickListener { showDisclosure() }
+        findViewById<Button>(R.id.kb_btn).setOnClickListener {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
         }
         findViewById<Button>(R.id.choose_btn).setOnClickListener { imm().showInputMethodPicker() }
@@ -76,21 +79,20 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        val enabled = imm().enabledInputMethodList.any { it.packageName == packageName }
-        val current = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+        val bubble = bubbleEnabled()
+        val keyboard = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
             ?.startsWith("$packageName/") == true
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val hasCode = prefs.accessCode.isNotBlank()
 
-        step(R.id.step1_state, R.id.enable_btn, enabled, true)
-        step(R.id.step2_state, R.id.choose_btn, current, enabled)
+        step(R.id.step1_state, R.id.enable_btn, bubble || keyboard, true)
         step(R.id.step3_state, R.id.mic_btn, mic, true)
         findViewById<TextView>(R.id.step4_state).apply {
-            text = if (hasCode) "✓" else "4"
+            text = if (hasCode) "✓" else "3"
             setBackgroundResource(if (hasCode) R.drawable.step_done else R.drawable.step_todo)
         }
-        val ready = enabled && current && mic && hasCode
-        findViewById<TextView>(R.id.ready_text).setText(if (ready) R.string.setup_ready else R.string.setup_not_ready)
+        val ready = (bubble || keyboard) && mic && hasCode
+        findViewById<TextView>(R.id.ready_text).setText(if (ready) R.string.setup_ready2 else R.string.setup_not_ready2)
         val words = prefs.wordsTotal
         findViewById<TextView>(R.id.words_text).apply {
             visibility = if (words > 0) View.VISIBLE else View.GONE
@@ -107,6 +109,24 @@ class MainActivity : Activity() {
             isEnabled = available
             alpha = if (available) 1f else 0.45f
         }
+    }
+
+    private fun bubbleEnabled(): Boolean {
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+        val me = ComponentName(this, BubbleService::class.java)
+        return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
+    }
+
+    /** Google Play requires a clear explanation before sending people to turn on an accessibility service. */
+    private fun showDisclosure() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.disclosure_title)
+            .setMessage(R.string.disclosure_text)
+            .setPositiveButton(R.string.disclosure_ok) { _, _ ->
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+            .setNegativeButton(R.string.disclosure_cancel, null)
+            .show()
     }
 
     private fun askMic() {
