@@ -1,8 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"],
+  "outputDirectory": "public",
+  "regions": [
+    "fra1"
+  ],
   "functions": {
-    "api/**/*.ts": { "maxDuration": 30 }
+    "api/**/*.ts": {
+      "maxDuration": 30
+    }
   },
-  "rewrites": [{ "source": "/v1/(.*)", "destination": "/api/v1/$1" }]
+  "rewrites": [
+    {
+      "source": "/v1/(.*)",
+      "destination": "/api/v1/$1"
+    }
+  ]
 }

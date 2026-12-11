@@ -28,3 +28,13 @@ Audio and text are not logged or stored by this server.
    `curl -H "Authorization: Bearer <code>" https://<project>.vercel.app/v1/me`
 
 Next steps before public launch: real accounts and payments (replace access codes), weekly free quota per user, request size and rate limits per user.
+
+## Website and waitlist
+
+`public/index.html` is the website (Polish and English) served at the root of the domain.
+The beta form posts to `POST /v1/waitlist`, which stores emails in Upstash Redis.
+
+1. In Vercel: project → Storage → Create database → **Upstash for Redis** → connect it to this project
+   (it adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` automatically).
+2. Add env var `GLOS_ADMIN_CODE` (any long random text) and redeploy.
+3. Download the list: `curl -H "Authorization: Bearer <GLOS_ADMIN_CODE>" https://<domain>/v1/waitlist -o waitlist.csv`
