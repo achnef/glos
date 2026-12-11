@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/kb_bg"
+    android:orientation="vertical"
+    android:paddingStart="5dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="5dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="3dp"
+        android:paddingEnd="3dp">
+
+        <TextView
+            android:id="@+id/lang_chip"
+            style="@style/Chip"
+            android:contentDescription="@string/kb_language" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:textColor="@color/ink_soft"
+            android:textSize="13sp"
+            android:accessibilityLiveRegion="polite" />
+
+        <TextView
+            android:id="@+id/undo_chip"
+            style="@style/Chip"
+            android:layout_marginEnd="6dp"
+            android:text="@string/kb_undo"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/style_chip"
+            style="@style/Chip"
+            android:background="@drawable/key_alt_bg"
+            android:clickable="false"
+            android:focusable="false"
+            android:textColor="@color/ink_soft" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="150dp">
+
+        <app.glos.WaveView
+            android:id="@+id/wave"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_gravity="center" />
+
+        <FrameLayout
+            android:id="@+id/mic"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center"
+            android:background="@drawable/mic_idle"
+            android:clickable="true"
+            android:contentDescription="@string/kb_mic"
+            android:elevation="3dp"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/mic_icon"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_mic" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/key_globe"
+            style="@style/Key.Icon"
+            android:layout_weight="1.3"
+            android:contentDescription="@string/kb_switch"
+            android:src="@drawable/ic_globe" />
+
+        <TextView
+            android:id="@+id/key_comma"
+            style="@style/Key"
+            android:layout_weight="1"
+            android:text="," />
+
+        <TextView
+            android:id="@+id/key_space"
+            style="@style/Key"
+            android:layout_weight="3.6"
+            android:contentDescription="@string/kb_space"
+            android:text="@string/kb_space_label"
+            android:textColor="@color/ink_faint"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/key_period"
+            style="@style/Key"
+            android:layout_weight="1"
+            android:text="." />
+
+        <TextView
+            android:id="@+id/key_question"
+            style="@style/Key"
+            android:layout_weight="1"
+            android:text="\?" />
+
+        <ImageView
+            android:id="@+id/key_backspace"
+            style="@style/Key.Icon"
+            android:layout_weight="1.4"
+            android:contentDescription="@string/kb_backspace"
+            android:src="@drawable/ic_backspace" />
+
+        <ImageView
+            android:id="@+id/key_enter"
+            style="@style/Key.Icon"
+            android:layout_weight="1.4"
+            android:background="@drawable/key_enter_bg"
+            android:contentDescription="@string/kb_enter"
+            android:src="@drawable/ic_enter"
+            android:tint="#FFFFFF" />
+    </LinearLayout>
+</LinearLayout>
