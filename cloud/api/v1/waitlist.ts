@@ -1,27 +1,10 @@
 import { json } from "../../lib/common.js";
+import { cmd, redis } from "../../lib/redis.js";
 
 // Website waitlist. Emails are stored in Upstash Redis (Vercel Marketplace → Upstash for Redis).
 // Vercel sets KV_REST_API_URL / KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL / _TOKEN).
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-function redis(): { url: string; token: string } | null {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
-}
-
-async function cmd(db: { url: string; token: string }, args: (string | number)[]): Promise<unknown> {
-  const r = await fetch(db.url, {
-    method: "POST",
-    headers: { authorization: `Bearer ${db.token}`, "content-type": "application/json" },
-    body: JSON.stringify(args),
-  });
-  if (!r.ok) throw new Error(`redis ${r.status}`);
-  const data = (await r.json()) as { result?: unknown; error?: string };
-  if (data.error) throw new Error(data.error);
-  return data.result;
-}
 
 export async function POST(req: Request): Promise<Response> {
   let body: { email?: unknown; lang?: unknown; website?: unknown };

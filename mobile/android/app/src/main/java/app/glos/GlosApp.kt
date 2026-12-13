@@ -672,10 +672,9 @@ private fun AccountSection(a: MainActivity, tick: Int) {
 @Composable
 fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
     val t = a::t
-    var mode by remember { mutableIntStateOf(0) } // 0 password, 1 code
+    var mode by remember { mutableIntStateOf(0) } // 0 password, 1 email link
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
     var codeSent by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf("") }
@@ -685,7 +684,7 @@ fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
         AuthError.Kind.WRONG_LOGIN -> t("Nieprawidłowy e-mail lub hasło.", "Wrong email or password.")
         AuthError.Kind.EXISTS -> t("Konto z tym e-mailem już istnieje. Zaloguj się.", "An account with this email exists. Sign in instead.")
         AuthError.Kind.CONFIRM_EMAIL -> t("Sprawdź e-mail i kliknij link, aby potwierdzić konto. Potem zaloguj się.", "Check your email and tap the link to confirm, then sign in.")
-        AuthError.Kind.BAD_CODE -> t("Ten kod nie działa.", "That code doesn't work.")
+        AuthError.Kind.BAD_CODE -> t("Jeszcze nie. Kliknij link w e-mailu (na dowolnym urządzeniu).", "Not yet. Tap the link in the email (on any device).")
         AuthError.Kind.NOT_CONFIGURED -> t("Konta nie są jeszcze włączone.", "Accounts aren't switched on yet.")
         AuthError.Kind.NETWORK -> t("Brak połączenia.", "No connection.")
         else -> t("Coś poszło nie tak. Spróbuj ponownie.", "Something went wrong. Try again.")
@@ -720,14 +719,23 @@ fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
                 OutlinedButton(onClick = { web("apple") }, modifier = Modifier.fillMaxWidth()) { Text(t("Kontynuuj z Apple", "Continue with Apple")) }
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     SegmentedButton(selected = mode == 0, onClick = { mode = 0; msg = "" }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(t("Hasło", "Password")) }
-                    SegmentedButton(selected = mode == 1, onClick = { mode = 1; msg = "" }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(t("Kod e-mail", "Email code")) }
+                    SegmentedButton(selected = mode == 1, onClick = { mode = 1; msg = "" }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(t("Link e-mail", "Email link")) }
                 }
                 OutlinedTextField(email, { email = it }, singleLine = true, label = { Text("E-mail") }, modifier = Modifier.fillMaxWidth())
                 if (mode == 0) {
                     OutlinedTextField(password, { password = it }, singleLine = true, label = { Text(t("Hasło (min. 8 znaków)", "Password (8+ characters)")) },
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                 } else if (codeSent) {
-                    OutlinedTextField(code, { code = it.filter { c -> c.isDigit() } }, singleLine = true, label = { Text(t("Kod z e-maila", "Code from the email")) }, modifier = Modifier.fillMaxWidth())
+                    // Signs in by itself as soon as the link is tapped.
+                    LaunchedEffect(Unit) {
+                        while (true) {
+                            kotlinx.coroutines.delay(3000)
+                            val done = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                try { a.account.verifyCode(email.trim()); a.account.sync(a.data); true } catch (_: Exception) { false }
+                            }
+                            if (done) { a.refresh(); onClose(); break }
+                        }
+                    }
                 }
                 if (msg.isNotEmpty()) Text(msg, color = if (ok) Glos.Ok else Color(0xFFE5484D), style = MaterialTheme.typography.bodySmall)
                 if (mode == 0) TextButton(enabled = !busy && emailOk && password.length >= 8, onClick = { run({ a.account.signUp(email.trim(), password) }) }, contentPadding = PaddingValues(0.dp)) {
@@ -736,13 +744,13 @@ fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(enabled = !busy && emailOk && (mode == 1 && (!codeSent || code.length >= 6) || mode == 0 && password.length >= 8), onClick = {
+            Button(enabled = !busy && emailOk && (mode == 1 || mode == 0 && password.length >= 8), onClick = {
                 when {
                     mode == 0 -> run({ a.account.signInPassword(email.trim(), password) })
-                    !codeSent -> run({ a.account.sendCode(email.trim()); a.main.post { codeSent = true } }, t("Wysłaliśmy kod na Twój e-mail.", "We sent a code to your email."), close = false)
+                    !codeSent -> run({ a.account.sendCode(email.trim()); a.main.post { codeSent = true } }, t("Wysłaliśmy link. Kliknij go w e-mailu, a Głos zaloguje Cię sam.", "We sent a link. Tap it in the email and Głos signs you in by itself."), close = false)
                     else -> run({ a.account.verifyCode(email.trim(), code) })
                 }
-            }) { Text(if (busy) "…" else if (mode == 1 && !codeSent) t("Wyślij kod", "Send code") else t("Zaloguj się", "Sign in")) }
+            }) { Text(if (busy) "…" else if (mode == 1 && !codeSent) t("Wyślij link", "Send link") else if (mode == 1) t("Sprawdź", "Check") else t("Zaloguj się", "Sign in")) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(t("Anuluj", "Cancel")) } },
     )

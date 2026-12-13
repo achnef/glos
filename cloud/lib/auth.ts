@@ -1,5 +1,7 @@
-// Who is calling Głos Cloud: a signed-in Supabase user, or a beta access code.
+// Who is calling Głos Cloud: a signed-in Firebase user, or a beta access code.
 import { json, mistralKey } from "./common.js";
+import { firebase, idt } from "./firebase.js";
+import { cmd, key, redis } from "./redis.js";
 
 export type Caller =
   | { kind: "code" }
@@ -14,32 +16,22 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export function supabase(): { url: string; anon: string; service: string | null } | null {
-  const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
-  const anon = process.env.SUPABASE_ANON_KEY || "";
-  return url && anon ? { url, anon, service: process.env.SUPABASE_SERVICE_ROLE_KEY || null } : null;
-}
-
 // Verified tokens are cached briefly so each dictation doesn't pay for a second round trip.
 const cache = new Map<string, { caller: Caller; until: number }>();
 
 async function userFromToken(token: string): Promise<Caller | null> {
-  const sb = supabase();
-  if (!sb || token.split(".").length !== 3) return null;
+  const fb = firebase();
+  if (!fb || token.split(".").length !== 3) return null;
   const hit = cache.get(token);
   if (hit && hit.until > Date.now()) return hit.caller;
-  const r = await fetch(`${sb.url}/auth/v1/user`, { headers: { apikey: sb.anon, authorization: `Bearer ${token}` } });
-  if (!r.ok) return null;
-  const u = (await r.json()) as { id?: string; email?: string };
-  if (!u.id) return null;
+  const { status, data } = await idt(fb, "lookup", { idToken: token });
+  if (status >= 500) throw new Error("auth unavailable");
+  const u = data?.users?.[0] as { localId?: string; email?: string } | undefined;
+  if (status !== 200 || !u?.localId) return null;
   let plan = "free";
-  if (sb.service) {
-    const p = await fetch(`${sb.url}/rest/v1/profiles?id=eq.${u.id}&select=plan`, {
-      headers: { apikey: sb.service, authorization: `Bearer ${sb.service}` },
-    });
-    if (p.ok) plan = ((await p.json()) as { plan?: string }[])[0]?.plan || "free";
-  }
-  const caller: Caller = { kind: "user", id: u.id, email: u.email || "", plan };
+  const db = redis();
+  if (db) plan = ((await cmd(db, ["GET", key.plan(u.localId)]).catch(() => null)) as string | null) || "free";
+  const caller: Caller = { kind: "user", id: u.localId, email: u.email || "", plan };
   if (cache.size > 500) cache.clear();
   cache.set(token, { caller, until: Date.now() + 5 * 60_000 });
   return caller;
@@ -75,13 +67,10 @@ export function weeklyLimit(caller: Caller): number | null {
 }
 
 export async function usedThisWeek(caller: Caller): Promise<number> {
-  const sb = supabase();
-  if (caller.kind !== "user" || !sb?.service) return 0;
-  const r = await fetch(`${sb.url}/rest/v1/usage?user_id=eq.${caller.id}&week=eq.${weekStart()}&select=words`, {
-    headers: { apikey: sb.service, authorization: `Bearer ${sb.service}` },
-  });
-  if (!r.ok) return 0;
-  return ((await r.json()) as { words?: number }[])[0]?.words || 0;
+  const db = redis();
+  if (caller.kind !== "user" || !db) return 0;
+  const v = await cmd(db, ["GET", key.usage(caller.id, weekStart())]).catch(() => null);
+  return Number(v) || 0;
 }
 
 /** Free plan: stop when the weekly allowance is used (only when GLOS_ENFORCE_LIMITS=1, so the beta stays unlimited). */
@@ -92,11 +81,17 @@ export async function overLimit(caller: Caller): Promise<boolean> {
 }
 
 export async function addUsage(caller: Caller, words: number): Promise<void> {
-  const sb = supabase();
-  if (caller.kind !== "user" || !sb?.service || words <= 0) return;
-  await fetch(`${sb.url}/rest/v1/rpc/add_usage`, {
-    method: "POST",
-    headers: { apikey: sb.service, authorization: `Bearer ${sb.service}`, "content-type": "application/json" },
-    body: JSON.stringify({ uid: caller.id, wk: weekStart(), n: words }),
-  }).catch(() => {});
+  const db = redis();
+  if (caller.kind !== "user" || !db || words <= 0) return;
+  const k = key.usage(caller.id, weekStart());
+  await cmd(db, ["INCRBY", k, words]).then(() => cmd(db, ["EXPIRE", k, 60 * 86400])).catch(() => {});
+}
+
+/** For endpoints that need a signed-in person (not a beta code). */
+export async function requireUser(req: Request): Promise<{ id: string; email: string; plan: string; token: string } | Response> {
+  const caller = await authorize(req);
+  if (caller instanceof Response) return caller;
+  if (caller.kind !== "user") return json({ error: "sign in required" }, 401);
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  return { id: caller.id, email: caller.email, plan: caller.plan, token };
 }

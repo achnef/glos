@@ -428,7 +428,6 @@ struct LoginSheet: View {
     @State private var mode = 0
     @State private var email = ""
     @State private var password = ""
-    @State private var code = ""
     @State private var codeSent = false
     @State private var busy = false
     @State private var message = ""
@@ -446,7 +445,7 @@ struct LoginSheet: View {
                 Section {
                     Picker("", selection: $mode) {
                         Text(L("Hasło", "Password")).tag(0)
-                        Text(L("Kod e-mail", "Email code")).tag(1)
+                        Text(L("Link e-mail", "Email link")).tag(1)
                     }
                     .pickerStyle(.segmented)
                     TextField("E-mail", text: $email).keyboardType(.emailAddress).textContentType(.emailAddress)
@@ -454,7 +453,15 @@ struct LoginSheet: View {
                     if mode == 0 {
                         SecureField(L("Hasło (min. 8 znaków)", "Password (8+ characters)"), text: $password).textContentType(.password)
                     } else if codeSent {
-                        TextField(L("Kod z e-maila", "Code from the email"), text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode)
+                        Text(L("Kliknij link w e-mailu (na dowolnym urządzeniu). Głos zaloguje Cię sam.", "Tap the link in the email (on any device). Głos signs you in by itself."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .task {
+                                // Signs in by itself as soon as the link is tapped.
+                                while !Task.isCancelled {
+                                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                                    if (try? await Account.shared.verifyCode(email: email.trimmed)) != nil { await model.sync(); dismiss(); break }
+                                }
+                            }
                     }
                     if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(good ? .green : .red) }
                 }
@@ -473,8 +480,8 @@ struct LoginSheet: View {
         }
     }
 
-    private var canSubmit: Bool { emailOK && (mode == 0 ? password.count >= 8 : (!codeSent || code.count >= 6)) }
-    private var primaryTitle: String { mode == 1 && !codeSent ? L("Wyślij kod", "Send code") : L("Zaloguj się", "Sign in") }
+    private var canSubmit: Bool { emailOK && (mode == 0 ? password.count >= 8 : true) }
+    private var primaryTitle: String { mode == 1 ? (codeSent ? L("Sprawdź", "Check") : L("Wyślij link", "Send link")) : L("Zaloguj się", "Sign in") }
 
     private func primary() {
         if mode == 0 { run { try await Account.shared.signIn(email: email.trimmed, password: password) } }
@@ -483,9 +490,9 @@ struct LoginSheet: View {
                 try await Account.shared.sendCode(email: email.trimmed)
                 codeSent = true
                 good = true
-                message = L("Wysłaliśmy kod na Twój e-mail.", "We sent a code to your email.")
+                message = L("Wysłaliśmy link na Twój e-mail.", "We sent a link to your email.")
             }
-        } else { run { try await Account.shared.verifyCode(email: email.trimmed, code: code) } }
+        } else { run { try await Account.shared.verifyCode(email: email.trimmed) } }
     }
 
     private func web(_ provider: String) {
@@ -514,7 +521,7 @@ struct LoginSheet: View {
         case .wrongLogin: return L("Nieprawidłowy e-mail lub hasło.", "Wrong email or password.")
         case .exists: return L("Konto z tym e-mailem już istnieje. Zaloguj się.", "An account with this email exists. Sign in instead.")
         case .confirmEmail: return L("Sprawdź e-mail i kliknij link, aby potwierdzić konto. Potem zaloguj się.", "Check your email and tap the link to confirm, then sign in.")
-        case .badCode: return L("Ten kod nie działa.", "That code doesn't work.")
+        case .badCode: return L("Jeszcze nie. Kliknij link w e-mailu.", "Not yet. Tap the link in the email.")
         case .notConfigured: return L("Konta nie są jeszcze włączone.", "Accounts aren't switched on yet.")
         case .network: return L("Brak połączenia.", "No connection.")
         case .other: return L("Coś poszło nie tak. Spróbuj ponownie.", "Something went wrong. Try again.")

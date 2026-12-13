@@ -16,6 +16,9 @@ Audio and text are not logged or stored by this server.
 | --- | --- |
 | `MISTRAL_API_KEY` | Your key from console.mistral.ai (secret) |
 | `GLOS_ACCESS_CODES` | Comma-separated beta codes you give to testers, e.g. `ania-7f3k,test-92jd` |
+| `FIREBASE_API_KEY` | Firebase Web API key (public). Turns on accounts: sign-in, sync, account page |
+| `FIREBASE_PROJECT_ID` | Firebase project id, e.g. `glos-app` |
+| `FIREBASE_AUTH_DOMAIN` | Optional. Defaults to `<project id>.firebaseapp.com` |
 | `MISTRAL_STT_MODEL` | Optional, default `voxtral-mini-transcribe-3-0` (Voxtral 3, supports Polish) |
 | `MISTRAL_CHAT_MODEL` | Optional, default `mistral-small-latest` |
 
@@ -38,3 +41,9 @@ The beta form posts to `POST /v1/waitlist`, which stores emails in Upstash Redis
    (it adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` automatically).
 2. Add env var `GLOS_ADMIN_CODE` (any long random text) and redeploy.
 3. Download the list: `curl -H "Authorization: Bearer <GLOS_ADMIN_CODE>" https://<domain>/v1/waitlist -o waitlist.csv`
+
+## Accounts
+
+Firebase Authentication signs people in (Google, Apple, email + password, email link). The apps never talk to
+Firebase directly: they call `/v1/auth/*` here. Synced data (dictionary, styles, plan, weekly usage) lives in the
+same Upstash Redis as the waitlist, keyed by Firebase user id, so there is no database to set up and no SQL to run.

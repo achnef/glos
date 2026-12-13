@@ -9,7 +9,7 @@ export async function GET(req: Request): Promise<Response> {
   if (caller.kind === "code") return json({ ...base, account: null });
   return json({
     ...base,
-    account: { email: caller.email, plan: caller.plan },
+    account: { id: caller.id, email: caller.email, plan: caller.plan },
     usage: { words: await usedThisWeek(caller), limit: weeklyLimit(caller) },
   });
 }
