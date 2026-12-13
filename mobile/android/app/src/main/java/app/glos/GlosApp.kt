@@ -748,7 +748,7 @@ fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
                 when {
                     mode == 0 -> run({ a.account.signInPassword(email.trim(), password) })
                     !codeSent -> run({ a.account.sendCode(email.trim()); a.main.post { codeSent = true } }, t("Wysłaliśmy link. Kliknij go w e-mailu, a Głos zaloguje Cię sam.", "We sent a link. Tap it in the email and Głos signs you in by itself."), close = false)
-                    else -> run({ a.account.verifyCode(email.trim(), code) })
+                    else -> run({ a.account.verifyCode(email.trim()) })
                 }
             }) { Text(if (busy) "…" else if (mode == 1 && !codeSent) t("Wyślij link", "Send link") else if (mode == 1) t("Sprawdź", "Check") else t("Zaloguj się", "Sign in")) }
         },
