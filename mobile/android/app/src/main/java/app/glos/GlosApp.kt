@@ -66,6 +66,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -709,13 +710,28 @@ fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
         onClose()
     }
 
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    // Google: the native account sheet; the browser only when it isn't available on this phone or build.
+    fun google() {
+        busy = true; msg = ""
+        scope.launch {
+            val result = GoogleSignIn.signIn(a)
+            when (result) {
+                is GoogleSignIn.Result.Token -> run({ a.account.signInGoogle(result.idToken) })
+                GoogleSignIn.Result.Cancelled -> busy = false
+                GoogleSignIn.Result.Unavailable -> { busy = false; web("google") }
+            }
+        }
+    }
+
     val emailOk = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$").matches(email.trim())
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(t("Zaloguj się do Głosu", "Sign in to Głos")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { web("google") }, modifier = Modifier.fillMaxWidth()) { Text(t("Kontynuuj z Google", "Continue with Google")) }
+                OutlinedButton(onClick = { google() }, modifier = Modifier.fillMaxWidth()) { Text(t("Kontynuuj z Google", "Continue with Google")) }
                 OutlinedButton(onClick = { web("apple") }, modifier = Modifier.fillMaxWidth()) { Text(t("Kontynuuj z Apple", "Continue with Apple")) }
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     SegmentedButton(selected = mode == 0, onClick = { mode = 0; msg = "" }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(t("Hasło", "Password")) }
