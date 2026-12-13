@@ -13,7 +13,7 @@ class AuthError(val kind: Kind, message: String) : Exception(message) {
 }
 
 /**
- * Głos account (Supabase). Works over plain HTTPS so the app needs no extra libraries.
+ * Głos account (Firebase sign-in through Głos Cloud). Works over plain HTTPS so the app needs no extra libraries.
  * The access token is what the app sends to Głos Cloud; it refreshes itself before it expires.
  * All calls block: use them off the main thread.
  */
@@ -28,19 +28,8 @@ class Account(context: Context) {
     /** True when Głos can dictate: signed in, or a beta access code is set. */
     fun ready(): Boolean = signedIn || prefs.accessCode.isNotBlank()
 
-    // ---- config from Głos Cloud (/v1/config) ----
-    private fun config(): Pair<String, String> {
-        var url = p.getString("sb_url", "") ?: ""
-        var anon = p.getString("sb_anon", "") ?: ""
-        if (url.isEmpty() || anon.isEmpty()) {
-            val j = JSONObject(http("GET", prefs.serverUrl.trimEnd('/') + "/config", null, emptyMap()).second)
-            url = j.optString("supabaseUrl", "").takeIf { it != "null" } ?: ""
-            anon = j.optString("supabaseAnonKey", "").takeIf { it != "null" } ?: ""
-            if (url.isEmpty() || anon.isEmpty()) throw AuthError(AuthError.Kind.NOT_CONFIGURED, "accounts not configured")
-            p.edit().putString("sb_url", url).putString("sb_anon", anon).apply()
-        }
-        return url to anon
-    }
+    /** Głos Cloud base, e.g. https://glos-topaz.vercel.app/v1. Sign-in and sync go through it (it talks to Firebase). */
+    private fun api(): String = prefs.serverUrl.trimEnd('/')
 
     /** The website login page the app opens for Google / Apple. It sends the session back to glos://auth. */
     fun webLoginUrl(): String {
@@ -50,7 +39,7 @@ class Account(context: Context) {
 
     // ---- sign in ----
     fun signInPassword(email: String, password: String) {
-        val (code, body) = auth("token?grant_type=password", JSONObject().put("email", email).put("password", password))
+        val (code, body) = auth("password", JSONObject().put("email", email).put("password", password))
         if (code == 400 || code == 401) throw AuthError(AuthError.Kind.WRONG_LOGIN, "wrong login")
         if (code !in 200..299) throw AuthError(AuthError.Kind.OTHER, "error $code")
         store(JSONObject(body))
@@ -58,20 +47,29 @@ class Account(context: Context) {
 
     fun signUp(email: String, password: String) {
         val (code, body) = auth("signup", JSONObject().put("email", email).put("password", password))
-        if (code == 422 || code == 400) throw AuthError(AuthError.Kind.EXISTS, "exists")
+        if (code == 422) throw AuthError(AuthError.Kind.EXISTS, "exists")
+        if (code == 400) throw AuthError(AuthError.Kind.OTHER, JSONObject(body).optString("error", "error"))
         if (code !in 200..299) throw AuthError(AuthError.Kind.OTHER, "error $code")
         val j = JSONObject(body)
         if (j.has("access_token")) store(j) else throw AuthError(AuthError.Kind.CONFIRM_EMAIL, "confirm email")
     }
 
+    /** Emails a sign-in link. Once it is tapped (on any device), [verifyCode] finishes signing in here. */
     fun sendCode(email: String) {
-        val (code, _) = auth("otp", JSONObject().put("email", email).put("create_user", true))
+        val (code, body) = auth("link", JSONObject().put("email", email).put("lang", if (prefs.language == "en") "en" else "pl"))
         if (code !in 200..299) throw AuthError(AuthError.Kind.OTHER, "error $code")
+        p.edit().putString("link_sid", JSONObject(body).optString("sid")).apply()
     }
 
-    fun verifyCode(email: String, token: String) {
-        val (code, body) = auth("verify", JSONObject().put("type", "email").put("email", email).put("token", token))
-        if (code !in 200..299) throw AuthError(AuthError.Kind.BAD_CODE, "bad code")
+    /** Throws BAD_CODE while the link hasn't been tapped yet. The token argument is unused (kept for the UI). */
+    @Suppress("UNUSED_PARAMETER")
+    fun verifyCode(email: String, token: String = "") {
+        val sid = p.getString("link_sid", "") ?: ""
+        if (sid.isEmpty()) throw AuthError(AuthError.Kind.BAD_CODE, "no link")
+        val (code, body) = auth("verify", JSONObject().put("sid", sid))
+        if (code == 404) throw AuthError(AuthError.Kind.BAD_CODE, "not yet")
+        if (code !in 200..299) { p.edit().remove("link_sid").apply(); throw AuthError(AuthError.Kind.BAD_CODE, "expired") }
+        p.edit().remove("link_sid").apply()
         store(JSONObject(body))
     }
 
@@ -84,19 +82,13 @@ class Account(context: Context) {
         p.edit().putString("access", access).putString("refresh", refresh)
             .putLong("exp", System.currentTimeMillis() + expires * 1000).apply()
         try {
-            val (url, anon) = config()
-            val (code, body) = http("GET", "$url/auth/v1/user", null, mapOf("apikey" to anon, "Authorization" to "Bearer $access"))
-            if (code in 200..299) JSONObject(body).let { p.edit().putString("email", it.optString("email")).putString("uid", it.optString("id")).apply() }
+            val (code, body) = http("GET", "${api()}/me", null, mapOf("Authorization" to "Bearer $access"))
+            if (code in 200..299) JSONObject(body).optJSONObject("account")?.let { p.edit().putString("email", it.optString("email")).putString("uid", it.optString("id")).apply() }
         } catch (_: Exception) {}
     }
 
     fun signOut() {
-        val token = p.getString("access", null)
-        p.edit().remove("access").remove("refresh").remove("exp").remove("email").remove("uid").apply()
-        if (token != null) try {
-            val (url, anon) = config()
-            http("POST", "$url/auth/v1/logout", "{}", mapOf("apikey" to anon, "Authorization" to "Bearer $token"))
-        } catch (_: Exception) {}
+        p.edit().remove("access").remove("refresh").remove("exp").remove("email").remove("uid").remove("link_sid").apply()
     }
 
     /** Token for Głos Cloud: a fresh account token when signed in, otherwise the beta access code. */
@@ -111,7 +103,7 @@ class Account(context: Context) {
 
     private fun refresh() {
         val rt = p.getString("refresh", "") ?: return
-        val (code, body) = auth("token?grant_type=refresh_token", JSONObject().put("refresh_token", rt))
+        val (code, body) = auth("refresh", JSONObject().put("refresh_token", rt))
         if (code in 400..499) { signOut(); throw AuthError(AuthError.Kind.WRONG_LOGIN, "session expired") }
         if (code !in 200..299) throw AuthError(AuthError.Kind.NETWORK, "refresh failed")
         store(JSONObject(body))
@@ -119,6 +111,7 @@ class Account(context: Context) {
 
     private fun store(j: JSONObject) {
         val user = j.optJSONObject("user")
+        if (j.optString("access_token").isEmpty()) throw AuthError(AuthError.Kind.OTHER, "no session")
         p.edit()
             .putString("access", j.getString("access_token"))
             .putString("refresh", j.getString("refresh_token"))
@@ -128,9 +121,10 @@ class Account(context: Context) {
             .apply()
     }
 
-    private fun auth(path: String, body: JSONObject): Pair<Int, String> {
-        val (url, anon) = config()
-        return http("POST", "$url/auth/v1/$path", body.toString(), mapOf("apikey" to anon))
+    private fun auth(action: String, body: JSONObject): Pair<Int, String> {
+        val (code, text) = http("POST", "${api()}/auth/$action", body.toString(), emptyMap())
+        if (code == 503) throw AuthError(AuthError.Kind.NOT_CONFIGURED, "accounts not configured")
+        return code to text
     }
 
     // ---- sync: dictionary and styles follow the account across devices ----
@@ -138,9 +132,8 @@ class Account(context: Context) {
     /** Pulls the cloud dictionary, pushes local-only entries, and saves the merged result locally. */
     fun sync(data: GlosData) {
         val token = accessToken() ?: return
-        val (url, anon) = config()
-        val h = mapOf("apikey" to anon, "Authorization" to "Bearer $token")
-        val (code, body) = http("GET", "$url/rest/v1/dictionary?select=kind,source,target", null, h)
+        val h = mapOf("Authorization" to "Bearer $token")
+        val (code, body) = http("GET", "${api()}/dictionary", null, h)
         if (code !in 200..299) throw AuthError(AuthError.Kind.NETWORK, "sync failed")
         val remote = JSONArray(body).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
         fun has(kind: String, source: String) = remote.any { it.optString("kind") == kind && it.optString("source").equals(source, true) }
@@ -150,7 +143,7 @@ class Account(context: Context) {
         data.replacements().filter { !has("replace", it.from) }.forEach { push.put(JSONObject().put("kind", "replace").put("source", it.from).put("target", it.to)) }
         data.snippets().filter { !has("snippet", it.trigger) }.forEach { push.put(JSONObject().put("kind", "snippet").put("source", it.trigger).put("target", it.text)) }
         if (push.length() > 0) {
-            http("POST", "$url/rest/v1/dictionary?on_conflict=user_id,kind,source", push.toString(), h + mapOf("Prefer" to "resolution=merge-duplicates"))
+            http("POST", "${api()}/dictionary", push.toString(), h)
         }
         val all = remote + (0 until push.length()).map { push.getJSONObject(it) }
         data.setWords(all.filter { it.optString("kind") == "word" }.map { DictWord(it.optString("source")) }.distinctBy { it.word.lowercase() })
@@ -158,8 +151,8 @@ class Account(context: Context) {
         data.setSnippets(all.filter { it.optString("kind") == "snippet" }.map { Snippet(it.optString("source"), it.optString("target")) }.distinctBy { it.trigger.lowercase() })
 
         // Styles and language: the cloud copy wins when it exists, otherwise ours is uploaded.
-        val (sc, sb) = http("GET", "$url/rest/v1/settings?select=data", null, h)
-        val cloud = if (sc in 200..299) JSONArray(sb).optJSONObject(0)?.optJSONObject("data") else null
+        val (sc, sb) = http("GET", "${api()}/settings", null, h)
+        val cloud = if (sc in 200..299) JSONObject(sb).optJSONObject("data") else null
         if (cloud != null && cloud.length() > 0) {
             cloud.optString("language").takeIf { it.isNotEmpty() }?.let { prefs.language = it }
             if (cloud.has("rewrite")) prefs.rewrite = cloud.optBoolean("rewrite", true)
@@ -169,18 +162,14 @@ class Account(context: Context) {
 
     fun pushSettings() {
         val token = accessToken() ?: return
-        val (url, anon) = config()
         val tones = JSONObject().put("chat", prefs.tone("chat")).put("email", prefs.tone("email")).put("other", prefs.tone("other"))
         val row = JSONObject().put("data", JSONObject().put("language", prefs.language).put("rewrite", prefs.rewrite).put("tones", tones))
-        http("POST", "$url/rest/v1/settings?on_conflict=user_id", row.toString(),
-            mapOf("apikey" to anon, "Authorization" to "Bearer $token", "Prefer" to "resolution=merge-duplicates"))
+        http("POST", "${api()}/settings", row.toString(), mapOf("Authorization" to "Bearer $token"))
     }
 
     fun deleteRemote(kind: String, source: String) {
         val token = accessToken() ?: return
-        val (url, anon) = config()
-        val q = "kind=eq.${enc(kind)}&source=eq.${enc(source)}"
-        http("DELETE", "$url/rest/v1/dictionary?$q", null, mapOf("apikey" to anon, "Authorization" to "Bearer $token"))
+        http("DELETE", "${api()}/dictionary?kind=${enc(kind)}&source=${enc(source)}", null, mapOf("Authorization" to "Bearer $token"))
     }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")

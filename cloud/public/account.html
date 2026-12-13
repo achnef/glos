@@ -102,7 +102,8 @@ main{max-width:1080px;margin:8px auto 60px;padding:0 24px}
 </main>
 
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 const EN = {
   signOut:"Sign out", hello:"Your Głos account", getApps:"Get the apps", getAppsSub:"Sign in to each with the same account.",
@@ -113,7 +114,7 @@ const EN = {
   hWord:"Names and terms Głos should spell exactly like this, in every form.", hReplace:"When Głos hears the first, it writes the second.", hSnippet:"Say the phrase and Głos inserts the whole text.",
   pWord:"e.g. Kowalczyk", pFrom:"When you hear", pTo:"Write", pTrigger:"When I say", pText:"Insert text",
   free:"Free", plus:"Plus", team:"Teams", unlimited:"Unlimited during the beta", used:"{n} of {l} words this week",
-  confirmDel:"Delete your Głos account? This can't be undone.", deleted:"Account deleted.", failed:"Something went wrong. Try again.", exists:"Already in your dictionary."
+  confirmDel:"Delete your Głos account? This can't be undone.", deleted:"Account deleted.", failed:"Something went wrong. Try again.", exists:"Already in your dictionary.", resetSent:"We emailed you a link to set a new password."
 };
 const PL = {};
 document.querySelectorAll("[data-i]").forEach(el => PL[el.dataset.i] = el.textContent);
@@ -121,7 +122,7 @@ Object.assign(PL, {
   hWord:"Imiona i terminy, które Głos ma zapisywać dokładnie tak, w każdej odmianie.", hReplace:"Gdy Głos usłyszy pierwsze, wpisze drugie.", hSnippet:"Powiedz frazę, a Głos wstawi cały tekst.",
   pWord:"np. Kowalczyk", pFrom:"Gdy usłyszysz", pTo:"Napisz", pTrigger:"Gdy powiem", pText:"Wstaw tekst",
   free:"Darmowy", plus:"Plus", team:"Zespoły", unlimited:"Bez limitu w czasie bety", used:"{n} z {l} słów w tym tygodniu",
-  confirmDel:"Usunąć konto Głos? Tego nie da się cofnąć.", deleted:"Konto usunięte.", failed:"Coś poszło nie tak. Spróbuj ponownie.", exists:"To już jest w słowniku."
+  confirmDel:"Usunąć konto Głos? Tego nie da się cofnąć.", deleted:"Konto usunięte.", failed:"Coś poszło nie tak. Spróbuj ponownie.", exists:"To już jest w słowniku.", resetSent:"Wysłaliśmy e-mail z linkiem do ustawienia nowego hasła."
 });
 let lang = "pl";
 try { lang = localStorage.getItem("glos-lang") || ((navigator.language||"pl").startsWith("pl") ? "pl" : "en"); } catch {}
@@ -130,12 +131,14 @@ const $ = s => document.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
 const cfg = await fetch("/v1/config").then(r => r.json()).catch(() => ({}));
-if (!cfg.supabaseUrl) location.replace("/login.html");
-const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: "pkce", persistSession: true } });
-const { data: { session } } = await sb.auth.getSession();
-if (!session) location.replace("/login.html");
+if (!cfg.firebase) location.replace("/login.html");
+const auth = getAuth(initializeApp(cfg.firebase));
+const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
+if (!user) { location.replace("/login.html"); throw new Error("signed out"); }
 $("#main").classList.remove("hidden");
-$("#who").textContent = session.user.email || "";
+$("#who").textContent = user.email || "";
+// Głos Cloud calls with a fresh Firebase token.
+const api = async (path, opt = {}) => fetch(path, { ...opt, headers: { ...(opt.headers || {}), authorization: "Bearer " + await user.getIdToken(), "content-type": "application/json" } });
 
 let kind = "word", rows = [], me = null;
 
@@ -173,13 +176,13 @@ function renderKind(){
 
 function renderList(){
   const list = rows.filter(r => r.kind === kind);
-  $("#list").innerHTML = list.map(r => `<li><b>${esc(r.source)}</b>${r.target ? `<span>→ ${esc(r.target)}</span>` : "<span></span>"}<button aria-label="Usuń" data-id="${r.id}">×</button></li>`).join("");
+  $("#list").innerHTML = list.map(r => `<li><b>${esc(r.source)}</b>${r.target ? `<span>→ ${esc(r.target)}</span>` : "<span></span>"}<button aria-label="Usuń" data-s="${esc(r.source)}">×</button></li>`).join("");
   $("#empty").classList.toggle("hidden", list.length > 0);
   $("#list").querySelectorAll("button").forEach(b => b.onclick = async () => {
-    const id = +b.dataset.id;
-    const { error } = await sb.from("dictionary").delete().eq("id", id);
-    if (error) return note(T("failed"), "err");
-    rows = rows.filter(r => r.id !== id); renderList();
+    const source = b.dataset.s;
+    const r = await api(`/v1/dictionary?kind=${kind}&source=${encodeURIComponent(source)}`, { method: "DELETE" }).catch(() => null);
+    if (!r || !r.ok) return note(T("failed"), "err");
+    rows = rows.filter(x => !(x.kind === kind && x.source === source)); renderList();
   });
 }
 
@@ -192,28 +195,33 @@ $("#f-add").onsubmit = async e => {
   const source = $("#a1").value.trim(), target = kind === "word" ? "" : $("#a2").value.trim();
   if (!source || (kind !== "word" && !target)) return;
   if (rows.some(r => r.kind === kind && r.source.toLowerCase() === source.toLowerCase())) return note(T("exists"), "err");
-  const { data, error } = await sb.from("dictionary").insert({ kind, source, target }).select().single();
-  if (error) return note(T("failed"), "err");
-  rows.push(data); $("#a1").value = ""; $("#a2").value = ""; note(""); renderList(); $("#a1").focus();
+  const r = await api("/v1/dictionary", { method: "POST", body: JSON.stringify([{ kind, source, target }]) }).catch(() => null);
+  if (!r || !r.ok) return note(T("failed"), "err");
+  rows.push({ kind, source, target }); $("#a1").value = ""; $("#a2").value = ""; note(""); renderList(); $("#a1").focus();
 };
 
-$("#b-out").onclick = async () => { await sb.auth.signOut(); location.replace("/"); };
+$("#b-pass").onclick = async e => {
+  e.preventDefault();
+  auth.languageCode = lang;
+  try { await sendPasswordResetEmail(auth, user.email); note(T("resetSent"), "ok", "#note-acc"); } catch { note(T("failed"), "err", "#note-acc"); }
+};
+
+$("#b-out").onclick = async () => { await signOut(auth); location.replace("/"); };
 
 $("#b-del").onclick = async () => {
   if (!confirm(T("confirmDel"))) return;
-  const { data: { session: s } } = await sb.auth.getSession();
-  const r = await fetch("/v1/account", { method: "DELETE", headers: { authorization: "Bearer " + s.access_token } }).catch(() => null);
+  const r = await api("/v1/account", { method: "DELETE" }).catch(() => null);
   if (!r || !r.ok) return note(T("failed"), "err", "#note-acc");
-  await sb.auth.signOut();
+  await signOut(auth).catch(() => {});
   note(T("deleted"), "ok", "#note-acc");
   setTimeout(() => location.replace("/"), 1200);
 };
 
 const [dict, meRes] = await Promise.all([
-  sb.from("dictionary").select("id,kind,source,target").order("source"),
-  fetch("/v1/me", { headers: { authorization: "Bearer " + session.access_token } }).then(r => r.ok ? r.json() : null).catch(() => null),
+  api("/v1/dictionary").then(r => r.ok ? r.json() : []).catch(() => []),
+  api("/v1/me").then(r => r.ok ? r.json() : null).catch(() => null),
 ]);
-rows = dict.data || [];
+rows = dict.sort((a, b) => a.source.localeCompare(b.source));
 me = meRes;
 apply(lang);
 </script>

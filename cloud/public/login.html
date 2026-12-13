@@ -46,7 +46,7 @@ main{max-width:440px;margin:24px auto 60px;padding:0 18px}
 
       <div class="tabs" role="tablist">
         <button type="button" role="tab" aria-selected="true" data-tab="password" data-i="tabPass">Hasło</button>
-        <button type="button" role="tab" aria-selected="false" data-tab="code" data-i="tabCode">Kod z e-maila</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="code" data-i="tabCode">Link z e-maila</button>
       </div>
 
       <form id="f-pass" novalidate>
@@ -64,11 +64,7 @@ main{max-width:440px;margin:24px auto 60px;padding:0 18px}
       <form id="f-code" class="hidden" novalidate>
         <label for="email2" data-i="email">E-mail</label>
         <input id="email2" type="email" autocomplete="email" required>
-        <div id="code-box" class="hidden">
-          <label for="code" data-i="codeLabel">Kod z e-maila</label>
-          <input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
-        </div>
-        <button class="btn primary full" type="submit" style="margin-top:18px" id="b-code" data-i="sendCode">Wyślij kod</button>
+        <button class="btn primary full" type="submit" style="margin-top:18px" id="b-code" data-i="sendCode">Wyślij link</button>
       </form>
 
       <p class="note" id="note" role="status" aria-live="polite"></p>
@@ -97,33 +93,38 @@ main{max-width:440px;margin:24px auto 60px;padding:0 18px}
 </main>
 
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+  signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendSignInLinkToEmail,
+  isSignInWithEmailLink, signInWithEmailLink, verifyPasswordResetCode, confirmPasswordReset } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 const EN = {
   title:"Sign in to Głos", sub:"One account on your computer, phone and browser. Your dictionary and styles sync automatically.",
-  google:"Continue with Google", apple:"Continue with Apple", or:"or with email", tabPass:"Password", tabCode:"Email code",
+  google:"Continue with Google", apple:"Continue with Apple", or:"or with email", tabPass:"Password", tabCode:"Email link",
   email:"Email", password:"Password", signIn:"Sign in", signUp:"Create account", forgot:"Forgot your password?",
-  codeLabel:"Code from the email", sendCode:"Send code", verify:"Sign in with code",
+  sendCode:"Send link",
   terms:"By signing in you accept the Głos beta terms. Your voice is processed on EU servers.",
   resetTitle:"Set a new password", newPassword:"New password (at least 8 characters)", savePassword:"Save password",
   doneTitle:"Signed in", doneApp:"Taking you back to the Głos app. If nothing happens, tap the button.", openApp:"Open the Głos app",
   badEmail:"Enter a valid email address.", shortPass:"The password needs at least 8 characters.",
-  wrongLogin:"Wrong email or password.", confirm:"Check your email and tap the link to confirm your account.",
-  codeSent:"We sent a code to your email. Enter it below (or tap the link in the email).", badCode:"That code doesn't work. Check it or send a new one.",
+  wrongLogin:"Wrong email or password.", linkSent:"We sent a sign-in link to your email. Open it on this device to finish.",
+  linkDone:"You're signed in. Go back to the Głos app: it finishes signing in by itself.",
+  linkBad:"This link has expired or was already used. Send a new one.",
   resetSent:"We sent a link to reset your password.", saved:"Password saved.", notReady:"Accounts aren't switched on yet. Try again soon.",
   failed:"Something went wrong. Check your connection and try again.", exists:"An account with this email already exists. Sign in instead."
 };
 const PL = {};
 document.querySelectorAll("[data-i]").forEach(el => PL[el.dataset.i] = el.textContent);
 Object.assign(PL, {
-  verify:"Zaloguj się kodem", badEmail:"Wpisz poprawny adres e-mail.", shortPass:"Hasło musi mieć co najmniej 8 znaków.",
-  wrongLogin:"Nieprawidłowy e-mail lub hasło.", confirm:"Sprawdź e-mail i kliknij link, aby potwierdzić konto.",
-  codeSent:"Wysłaliśmy kod na Twój e-mail. Wpisz go poniżej (albo kliknij link w wiadomości).", badCode:"Ten kod nie działa. Sprawdź go albo wyślij nowy.",
+  badEmail:"Wpisz poprawny adres e-mail.", shortPass:"Hasło musi mieć co najmniej 8 znaków.",
+  wrongLogin:"Nieprawidłowy e-mail lub hasło.", linkSent:"Wysłaliśmy link do logowania na Twój e-mail. Otwórz go na tym urządzeniu.",
+  linkDone:"Zalogowano. Wróć do aplikacji Głos: dokończy logowanie sama.",
+  linkBad:"Ten link wygasł albo został już użyty. Wyślij nowy.",
   resetSent:"Wysłaliśmy link do zmiany hasła.", saved:"Hasło zapisane.", notReady:"Konta nie są jeszcze włączone. Spróbuj wkrótce.",
   failed:"Coś poszło nie tak. Sprawdź połączenie i spróbuj ponownie.", exists:"Konto z tym e-mailem już istnieje. Zaloguj się."
 });
+const params = new URLSearchParams(location.search);
 let lang = "pl";
-try { lang = localStorage.getItem("glos-lang") || ((navigator.language||"pl").startsWith("pl") ? "pl" : "en"); } catch {}
+try { lang = params.get("lang") || localStorage.getItem("glos-lang") || ((navigator.language||"pl").startsWith("pl") ? "pl" : "en"); } catch {}
 const T = k => (lang === "en" ? EN : PL)[k] || k;
 function apply(l){
   lang = l === "en" ? "en" : "pl";
@@ -131,30 +132,41 @@ function apply(l){
   document.querySelectorAll("[data-i]").forEach(el => { const v = (lang === "en" ? EN : PL)[el.dataset.i]; if (v) el.textContent = v; });
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   try { localStorage.setItem("glos-lang", lang); } catch {}
-  if (codeSent) $("#b-code").textContent = T("verify");
 }
 document.querySelectorAll(".lang button").forEach(b => b.onclick = () => apply(b.dataset.lang));
-
 const $ = s => document.querySelector(s);
 const note = (t, cls = "") => { const n = $("#note"); n.textContent = t; n.className = "note " + cls; };
+const show = id => ["#v-auth", "#v-reset", "#v-done"].forEach(v => $(v).classList.toggle("hidden", v !== id));
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
-let codeSent = false;
+const errCode = e => String(e && e.code || "");
+apply(lang);
 
 // Apps open this page with ?return=glos://auth (phone) or ?return=http://127.0.0.1:<port>/auth (desktop).
-const params = new URLSearchParams(location.search);
 const ret = params.get("return") || "";
 const retOk = /^glos:\/\/auth$/.test(ret) || /^http:\/\/127\.0\.0\.1:\d{2,5}\/auth$/.test(ret);
-const here = location.origin + "/login.html" + (retOk ? "?return=" + encodeURIComponent(ret) : "");
-
+const sid = /^[a-f0-9]{64}$/.test(params.get("sid") || "") ? params.get("sid") : "";
 const cfg = await fetch("/v1/config").then(r => r.json()).catch(() => ({}));
-if (!cfg.supabaseUrl) { note(T("notReady"), "err"); document.querySelectorAll("button,input").forEach(e => e.disabled = true); }
-const sb = cfg.supabaseUrl ? createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } }) : null;
+if (!cfg.firebase) { note(T("notReady"), "err"); document.querySelectorAll("button,input").forEach(e => e.disabled = true); throw new Error("accounts off"); }
+const auth = getAuth(initializeApp(cfg.firebase));
+auth.languageCode = lang;
+let handled = false;
 
-function finish(session){
+async function finish(user){
+  if (handled) return; handled = true;
+  const access = await user.getIdToken();
+  if (sid) {
+    // Email link the app asked for: hand the session to the waiting app through Głos Cloud.
+    const r = await fetch("/v1/auth/claim", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sid, access_token: access, refresh_token: user.refreshToken }) }).catch(() => null);
+    show("#v-done");
+    $("#b-back").classList.add("hidden");
+    document.querySelector('#v-done [data-i="doneApp"]').textContent = r && r.ok ? T("linkDone") : T("linkBad");
+    return;
+  }
   if (retOk) {
-    const h = new URLSearchParams({ access_token: session.access_token, refresh_token: session.refresh_token, expires_in: String(session.expires_in || 3600) });
+    const h = new URLSearchParams({ access_token: access, refresh_token: user.refreshToken, expires_in: "3600" });
     const url = ret + (ret.startsWith("http://127.0.0.1") ? "?" : "#") + h.toString();
-    $("#v-auth").classList.add("hidden"); $("#v-done").classList.remove("hidden");
+    show("#v-done");
     $("#b-back").href = url;
     location.href = url;
   } else {
@@ -162,102 +174,95 @@ function finish(session){
   }
 }
 
-if (sb) {
-  sb.auth.onAuthStateChange((event, session) => {
-    if (event === "PASSWORD_RECOVERY") { $("#v-auth").classList.add("hidden"); $("#v-reset").classList.remove("hidden"); return; }
-    if (event === "SIGNED_IN" && session && $("#v-reset").classList.contains("hidden")) finish(session);
-  });
-  const { data } = await sb.auth.getSession();
-  if (data.session && params.has("reset")) { $("#v-auth").classList.add("hidden"); $("#v-reset").classList.remove("hidden"); }
-  else if (data.session && !location.hash.includes("type=recovery")) finish(data.session);
+// Password reset links from Firebase (when its action URL points here).
+const mode = params.get("mode"), oob = params.get("oobCode");
+if (mode === "resetPassword" && oob) {
+  show("#v-reset");
+  $("#f-reset").onsubmit = e => {
+    e.preventDefault();
+    const password = $("#pass2").value, n = $("#note2");
+    if (password.length < 8) { n.textContent = T("shortPass"); n.className = "note err"; return; }
+    busy($("#f-reset button"), async () => {
+      try { await verifyPasswordResetCode(auth, oob); await confirmPasswordReset(auth, oob, password); n.textContent = T("saved"); n.className = "note ok"; setTimeout(() => location.replace("/login.html"), 900); }
+      catch { n.textContent = T("linkBad"); n.className = "note err"; }
+    });
+  };
+} else if (isSignInWithEmailLink(auth, location.href)) {
+  // Opened from a sign-in email.
+  let email = params.get("email") || "";
+  try { email = email || localStorage.getItem("glos-link-email") || ""; } catch {}
+  if (!email) email = prompt(T("email")) || "";
+  try { const c = await signInWithEmailLink(auth, email, location.href); await finish(c.user); }
+  catch { note(T("linkBad"), "err"); }
+} else {
+  try { const r = await getRedirectResult(auth); if (r && r.user) await finish(r.user); } catch { note(T("failed"), "err"); }
+  onAuthStateChanged(auth, u => { if (u) finish(u); });
 }
 
-document.querySelectorAll("[data-provider]").forEach(b => b.onclick = async () => {
-  if (!sb) return;
-  const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.provider, options: { redirectTo: here } });
-  if (error) note(T("failed"), "err");
-});
-
-// Apps can jump straight to Google or Apple: login.html?provider=google
+function provider(name){
+  if (name === "apple") { const p = new OAuthProvider("apple.com"); p.addScope("email"); p.setCustomParameters({ locale: lang }); return p; }
+  const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); return p;
+}
+async function oauth(name){
+  try { const c = await signInWithPopup(auth, provider(name)); await finish(c.user); }
+  catch (e) {
+    const c = errCode(e);
+    if (c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment") return signInWithRedirect(auth, provider(name));
+    if (c !== "auth/popup-closed-by-user" && c !== "auth/cancelled-popup-request") note(T("failed"), "err");
+  }
+}
+document.querySelectorAll("[data-provider]").forEach(b => b.onclick = () => oauth(b.dataset.provider));
+// Apps can jump straight to Google or Apple: login.html?provider=google (a redirect, since there was no tap for a popup).
 const autoProvider = params.get("provider");
-if (sb && (autoProvider === "google" || autoProvider === "apple") && !location.hash && !params.has("code")) {
-  sb.auth.signInWithOAuth({ provider: autoProvider, options: { redirectTo: here } });
+if ((autoProvider === "google" || autoProvider === "apple") && !sessionStorage.getItem("glos-auto")) {
+  sessionStorage.setItem("glos-auto", "1");
+  if (!auth.currentUser) signInWithRedirect(auth, provider(autoProvider));
 }
-
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
   $("#f-pass").classList.toggle("hidden", b.dataset.tab !== "password");
   $("#f-code").classList.toggle("hidden", b.dataset.tab !== "code");
   note("");
 });
-
 async function busy(btn, fn){ btn.disabled = true; try { await fn(); } catch { note(T("failed"), "err"); } finally { btn.disabled = false; } }
-
 $("#f-pass").onsubmit = e => {
   e.preventDefault();
   const email = $("#email1").value.trim(), password = $("#pass1").value;
   if (!emailOk(email)) return note(T("badEmail"), "err");
-  if (password.length < 8) return note(T("shortPass"), "err");
+  if (!password) return note(T("shortPass"), "err");
   busy(e.submitter || $("#f-pass button[type=submit]"), async () => {
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) note(T("wrongLogin"), "err");
+    try { const c = await signInWithEmailAndPassword(auth, email, password); await finish(c.user); }
+    catch (err) { note(errCode(err) === "auth/network-request-failed" ? T("failed") : T("wrongLogin"), "err"); }
   });
 };
-
 $("#b-signup").onclick = () => {
   const email = $("#email1").value.trim(), password = $("#pass1").value;
   if (!emailOk(email)) return note(T("badEmail"), "err");
   if (password.length < 8) return note(T("shortPass"), "err");
   busy($("#b-signup"), async () => {
-    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: here } });
-    if (error) return note(/registered|exists/i.test(error.message) ? T("exists") : T("failed"), "err");
-    if (data.user && data.user.identities && data.user.identities.length === 0) return note(T("exists"), "err");
-    if (!data.session) note(T("confirm"), "ok");
+    try { const c = await createUserWithEmailAndPassword(auth, email, password); await finish(c.user); }
+    catch (err) { note(errCode(err) === "auth/email-already-in-use" ? T("exists") : T("failed"), "err"); }
   });
 };
-
 $("#b-forgot").onclick = () => {
   const email = $("#email1").value.trim();
   if (!emailOk(email)) return note(T("badEmail"), "err");
   busy($("#b-forgot"), async () => {
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/login.html?reset=1" });
-    note(error ? T("failed") : T("resetSent"), error ? "err" : "ok");
+    try { await sendPasswordResetEmail(auth, email); note(T("resetSent"), "ok"); } catch { note(T("failed"), "err"); }
   });
 };
-
 $("#f-code").onsubmit = e => {
   e.preventDefault();
   const email = $("#email2").value.trim();
   if (!emailOk(email)) return note(T("badEmail"), "err");
-  const btn = $("#b-code");
-  if (!codeSent) {
-    busy(btn, async () => {
-      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: here } });
-      if (error) return note(T("failed"), "err");
-      codeSent = true; $("#code-box").classList.remove("hidden"); btn.textContent = T("verify"); $("#code").focus();
-      note(T("codeSent"), "ok");
-    });
-  } else {
-    const token = $("#code").value.replace(/\s/g, "");
-    busy(btn, async () => {
-      const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
-      if (error) note(T("badCode"), "err");
-    });
-  }
-};
-
-$("#f-reset").onsubmit = e => {
-  e.preventDefault();
-  const password = $("#pass2").value, n = $("#note2");
-  if (password.length < 8) { n.textContent = T("shortPass"); n.className = "note err"; return; }
-  busy($("#f-reset button"), async () => {
-    const { error } = await sb.auth.updateUser({ password });
-    n.textContent = error ? T("failed") : T("saved"); n.className = "note " + (error ? "err" : "ok");
-    if (!error) setTimeout(() => location.replace("/account.html"), 800);
+  busy($("#b-code"), async () => {
+    const back = new URLSearchParams({ email, lang });
+    if (retOk) back.set("return", ret);
+    try { localStorage.setItem("glos-link-email", email); } catch {}
+    await sendSignInLinkToEmail(auth, email, { url: location.origin + "/login.html?" + back.toString(), handleCodeInApp: true });
+    note(T("linkSent"), "ok");
   });
 };
-
-apply(lang);
 </script>
 </body>
 </html>

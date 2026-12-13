@@ -1,4 +1,4 @@
-//! Głos account (Supabase) for the desktop app: sign-in, token refresh and dictionary sync.
+//! Głos account (Firebase, through Głos Cloud) for the desktop app: sign-in, token refresh and dictionary sync.
 //! Tokens are kept in account.json next to the other app data. Calls block: run them off the UI thread.
 
 use crate::store::{DictEntry, Settings, Store};
@@ -17,7 +17,8 @@ pub struct AccountData {
     pub email: String,
 }
 
-static CONFIG: Mutex<Option<(String, String)>> = Mutex::new(None);
+/// The pending email sign-in link (session id from Głos Cloud).
+static LINK: Mutex<Option<String>> = Mutex::new(None);
 
 fn now_ms() -> u64 {
     SystemTime::now()
@@ -57,39 +58,21 @@ fn site(settings: &Settings) -> String {
     s.strip_suffix("/v1").unwrap_or(s).to_string()
 }
 
-/// Supabase URL and public anon key, from Głos Cloud (/v1/config).
-fn config(settings: &Settings) -> Result<(String, String), String> {
-    if let Some(c) = CONFIG.lock().unwrap().clone() {
-        return Ok(c);
-    }
-    let url = format!("{}/config", settings.cloud_url.trim().trim_end_matches('/'));
-    let v: Value = client()?
-        .get(url)
-        .send()
-        .map_err(|e| e.to_string())?
-        .json()
-        .map_err(|e| e.to_string())?;
-    let (u, a) = (
-        v["supabaseUrl"].as_str().unwrap_or(""),
-        v["supabaseAnonKey"].as_str().unwrap_or(""),
-    );
-    if u.is_empty() || a.is_empty() {
-        return Err("accounts-off".into());
-    }
-    let c = (u.to_string(), a.to_string());
-    *CONFIG.lock().unwrap() = Some(c.clone());
-    Ok(c)
+/// Sign-in goes through Głos Cloud (/v1/auth/…), which talks to Firebase.
+fn api(settings: &Settings) -> String {
+    settings.cloud_url.trim().trim_end_matches('/').to_string()
 }
 
-fn auth(settings: &Settings, path: &str, body: Value) -> Result<(u16, Value), String> {
-    let (url, anon) = config(settings)?;
+fn auth(settings: &Settings, action: &str, body: Value) -> Result<(u16, Value), String> {
     let r = client()?
-        .post(format!("{url}/auth/v1/{path}"))
-        .header("apikey", anon)
+        .post(format!("{}/auth/{action}", api(settings)))
         .json(&body)
         .send()
         .map_err(|_| "network".to_string())?;
     let code = r.status().as_u16();
+    if code == 503 {
+        return Err("accounts-off".into());
+    }
     Ok((code, r.json().unwrap_or(Value::Null)))
 }
 
@@ -122,7 +105,7 @@ pub fn sign_in(
 ) -> Result<String, String> {
     let (code, v) = auth(
         settings,
-        "token?grant_type=password",
+        "password",
         json!({ "email": email, "password": password }),
     )?;
     match code {
@@ -144,42 +127,55 @@ pub fn sign_up(
         json!({ "email": email, "password": password }),
     )?;
     match code {
-        200..=299 if v.get("access_token").is_some() => store_session(store, &v),
-        200..=299 => Err("confirm-email".into()),
-        400 | 422 => Err("exists".into()),
+        200..=299 => store_session(store, &v),
+        422 => Err("exists".into()),
         _ => Err(format!("error {code}")),
     }
 }
 
+/// Emails a sign-in link; [`verify_code`] then waits until it is tapped (on any device).
 pub fn send_code(settings: &Settings, email: &str) -> Result<(), String> {
-    let (code, _) = auth(
-        settings,
-        "otp",
-        json!({ "email": email, "create_user": true }),
-    )?;
-    if (200..300).contains(&code) {
-        Ok(())
+    let lang = if settings.ui_language.starts_with("en") {
+        "en"
     } else {
-        Err(format!("error {code}"))
+        "pl"
+    };
+    let (code, v) = auth(settings, "link", json!({ "email": email, "lang": lang }))?;
+    match v["sid"].as_str() {
+        Some(sid) if (200..300).contains(&code) => {
+            *LINK.lock().unwrap() = Some(sid.to_string());
+            Ok(())
+        }
+        _ => Err(format!("error {code}")),
     }
 }
 
+/// Waits (up to 15 minutes) for the emailed link to be tapped, then stores the session.
 pub fn verify_code(
     store: &Store,
     settings: &Settings,
-    email: &str,
-    token: &str,
+    _email: &str,
+    _token: &str,
 ) -> Result<String, String> {
-    let (code, v) = auth(
-        settings,
-        "verify",
-        json!({ "type": "email", "email": email, "token": token }),
-    )?;
-    if (200..300).contains(&code) {
-        store_session(store, &v)
-    } else {
-        Err("bad-code".into())
+    let sid = LINK.lock().unwrap().clone().ok_or("bad-code")?;
+    let deadline = Instant::now() + Duration::from_secs(900);
+    while Instant::now() < deadline {
+        if LINK.lock().unwrap().as_deref() != Some(sid.as_str()) {
+            return Err("bad-code".into()); // a newer link was requested
+        }
+        match auth(settings, "verify", json!({ "sid": sid })) {
+            Ok((200..=299, v)) => {
+                *LINK.lock().unwrap() = None;
+                return store_session(store, &v);
+            }
+            Ok((404, _)) | Err(_) => std::thread::sleep(Duration::from_secs(2)),
+            Ok(_) => {
+                *LINK.lock().unwrap() = None;
+                return Err("bad-code".into());
+            }
+        }
     }
+    Err("timeout".into())
 }
 
 /// Google, Apple or email in the browser: the website sends the session back to a local port.
@@ -188,7 +184,6 @@ pub fn web_login(
     settings: &Settings,
     provider: Option<&str>,
 ) -> Result<String, String> {
-    let (url, anon) = config(settings)?;
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
@@ -242,14 +237,13 @@ pub fn web_login(
                 let email = client()
                     .ok()
                     .and_then(|c| {
-                        c.get(format!("{url}/auth/v1/user"))
-                            .header("apikey", &anon)
+                        c.get(format!("{}/me", api(settings)))
                             .bearer_auth(&access)
                             .send()
                             .ok()
                     })
                     .and_then(|r| r.json::<Value>().ok())
-                    .and_then(|v| v["email"].as_str().map(str::to_string))
+                    .and_then(|v| v["account"]["email"].as_str().map(str::to_string))
                     .unwrap_or_default();
                 save(
                     store,
@@ -278,11 +272,7 @@ pub fn bearer(store: &Store, settings: &Settings) -> String {
     if now_ms() + 60_000 < a.exp_ms {
         return a.access;
     }
-    match auth(
-        settings,
-        "token?grant_type=refresh_token",
-        json!({ "refresh_token": a.refresh }),
-    ) {
+    match auth(settings, "refresh", json!({ "refresh_token": a.refresh })) {
         Ok((200..=299, v)) => store_session(store, &v)
             .ok()
             .and_then(|_| load(store))
@@ -302,13 +292,10 @@ pub fn sync(store: &Store, settings: &Settings) -> Result<usize, String> {
         return Ok(0);
     }
     let token = bearer(store, settings);
-    let (url, anon) = config(settings)?;
+    let url = api(settings);
     let c = client()?;
     let remote: Vec<Value> = c
-        .get(format!(
-            "{url}/rest/v1/dictionary?select=kind,source,target"
-        ))
-        .header("apikey", &anon)
+        .get(format!("{url}/dictionary"))
         .bearer_auth(&token)
         .send()
         .map_err(|_| "network".to_string())?
@@ -331,15 +318,11 @@ pub fn sync(store: &Store, settings: &Settings) -> Result<usize, String> {
         .map(|d| json!({ "kind": d.kind, "source": d.from, "target": if d.kind == "word" { "" } else { d.to.as_str() } }))
         .collect();
     if !push.is_empty() {
-        c.post(format!(
-            "{url}/rest/v1/dictionary?on_conflict=user_id,kind,source"
-        ))
-        .header("apikey", &anon)
-        .header("Prefer", "resolution=merge-duplicates")
-        .bearer_auth(&token)
-        .json(&push)
-        .send()
-        .map_err(|_| "network".to_string())?;
+        c.post(format!("{url}/dictionary"))
+            .bearer_auth(&token)
+            .json(&push)
+            .send()
+            .map_err(|_| "network".to_string())?;
     }
     let mut merged = local.clone();
     for r in &remote {
@@ -366,14 +349,14 @@ pub fn delete_remote(store: &Store, settings: &Settings, kind: &str, source: &st
         return;
     }
     let token = bearer(store, settings);
-    if let (Ok((url, anon)), Ok(c)) = (config(settings), client()) {
+    if let Ok(c) = client() {
         let _ = c
             .delete(format!(
-                "{url}/rest/v1/dictionary?kind=eq.{}&source=eq.{}",
+                "{}/dictionary?kind={}&source={}",
+                api(settings),
                 urlencode(kind),
                 urlencode(source)
             ))
-            .header("apikey", anon)
             .bearer_auth(token)
             .send();
     }

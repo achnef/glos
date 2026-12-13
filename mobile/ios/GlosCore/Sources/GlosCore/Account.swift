@@ -6,7 +6,7 @@ public struct AuthError: Error, Equatable {
     public init(_ kind: Kind) { self.kind = kind }
 }
 
-/// Głos account (Supabase), over plain HTTPS. Tokens live in the App Group so the keyboard session can use them.
+/// Głos account (Firebase sign-in through Głos Cloud), over plain HTTPS. Tokens live in the App Group so the keyboard session can use them.
 public final class Account: @unchecked Sendable {
     public static let shared = Account()
     private let d = Shared.defaults
@@ -34,19 +34,16 @@ public final class Account: @unchecked Sendable {
 
     public var accountPageURL: URL? { URL(string: site + "/account.html") }
 
-    // ---- config ----
-    private func config() async throws -> (url: String, anon: String) {
-        if let u = d.string(forKey: "sb_url"), let a = d.string(forKey: "sb_anon"), !u.isEmpty, !a.isEmpty { return (u, a) }
-        let (data, _) = try await get(URL(string: Shared.server + "/config")!, headers: [:])
-        let j = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
-        guard let u = j["supabaseUrl"] as? String, let a = j["supabaseAnonKey"] as? String else { throw AuthError(.notConfigured) }
-        d.set(u, forKey: "sb_url"); d.set(a, forKey: "sb_anon")
-        return (u, a)
+    /// Głos Cloud base (…/v1). Sign-in and sync go through it; it talks to Firebase.
+    private var api: String {
+        var s = Shared.server
+        while s.hasSuffix("/") { s.removeLast() }
+        return s
     }
 
     // ---- sign in ----
     public func signIn(email: String, password: String) async throws {
-        let (status, j) = try await auth("token?grant_type=password", ["email": email, "password": password])
+        let (status, j) = try await auth("password", ["email": email, "password": password])
         if status == 400 || status == 401 { throw AuthError(.wrongLogin) }
         guard (200..<300).contains(status) else { throw AuthError(.other) }
         store(j)
@@ -54,19 +51,25 @@ public final class Account: @unchecked Sendable {
 
     public func signUp(email: String, password: String) async throws {
         let (status, j) = try await auth("signup", ["email": email, "password": password])
-        if status == 400 || status == 422 { throw AuthError(.exists) }
+        if status == 422 { throw AuthError(.exists) }
         guard (200..<300).contains(status) else { throw AuthError(.other) }
         guard j["access_token"] != nil else { throw AuthError(.confirmEmail) }
         store(j)
     }
 
+    /// Emails a sign-in link. Once it is tapped (on any device), `verifyCode` finishes signing in here.
     public func sendCode(email: String) async throws {
-        let (status, _) = try await auth("otp", ["email": email, "create_user": true])
-        guard (200..<300).contains(status) else { throw AuthError(.other) }
+        let (status, j) = try await auth("link", ["email": email, "lang": Shared.language == "en" ? "en" : "pl"])
+        guard (200..<300).contains(status), let sid = j["sid"] as? String else { throw AuthError(.other) }
+        d.set(sid, forKey: "acc_link")
     }
 
-    public func verifyCode(email: String, code: String) async throws {
-        let (status, j) = try await auth("verify", ["type": "email", "email": email, "token": code])
+    /// Throws `.badCode` while the link hasn't been tapped yet.
+    public func verifyCode(email: String, code: String = "") async throws {
+        guard let sid = d.string(forKey: "acc_link"), !sid.isEmpty else { throw AuthError(.badCode) }
+        let (status, j) = try await auth("verify", ["sid": sid])
+        if status == 404 { throw AuthError(.badCode) }
+        d.removeObject(forKey: "acc_link")
         guard (200..<300).contains(status) else { throw AuthError(.badCode) }
         store(j)
     }
@@ -83,16 +86,16 @@ public final class Account: @unchecked Sendable {
         d.set(access, forKey: "acc_access"); d.set(refresh, forKey: "acc_refresh")
         d.set(Date().timeIntervalSince1970 + (Double(m["expires_in"] ?? "") ?? 3600), forKey: "acc_exp")
         do {
-            let cfg = try await config()
-            let (data, resp) = try await get(URL(string: cfg.url + "/auth/v1/user")!, headers: ["apikey": cfg.anon, "Authorization": "Bearer \(access)"])
-            if (resp as? HTTPURLResponse)?.statusCode == 200, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                d.set(j["email"] as? String ?? "", forKey: "acc_email")
+            let (data, resp) = try await get(URL(string: api + "/me")!, headers: ["Authorization": "Bearer \(access)"])
+            if (resp as? HTTPURLResponse)?.statusCode == 200, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let acc = j["account"] as? [String: Any] {
+                d.set(acc["email"] as? String ?? "", forKey: "acc_email")
             }
         } catch {}
     }
 
     public func signOut() {
-        for k in ["acc_access", "acc_refresh", "acc_exp", "acc_email"] { d.removeObject(forKey: k) }
+        for k in ["acc_access", "acc_refresh", "acc_exp", "acc_email", "acc_link"] { d.removeObject(forKey: k) }
     }
 
     /// Token for Głos Cloud: the account token (refreshed when needed), otherwise the beta access code.
@@ -103,7 +106,7 @@ public final class Account: @unchecked Sendable {
     }
 
     private func refresh() async throws {
-        let (status, j) = try await auth("token?grant_type=refresh_token", ["refresh_token": d.string(forKey: "acc_refresh") ?? ""])
+        let (status, j) = try await auth("refresh", ["refresh_token": d.string(forKey: "acc_refresh") ?? ""])
         if (400..<500).contains(status) { signOut(); throw AuthError(.wrongLogin) }
         guard (200..<300).contains(status) else { throw AuthError(.network) }
         store(j)
@@ -121,9 +124,8 @@ public final class Account: @unchecked Sendable {
     public func sync(store: Store = .shared) async throws {
         guard signedIn else { return }
         let token = try await bearer()
-        let (u, a) = try await config()
-        let h = ["apikey": a, "Authorization": "Bearer \(token)"]
-        let (data, _) = try await get(URL(string: u + "/rest/v1/dictionary?select=kind,source,target")!, headers: h)
+        let h = ["Authorization": "Bearer \(token)"]
+        let (data, _) = try await get(URL(string: api + "/dictionary")!, headers: h)
         let remote = ((try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []).compactMap { r -> Entry? in
             guard let k = Entry.Kind(rawValue: r["kind"] as? String ?? ""), let s = r["source"] as? String else { return nil }
             return Entry(kind: k, source: s, target: r["target"] as? String ?? "")
@@ -132,13 +134,12 @@ public final class Account: @unchecked Sendable {
         let push = store.entries.filter { !remoteIds.contains($0.id) }
         if !push.isEmpty {
             let body = try JSONSerialization.data(withJSONObject: push.map { ["kind": $0.kind.rawValue, "source": $0.source, "target": $0.target] })
-            _ = try await send("POST", URL(string: u + "/rest/v1/dictionary?on_conflict=user_id,kind,source")!, body: body,
-                               headers: h.merging(["Prefer": "resolution=merge-duplicates"]) { $1 })
+            _ = try await send("POST", URL(string: api + "/dictionary")!, body: body, headers: h)
         }
         store.setEntries(remote + push)
 
-        let (sd, _) = try await get(URL(string: u + "/rest/v1/settings?select=data")!, headers: h)
-        if let rows = try? JSONSerialization.jsonObject(with: sd) as? [[String: Any]], let cloud = rows.first?["data"] as? [String: Any], !cloud.isEmpty {
+        let (sd, _) = try await get(URL(string: api + "/settings")!, headers: h)
+        if let obj = try? JSONSerialization.jsonObject(with: sd) as? [String: Any], let cloud = obj["data"] as? [String: Any], !cloud.isEmpty {
             if let l = cloud["language"] as? String { Shared.language = l }
             if let r = cloud["rewrite"] as? Bool { Shared.rewrite = r }
             if let t = cloud["tones"] as? [String: String] { for (k, v) in t { Shared.setTone(k, v) } }
@@ -150,25 +151,23 @@ public final class Account: @unchecked Sendable {
     public func pushSettings() async throws {
         guard signedIn else { return }
         let token = try await bearer()
-        let (u, a) = try await config()
         let row: [String: Any] = ["data": ["language": Shared.language, "rewrite": Shared.rewrite,
                                            "tones": ["chat": Shared.tone("chat"), "email": Shared.tone("email"), "other": Shared.tone("other")]]]
-        _ = try await send("POST", URL(string: u + "/rest/v1/settings?on_conflict=user_id")!, body: try JSONSerialization.data(withJSONObject: row),
-                           headers: ["apikey": a, "Authorization": "Bearer \(token)", "Prefer": "resolution=merge-duplicates"])
+        _ = try await send("POST", URL(string: api + "/settings")!, body: try JSONSerialization.data(withJSONObject: row),
+                           headers: ["Authorization": "Bearer \(token)"])
     }
 
     public func deleteRemote(_ e: Entry) async {
-        guard signedIn, let token = try? await bearer(), let cfg = try? await config() else { return }
-        let (u, a) = (cfg.url, cfg.anon)
-        var c = URLComponents(string: u + "/rest/v1/dictionary")!
-        c.queryItems = [URLQueryItem(name: "kind", value: "eq.\(e.kind.rawValue)"), URLQueryItem(name: "source", value: "eq.\(e.source)")]
-        _ = try? await send("DELETE", c.url!, body: nil, headers: ["apikey": a, "Authorization": "Bearer \(token)"])
+        guard signedIn, let token = try? await bearer() else { return }
+        var c = URLComponents(string: api + "/dictionary")!
+        c.queryItems = [URLQueryItem(name: "kind", value: e.kind.rawValue), URLQueryItem(name: "source", value: e.source)]
+        _ = try? await send("DELETE", c.url!, body: nil, headers: ["Authorization": "Bearer \(token)"])
     }
 
     // ---- http ----
     private func auth(_ path: String, _ body: [String: Any]) async throws -> (Int, [String: Any]) {
-        let (u, a) = try await config()
-        let (data, resp) = try await send("POST", URL(string: u + "/auth/v1/" + path)!, body: try JSONSerialization.data(withJSONObject: body), headers: ["apikey": a])
+        let (data, resp) = try await send("POST", URL(string: api + "/auth/" + path)!, body: try JSONSerialization.data(withJSONObject: body), headers: [:])
+        if (resp as? HTTPURLResponse)?.statusCode == 503 { throw AuthError(.notConfigured) }
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:])
     }
 

@@ -318,10 +318,10 @@ function accountBlock() {
     <div class="small muted">${t("accOr")}</div>
     <div class="row">
       <label class="field" style="flex:1 1 200px"><span>${t("accEmail")}</span><input type="email" id="acc-email" autocomplete="email"></label>
-      <label class="field" style="flex:1 1 180px"><span>${account.codeSent ? t("accCode") : t("accPassword")}</span><input type="${account.codeSent ? "text" : "password"}" id="acc-secret" autocomplete="off"></label>
+      ${account.codeSent ? "" : `<label class="field" style="flex:1 1 180px"><span>${t("accPassword")}</span><input type="password" id="acc-secret" autocomplete="off"></label>`}
     </div>
     <div class="row">${account.codeSent
-      ? `<button class="btn primary" data-action="acc-verify">${t("accVerify")}</button>`
+      ? `<button class="btn" data-action="acc-send-code">${t("accSendCode")}</button>`
       : `<button class="btn primary" data-action="acc-signin">${t("accSignIn")}</button><button class="btn" data-action="acc-signup">${t("accSignUp")}</button><button class="btn" data-action="acc-send-code">${t("accSendCode")}</button>`}</div>
     ${msg}`;
 }
@@ -352,8 +352,14 @@ async function accountAction(kind: string, el: HTMLElement) {
     case "acc-web": return run(() => invoke("account_web_login", { provider: el.dataset.accProvider ?? null }));
     case "acc-signin": return run(() => invoke("account_sign_in", { email, password: secret }));
     case "acc-signup": return run(() => invoke("account_sign_up", { email, password: secret }));
-    case "acc-send-code": return run(async () => { await invoke("account_send_code", { email }); account.codeSent = true; }, t("accCodeSent"));
-    case "acc-verify": return run(async () => { await invoke("account_verify", { email, code: secret.trim() }); account.codeSent = false; });
+    case "acc-send-code": return run(async () => {
+      await invoke("account_send_code", { email });
+      account = { ...account, codeSent: true, ok: true, msg: t("accCodeSent") }; render();
+      const box = document.getElementById("acc-email") as HTMLInputElement | null;
+      if (box) box.value = keepEmail;
+      // Waits until the link in the email is tapped (on any device).
+      try { await invoke("account_verify", { email, code: "" }); } finally { account.codeSent = false; }
+    });
     case "acc-sync": return run(() => invoke("account_sync"), t("accSynced"));
     case "acc-out": await invoke("account_sign_out"); account = {}; return refresh();
     case "acc-manage": return invoke("open_url", { url: snap.settings.cloud_url.replace(/\/v1\/?$/, "") + "/account.html" });
@@ -560,7 +566,7 @@ app.addEventListener("click", async (e) => {
     case "open-folder":
       await invoke("open_data_folder");
       break;
-    case "acc-web": case "acc-signin": case "acc-signup": case "acc-send-code": case "acc-verify": case "acc-sync": case "acc-out": case "acc-manage":
+    case "acc-web": case "acc-signin": case "acc-signup": case "acc-send-code": case "acc-sync": case "acc-out": case "acc-manage":
       await accountAction(d.action!, el);
       break;
     case "wipe":
