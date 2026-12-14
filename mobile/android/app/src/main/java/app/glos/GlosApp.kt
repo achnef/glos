@@ -131,9 +131,9 @@ fun GlosApp(a: MainActivity, tick: Int) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 listOf(
-                    Triple(Tab4.HOME, R.drawable.ic_mic, t("Dyktowanie", "Dictation")),
-                    Triple(Tab4.NOTES, R.drawable.ic_note, t("Notatki", "Scratchpad")),
-                    Triple(Tab4.VOICE, R.drawable.ic_book, t("Mój głos", "My Voice")),
+                    Triple(Tab4.HOME, R.drawable.ic_mic, t("Dyktowanie", "Dictate")),
+                    Triple(Tab4.NOTES, R.drawable.ic_note, t("Notatki", "Notes")),
+                    Triple(Tab4.VOICE, R.drawable.ic_book, t("Słowa", "Words")),
                     Triple(Tab4.SETTINGS, R.drawable.ic_person, t("Konto", "Account")),
                 ).forEach { (id, icon, label) ->
                     val on = tab == id
@@ -153,7 +153,7 @@ fun GlosApp(a: MainActivity, tick: Int) {
     }
 }
 
-/** My Voice: dictionary and style in one place. */
+/** Words: dictionary and style in one place. */
 @Composable
 private fun VoiceScreen(a: MainActivity, tick: Int) {
     var page by remember { mutableIntStateOf(0) }
@@ -323,7 +323,7 @@ private fun StatsHero(a: MainActivity, s: Stats) {
     ) {
         Column(Modifier.padding(22.dp)) {
             Text(
-                if (s.streak > 0) t("${s.streak} ${if (s.streak == 1) "dzień" else "dni"} z rzędu 🔥", "${s.streak} day streak 🔥") else t("Zacznij serię dziś 🔥", "Start a streak today 🔥"),
+                t("Twój tydzień", "Your week"),
                 style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 10.dp),
             )
             Text(t("W tym tygodniu", "This week"), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)

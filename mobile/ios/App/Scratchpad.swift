@@ -12,7 +12,7 @@ struct ScratchpadView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
-                ScreenHeader(title: L("Notatki", "Scratchpad")) {
+                ScreenHeader(title: L("Notatki", "Notes")) {
                     if model.signedIn {
                         CircleButton(systemName: "arrow.clockwise") {
                             withAnimation(.linear(duration: 0.6)) { spin.toggle() }
@@ -71,7 +71,6 @@ struct ScratchpadView: View {
             Image(systemName: "note.text")
                 .font(.system(size: 64, weight: .light))
                 .foregroundStyle(.secondary)
-                .rotationEffect(.degrees(-8))
             Text(L("Nie masz jeszcze notatek", "Your notes will appear here")).font(.display(28))
             Text(L("Stuknij +, żeby pisać, albo mikrofon, żeby mówić.", "Tap + to type, or the mic to speak."))
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)

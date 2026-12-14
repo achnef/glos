@@ -18,10 +18,14 @@ extension Color {
     static let sheet = Color(UIColor { $0.userInterfaceStyle == .dark
         ? UIColor(red: 0.15, green: 0.15, blue: 0.14, alpha: 1)
         : .white })
-    static let lavender = Color(UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 0.27, green: 0.23, blue: 0.40, alpha: 1)
-        : UIColor(red: 0.91, green: 0.86, blue: 1.0, alpha: 1) })
-    static let ember = Color(red: 0.95, green: 0.67, blue: 0.33)
+    /// Głos cobalt, soft: tiles, avatars and sample boxes.
+    static let accentSoft = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0.15, green: 0.18, blue: 0.36, alpha: 1)
+        : UIColor(red: 0.90, green: 0.92, blue: 1.0, alpha: 1) })
+    /// Głos cobalt for active days.
+    static let accentSoftStrong = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0.36, green: 0.47, blue: 1.0, alpha: 1)
+        : UIColor(red: 0.20, green: 0.33, blue: 1.0, alpha: 1) })
 }
 
 extension Font {
@@ -118,9 +122,9 @@ struct TabPill: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            item(.dictation, "mic", L("Dyktowanie", "Dictation"))
-            item(.notes, "note.text", L("Notatki", "Scratchpad"))
-            item(.voice, "person.text.rectangle", L("Mój głos", "My Voice"))
+            item(.dictation, "mic", L("Dyktowanie", "Dictate"))
+            item(.notes, "note.text", L("Notatki", "Notes"))
+            item(.voice, "character.book.closed", L("Słowa", "Words"))
             item(.account, "person.crop.circle", L("Konto", "Account"))
         }
         .padding(6)
@@ -165,7 +169,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                ScreenHeader(title: L("Dyktowanie", "Dictation")) {
+                ScreenHeader(title: L("Dyktowanie", "Dictate")) {
                     CircleButton(systemName: searching ? "xmark" : "magnifyingglass") {
                         withAnimation(.easeInOut(duration: 0.2)) { searching.toggle(); if !searching { query = "" } }
                     }
@@ -347,23 +351,25 @@ struct StatsCarousel: View {
             .padding(.horizontal, 2)
     }
 
+    /// Seven days at a glance: a filled square for each day you dictated.
     private var streak: some View {
         panel {
-            Text(L("\(stats.streak) \(stats.streak == 1 ? "dzień" : "dni") z rzędu 🔥", "\(stats.streak) Day Streak 🔥"))
-                .font(.display(34)).lineLimit(1).minimumScaleFactor(0.7)
-            Text(L("Dyktuj codziennie, by utrzymać serię", "Dictate every day to keep it going"))
-                .font(.subheadline.weight(.medium))
-            HStack(spacing: 0) {
-                ForEach(0..<5, id: \.self) { i in
-                    let idx = i + 2 // last five of the seven days
-                    let done = stats.days[idx] > 0
-                    VStack(spacing: 8) {
-                        ZStack {
-                            Circle().fill(done ? Color.ember : Color.primary.opacity(0.05)).frame(width: 42, height: 42)
-                            Image(systemName: "checkmark").font(.system(size: 17, weight: .bold))
-                                .foregroundStyle(done ? Color.white : Color.ember.opacity(0.45))
-                        }
-                        Text(dayLabel(6 - idx)).font(.footnote.weight(.medium)).foregroundStyle(done ? .primary : .secondary)
+            Text(L("Twój tydzień", "Your week")).font(.display(32))
+            Text(stats.streak > 0
+                 ? L("Dyktujesz \(stats.streak) \(stats.streak == 1 ? "dzień" : "dni") z rzędu", "Dictating \(stats.streak) day\(stats.streak == 1 ? "" : "s") in a row")
+                 : L("Podyktuj coś dziś", "Dictate something today"))
+                .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                ForEach(0..<7, id: \.self) { i in
+                    let done = stats.days[i] > 0
+                    VStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(done ? Color.accentSoftStrong : Color.primary.opacity(0.06))
+                            .frame(height: 34)
+                            .overlay {
+                                if i == 6 { RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.primary.opacity(0.5), lineWidth: 1.5) }
+                            }
+                        Text(dayLabel(6 - i)).font(.caption2.weight(.medium)).foregroundStyle(done ? .primary : .secondary)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -533,7 +539,7 @@ struct MyVoiceView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                ScreenHeader(title: L("Mój głos", "My Voice")) { EmptyView() }
+                ScreenHeader(title: L("Słowa i styl", "Words & style")) { EmptyView() }
                 ScrollView {
                     VStack(spacing: 12) {
                         link(.word, "character.book.closed.fill", L("Słownik", "Dictionary"),
@@ -588,8 +594,7 @@ struct VoiceCard: View {
                 .font(.system(size: 30, weight: .medium))
                 .foregroundStyle(Color.primary)
                 .frame(width: 76, height: 76)
-                .background(Color.lavender, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .rotationEffect(.degrees(-4))
+                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.title3.weight(.semibold))
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)
@@ -710,7 +715,7 @@ struct ToneCard: View {
             Text(sample)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
-                .background(Color.lavender.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Color.accentSoft.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .animation(.easeInOut, value: tone)
         }
         .card()
@@ -819,7 +824,7 @@ struct SettingsView: View {
             Text(String(name.first.map { String($0).uppercased() } ?? "G"))
                 .font(.display(38))
                 .frame(width: 88, height: 88)
-                .background(Color.lavender, in: Circle())
+                .background(Color.accentSoft, in: Circle())
             Text(name).font(.headline).lineLimit(1).truncationMode(.middle)
             HStack(spacing: 14) {
                 Label("\(Shared.wordsTotal) " + L("słów", "words"), systemImage: "text.word.spacing")

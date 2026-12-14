@@ -110,7 +110,7 @@ const en: Record<Key, string> = {
   accOff: "Accounts aren't switched on on the server yet.", accFail: "That didn't work. Check your connection and try again.", accTimeout: "Signing in in the browser wasn't finished.",
   accBeta: "Have a beta code? You can enter it instead of signing in.",
   needAccount: "Sign in to Głos Cloud in Settings, or switch to private mode.",
-  navNotes: "Scratchpad", notesTitle: "Scratchpad", notesNew: "New note", notesEmpty: "Your notes will appear here", notesEmptyLead: "Jot down a thought, a list or an email draft. Notes sync with your phone.",
+  navNotes: "Notes", notesTitle: "Notes", notesNew: "New note", notesEmpty: "Your notes will appear here", notesEmptyLead: "Jot down a thought, a list or an email draft. Notes sync with your phone.",
   notesBack: "Notes", notesHint: "Hold {key} and speak; the text goes straight into the note.", notesPlaceholder: "Type, or hold the shortcut and speak…",
   notesTidy: "Tidy up", notesBullets: "Bullet points", notesSummary: "Summarize", notesTranslate: "PL ↔ EN", notesEmail: "Turn into email",
   notesWorking: "Working…", notesUndo: "Undo AI", notesCopy: "Copy", notesDelete: "Delete", notesFail: "That didn’t work. Sign in to Głos Cloud and try again.",

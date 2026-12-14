@@ -19,9 +19,10 @@ object Glos {
     val CardNight = Color(0xFF262624)
     val Ink = Color(0xFF141413)
     val InkNight = Color(0xFFF3F3EF)
-    val Lavender = Color(0xFFE8DCFF)
-    val LavenderNight = Color(0xFF453B66)
-    val Ember = Color(0xFFF2AB54)
+    /// Głos cobalt, soft.
+    val Lavender = Color(0xFFE6EBFF)
+    val LavenderNight = Color(0xFF262F5C)
+    val Ember = Color(0xFF3355FF)
     val Cobalt = Color(0xFF3355FF)
     val CobaltDeep = Color(0xFF1F33B8)
     val CobaltSoft = Color(0xFFEEF1FF)
