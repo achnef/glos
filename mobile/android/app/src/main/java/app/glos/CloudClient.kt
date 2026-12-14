@@ -74,14 +74,14 @@ class CloudClient(baseUrl: String, private val code: String) {
 
     /** Opens the connection and wakes the server while the person is still speaking. Errors are ignored. */
     fun warm() {
-        for (path in listOf("/dictate", "/chat/completions")) {
-            try {
-                val c = URL(base + path).openConnection() as HttpURLConnection
-                c.connectTimeout = 5_000; c.readTimeout = 5_000
-                c.responseCode
-                c.disconnect()
-            } catch (_: Exception) {}
-        }
+        try {
+            val c = URL("$base/dictate").openConnection() as HttpURLConnection
+            c.connectTimeout = 5_000; c.readTimeout = 5_000
+            // With the sign-in token, the server also checks it now instead of during the dictation.
+            if (code.isNotBlank()) c.setRequestProperty("Authorization", "Bearer " + code.trim())
+            c.responseCode
+            c.disconnect()
+        } catch (_: Exception) {}
     }
 
     private fun call(method: String, path: String, contentType: String?, body: ByteArray?, readTimeoutMs: Int): String {

@@ -56,6 +56,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     private var lastShiftTap = 0L
     private var lastSpaceAt = 0L
     private var releasedAt = 0L
+    private var lastWarmAt = 0L
 
     private val maxRecordingMs = 110_000L
     private val autoStop = Runnable { if (state == State.RECORDING) finish() }
@@ -111,6 +112,13 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
             else -> KeysView.Mode.LETTERS
         }
         if (!restarting) shiftLock = false
+        // Warm the connection as soon as the keyboard opens, so the first dictation is quick too.
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastWarmAt > 20_000 && Account(this).ready()) {
+            lastWarmAt = now
+            val warmPrefs = prefs
+            Thread { Dictation.warm(this, warmPrefs) }.start()
+        }
         updateReturnKey()
         updateShift()
     }

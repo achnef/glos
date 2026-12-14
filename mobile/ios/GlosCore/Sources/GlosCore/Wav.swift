@@ -18,4 +18,23 @@ public enum Wav {
     }
 
     public static func durationMs(sampleCount: Int, rate: Int = rate) -> Int { sampleCount * 1000 / rate }
+
+    /// Cuts silence at the start and end (keeping a short margin), so less audio is uploaded and transcribed.
+    public static func trimSilence(_ s: [Int16], rate: Int = rate, threshold: Int16 = 600, marginMs: Int = 250) -> [Int16] {
+        let win = rate / 50 // 20 ms windows
+        guard s.count > win * 4 else { return s }
+        func loud(_ i: Int) -> Bool {
+            let end = min(s.count, i + win)
+            for j in i..<end where abs(Int(s[j])) > Int(threshold) { return true }
+            return false
+        }
+        var first = 0
+        while first < s.count && !loud(first) { first += win }
+        guard first < s.count else { return s } // all quiet: leave it to the server
+        var last = ((s.count - 1) / win) * win
+        while last > first && !loud(last) { last -= win }
+        let margin = rate * marginMs / 1000
+        let lo = max(0, first - margin), hi = min(s.count, last + win + margin)
+        return Array(s[lo..<hi])
+    }
 }

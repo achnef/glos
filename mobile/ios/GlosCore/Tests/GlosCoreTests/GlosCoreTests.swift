@@ -252,3 +252,14 @@ final class NoteTests: XCTestCase {
         XCTAssertEqual(store.allNotes.first?.deleted, true)
     }
 }
+
+final class TrimTests: XCTestCase {
+    func testTrimsQuietEdges() {
+        let quiet = [Int16](repeating: 10, count: 16_000) // 1 s
+        let loud = [Int16](repeating: 5_000, count: 8_000) // 0.5 s
+        let out = Wav.trimSilence(quiet + loud + quiet)
+        XCTAssertLessThan(out.count, 8_000 + 2 * 4_000 + 1_000)
+        XCTAssertGreaterThanOrEqual(out.count, 8_000)
+        XCTAssertEqual(Wav.trimSilence(quiet).count, quiet.count)
+    }
+}
