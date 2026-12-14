@@ -52,6 +52,45 @@ public enum StatsCalc {
     }
 }
 
+/// A Scratchpad note. `deleted` notes are kept as markers so a deletion syncs to every device.
+public struct Note: Codable, Identifiable, Equatable, Sendable {
+    public let id: String
+    public var text: String
+    public var updated: Double
+    public var deleted: Bool
+
+    public init(id: String = UUID().uuidString, text: String = "", updated: Double = Date().timeIntervalSince1970, deleted: Bool = false) {
+        self.id = id; self.text = text; self.updated = updated; self.deleted = deleted
+    }
+
+    public init?(json j: [String: Any]) {
+        guard let id = j["id"] as? String, !id.isEmpty, let u = (j["updated"] as? NSNumber)?.doubleValue else { return nil }
+        self.init(id: id, text: j["text"] as? String ?? "", updated: u, deleted: j["deleted"] as? Bool ?? false)
+    }
+
+    public var json: [String: Any] { ["id": id, "text": text, "updated": updated, "deleted": deleted] }
+
+    /// First line, for the list.
+    public var title: String {
+        let line = text.split(whereSeparator: \.isNewline).first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? ""
+        return line
+    }
+
+    /// Joins two sets of notes: for each note the latest edit wins. Also returns the local notes the other side lacks or has older.
+    public static func merge(local: [Note], remote: [Note]) -> (all: [Note], push: [Note]) {
+        var byId: [String: Note] = [:]
+        for n in remote { if let o = byId[n.id], o.updated >= n.updated { continue }; byId[n.id] = n }
+        let remoteById = byId
+        var push: [Note] = []
+        for n in local {
+            if let r = remoteById[n.id], r.updated >= n.updated { continue }
+            byId[n.id] = n
+            push.append(n)
+        }
+        return (byId.values.sorted { $0.updated > $1.updated }, push)
+    }
+}
+
 /// History and dictionary, shared by the app and the keyboard through the App Group. Nothing leaves the phone except synced dictionary entries.
 public final class Store: @unchecked Sendable {
     public static let shared = Store()
@@ -85,6 +124,20 @@ public final class Store: @unchecked Sendable {
     public func setEntries(_ list: [Entry]) {
         var seen = Set<String>()
         save("dictionary.json", list.filter { seen.insert($0.id).inserted })
+    }
+
+    /// Notes to show, newest first.
+    public var notes: [Note] { allNotes.filter { !$0.deleted } }
+    /// Every note including deletion markers (for sync).
+    public var allNotes: [Note] { (load("notes.json", as: [Note].self) ?? []).sorted { $0.updated > $1.updated } }
+    public func setAllNotes(_ list: [Note]) { save("notes.json", list) }
+    public func saveNote(_ note: Note) {
+        var n = note
+        n.updated = Date().timeIntervalSince1970
+        setAllNotes([n] + allNotes.filter { $0.id != n.id })
+    }
+    public func deleteNote(_ id: String) {
+        setAllNotes([Note(id: id, text: "", deleted: true)] + allNotes.filter { $0.id != id })
     }
 
     public var personal: Personal {

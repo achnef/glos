@@ -121,6 +121,21 @@ final class CloudClientTests: XCTestCase {
         XCTAssertTrue(messages[0]["content"]!.contains("Casual chat"))
     }
 
+    func testDictateFastOneRequest() async throws {
+        StubProtocol.responses = [(200, #"{"text":"yyy będę za piętnaście minut","rewrite":"Będę za 15 minut"}"#)]
+        let out = try await client().dictateFast(wav: Wav.data(samples: [0]), language: "auto", style: .chat, rewrite: true)
+        XCTAssertEqual(out, "Będę za 15 minut")
+        XCTAssertEqual(StubProtocol.requests.count, 1)
+        let body = String(decoding: StubProtocol.requests[0].1, as: UTF8.self)
+        XCTAssertTrue(body.contains("name=\"system\""))
+    }
+
+    func testDictateFastFallsBackOnOldServer() async throws {
+        StubProtocol.responses = [(404, "{}"), (200, #"{"text":"hello there"}"#)]
+        let out = try await client().dictateFast(wav: Wav.data(samples: [0]), language: "en", style: .default, rewrite: true)
+        XCTAssertEqual(out, "Hello there")
+    }
+
     func testRewriteFailureKeepsTranscript() async throws {
         StubProtocol.responses = [(200, #"{"text":"hello there"}"#), (502, "{}")]
         let out = try await client().dictate(wav: Wav.data(samples: [0]), language: "en", style: .default, rewrite: true)
@@ -197,5 +212,34 @@ final class PersonalTests: XCTestCase {
                                       personal: Personal(snippets: [("mój adres", "ul. Długa 5")]))
         XCTAssertEqual(out, "ul. Długa 5")
         XCTAssertEqual(StubProtocol.requests.count, 1) // no rewrite call for a snippet
+    }
+}
+
+final class NoteTests: XCTestCase {
+    func testMergeKeepsLatestEdit() {
+        let local = [Note(id: "a", text: "new", updated: 20), Note(id: "b", text: "only here", updated: 5)]
+        let remote = [Note(id: "a", text: "old", updated: 10), Note(id: "c", text: "from phone", updated: 7)]
+        let r = Note.merge(local: local, remote: remote)
+        XCTAssertEqual(Set(r.all.map(\.id)), ["a", "b", "c"])
+        XCTAssertEqual(r.all.first { $0.id == "a" }?.text, "new")
+        XCTAssertEqual(Set(r.push.map(\.id)), ["a", "b"])
+    }
+
+    func testRemoteDeletionWins() {
+        let local = [Note(id: "a", text: "x", updated: 10)]
+        let remote = [Note(id: "a", text: "", updated: 30, deleted: true)]
+        let r = Note.merge(local: local, remote: remote)
+        XCTAssertEqual(r.all.first?.deleted, true)
+        XCTAssertTrue(r.push.isEmpty)
+    }
+
+    func testStoreNotes() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = Store(directory: dir)
+        store.saveNote(Note(id: "n1", text: "Shopping\nmilk"))
+        XCTAssertEqual(store.notes.first?.title, "Shopping")
+        store.deleteNote("n1")
+        XCTAssertTrue(store.notes.isEmpty)
+        XCTAssertEqual(store.allNotes.first?.deleted, true)
     }
 }

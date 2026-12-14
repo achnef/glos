@@ -153,6 +153,24 @@ public final class Account: @unchecked Sendable {
         } else {
             try await pushSettings()
         }
+        try? await syncNotes(store: store)
+    }
+
+    /// Merges Scratchpad notes with the cloud: the latest edit of each note wins on every device.
+    public func syncNotes(store: Store = .shared) async throws {
+        guard signedIn else { return }
+        let token = try await bearer()
+        let h = ["Authorization": "Bearer \(token)"]
+        let (data, resp) = try await get(URL(string: api + "/notes")!, headers: h)
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { return }
+        let remote = ((try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []).compactMap(Note.init(json:))
+        let result = Note.merge(local: store.allNotes, remote: remote)
+        if !result.push.isEmpty {
+            let body = try JSONSerialization.data(withJSONObject: result.push.map(\.json))
+            _ = try await send("POST", URL(string: api + "/notes")!, body: body, headers: h)
+        }
+        // Keep any edit made while this was running.
+        store.setAllNotes(Note.merge(local: store.allNotes, remote: result.all).all)
     }
 
     public func pushSettings() async throws {

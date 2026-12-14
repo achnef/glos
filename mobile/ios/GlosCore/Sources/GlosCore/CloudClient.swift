@@ -115,6 +115,50 @@ public struct CloudClient: Sendable {
         }
     }
 
+    /// One request instead of two: the server transcribes and rewrites in a single round trip.
+    /// Falls back to `dictate` on servers that don't have /dictate yet.
+    public func dictateFast(wav: Data, language: String, style: TextRules.Style, rewrite: Bool,
+                            tone: TextRules.Tone? = nil, personal: Personal = Personal()) async throws -> String {
+        let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
+        var body = Data()
+        func line(_ s: String) { body.append(contentsOf: Array((s + "\r\n").utf8)) }
+        func field(_ name: String, _ value: String) {
+            line("--\(boundary)")
+            line("Content-Disposition: form-data; name=\"\(name)\"")
+            line("")
+            line(value)
+        }
+        line("--\(boundary)")
+        line("Content-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"")
+        line("Content-Type: audio/wav")
+        line("")
+        body.append(wav)
+        line("")
+        if language == "pl" || language == "en" { field("language", language) }
+        if rewrite { field("system", TextRules.systemPrompt(style, tone: tone, words: personal.words)) }
+        line("--\(boundary)--")
+        let data: Data
+        do {
+            data = try await call("POST", "/dictate", contentType: "multipart/form-data; boundary=\(boundary)", body: body, timeout: 40)
+        } catch let e as CloudError where e.kind == .server && (e.message.hasSuffix("404") || e.message.hasSuffix("405")) {
+            return try await dictate(wav: wav, language: language, style: style, rewrite: rewrite, tone: tone, personal: personal)
+        }
+        guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw CloudError(.server, "unexpected response")
+        }
+        let raw = (j["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return Self.finish(raw: raw, rewritten: j["rewrite"] as? String, personal: personal)
+    }
+
+    /// Snippets first, then safe cleanup, then the AI rewrite if it passes the guard, then replacements.
+    static func finish(raw: String, rewritten: String?, personal: Personal) -> String {
+        if let snippet = TextRules.matchSnippet(raw, personal.snippets) { return snippet }
+        let base = TextRules.basic(raw)
+        var text = base
+        if let r = rewritten, !base.isEmpty { text = TextRules.acceptRewrite(base: base, reply: r) }
+        return TextRules.applyReplacements(text, personal.replacements)
+    }
+
     public static func error(forStatus status: Int) -> CloudError {
         switch status {
         case 401: return CloudError(.badCode, "invalid access code")

@@ -24,6 +24,7 @@ export async function cmd(db: Db, args: (string | number)[]): Promise<unknown> {
 /** Keys for one account. */
 export const key = {
   dict: (uid: string) => `glos:u:${uid}:dict`,
+  notes: (uid: string) => `glos:u:${uid}:notes`,
   settings: (uid: string) => `glos:u:${uid}:settings`,
   plan: (uid: string) => `glos:u:${uid}:plan`,
   usage: (uid: string, week: string) => `glos:u:${uid}:usage:${week}`,
