@@ -13,8 +13,8 @@ final class DictationSession: ObservableObject {
     @Published var lastError: String?
     @Published var historyVersion = 0
 
-    /// The session ends by itself after this long without dictation, to save battery.
-    let idleLimit: TimeInterval = 10 * 60
+    /// The session ends by itself after this long without dictation, to save battery (set in Account).
+    var idleLimit: TimeInterval { TimeInterval(Shared.sessionMinutes) * 60 }
 
     private let engine = AVAudioEngine()
     private let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(Wav.rate), channels: 1, interleaved: true)!

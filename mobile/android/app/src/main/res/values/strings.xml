@@ -17,7 +17,7 @@
     <string name="kb_too_short">Hold a little longer while you speak</string>
     <string name="kb_nothing_heard">Didn\'t hear anything. Try again closer to the phone</string>
     <string name="kb_too_long">Recording too long. Keep it under 2 minutes</string>
-    <string name="kb_limit">Limit reached. Try again later</string>
+    <string name="kb_limit">Weekly word limit used. It resets on Monday</string>
     <string name="kb_offline">No connection. Check the internet and try again</string>
     <string name="kb_server_error">Głos Cloud didn\'t respond. Try again</string>
     <string name="kb_copied">Copied. Paste it where you want</string>
@@ -79,7 +79,7 @@
     <string name="rewrite_text">Short and casual in messengers, polite in email. Off: punctuation fixes only.</string>
     <string name="try_title">Try it here</string>
     <string name="try_hint">Tap here and hold the blue Głos bubble above your keyboard</string>
-    <string name="privacy_note">Your voice is processed by Głos Cloud on servers in the EU (Mistral) and deleted right after. Nothing is used to train models. Głos sees only the name of the app you type in, to choose the writing style.</string>
+    <string name="privacy_note">Your voice is processed by Głos Cloud on EU servers (Mistral). Głos never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account if you sign in. Głos sees only the name of the app you type in, to choose the writing style.</string>
 
     <!-- bubble -->
     <string name="bubble_name">Głos bubble</string>
@@ -97,7 +97,7 @@
     <string name="b2_text">Głos listens only while you hold the bubble, or between two taps.</string>
     <string name="b3_title">Add your access code</string>
     <string name="disclosure_title">Before you turn it on</string>
-    <string name="disclosure_text">Głos uses Android\'s accessibility service to show the bubble above your keyboard and insert your dictated text into the field you are typing in.\n\nGłos reads only the focused text field, only to insert text, and never collects, stores or shares what is on your screen. Your voice is sent to Głos Cloud (EU servers) only while you dictate, and deleted right after.</string>
+    <string name="disclosure_text">Głos uses Android\'s accessibility service to show the bubble above your keyboard and insert your dictated text into the field you are typing in.\n\nGłos reads only the focused text field, only to insert text, and never collects, stores or shares what is on your screen. Your voice is sent to Głos Cloud (EU servers) only while you dictate, and Głos never stores it.</string>
     <string name="disclosure_ok">I agree, open settings</string>
     <string name="disclosure_cancel">Not now</string>
     <string name="kb_option_title">Prefer a keyboard?</string>

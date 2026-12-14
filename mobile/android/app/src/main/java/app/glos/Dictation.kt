@@ -18,8 +18,11 @@ object Dictation {
         val wav = Wav.fromPcm16(pcm)
         val system = if (prefs.rewrite) TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word }) else null
         // One round trip when the server supports it; otherwise transcribe, then rewrite.
-        val fast = client.dictate(wav, prefs.language, system)
-        val raw = fast?.first ?: client.transcribe(wav, prefs.language)
+        // Dictionary words and replacement targets steer the speech model toward the person's names and terms.
+        val vocab = (data.words().map { it.word } + data.replacements().map { it.to })
+            .map { it.trim() }.filter { it.isNotEmpty() && it.length <= 80 }.distinctBy { it.lowercase() }.take(100)
+        val fast = client.dictate(wav, prefs.language, system, vocab)
+        val raw = fast?.first ?: client.transcribe(wav, prefs.language, vocab)
         val snippet = TextRules.matchSnippet(raw, data.snippets().map { it.trigger to it.text })
         val text = snippet ?: run {
             val base = TextRules.basic(raw)

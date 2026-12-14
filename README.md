@@ -19,7 +19,7 @@ Two ways to run it:
 | Compare view | **⌥⇧Space** / **Alt+Shift+Space** shows exactly what you said vs what was inserted. |
 | Dictionary | Words to recognise, replacements that keep Polish endings (Kowalczik → Kowalczyka), and snippets (say "mój adres", get your full address). |
 | Developer mode | "camel case user id" → `userId`, "snake case max retries" → `max_retries`. |
-| Privacy | No account, no screenshots, audio deleted after each dictation, a counter of bytes ever sent (0 unless Cloud-boost). |
+| Privacy | Account optional (it syncs dictionary, styles and Scratchpad notes through EU servers), no screenshots, recordings never stored by Głos, a counter of bytes sent from the computer. See [privacy.html](cloud/public/privacy.html). |
 
 ## Set up Głos Cloud (one time, about 10 minutes)
 

@@ -27,9 +27,10 @@ class CloudClient(baseUrl: String, private val code: String) {
         return j.optString("provider", "?") + " · " + j.optString("region", "?")
     }
 
-    fun transcribe(wav: ByteArray, language: String): String {
+    fun transcribe(wav: ByteArray, language: String, vocab: List<String> = emptyList()): String {
         val form = Multipart().file("file", "audio.wav", "audio/wav", wav)
         if (language == "pl" || language == "en") form.field("language", language)
+        if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
         val ct = form.contentType
         return parseTranscript(call("POST", "/audio/transcriptions", ct, form.build(), 30_000))
     }
@@ -52,9 +53,10 @@ class CloudClient(baseUrl: String, private val code: String) {
      * Dictation in one round trip: the server transcribes and (when [system] is given) rewrites.
      * Returns (raw transcript, rewrite or null), or null when the server has no /dictate yet.
      */
-    fun dictate(wav: ByteArray, language: String, system: String?): Pair<String, String?>? {
+    fun dictate(wav: ByteArray, language: String, system: String?, vocab: List<String> = emptyList()): Pair<String, String?>? {
         val form = Multipart().file("file", "audio.wav", "audio/wav", wav)
         if (language == "pl" || language == "en") form.field("language", language)
+        if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
         if (!system.isNullOrBlank()) form.field("system", system)
         val body = try {
             call("POST", "/dictate", form.contentType, form.build(), 40_000)

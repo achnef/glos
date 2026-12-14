@@ -6,7 +6,7 @@ export async function GET(req: Request): Promise<Response> {
   const caller = await authorize(req);
   if (caller instanceof Response) return caller;
   const base = { ok: true, region: process.env.VERCEL_REGION || "fra1", provider: "mistral" };
-  if (caller.kind === "code") return json({ ...base, account: null });
+  if (caller.kind === "code") return json({ ...base, account: null, usage: { words: await usedThisWeek(caller), limit: weeklyLimit(caller) } });
   return json({
     ...base,
     account: { id: caller.id, email: caller.email, plan: caller.plan },

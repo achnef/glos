@@ -12,7 +12,8 @@ export async function DELETE(req: Request): Promise<Response> {
   if (!fb || !db) return json({ error: "accounts not configured" }, 503);
   try {
     const usage = ((await cmd(db, ["KEYS", key.usage(user.id, "*")])) as string[]) || [];
-    await cmd(db, ["DEL", key.dict(user.id), key.settings(user.id), key.plan(user.id), ...usage]);
+    const ai = ((await cmd(db, ["KEYS", key.ai(user.id, "*")])) as string[]) || [];
+    await cmd(db, ["DEL", key.dict(user.id), key.settings(user.id), key.plan(user.id), key.notes(user.id), ...usage, ...ai]);
   } catch {
     return json({ error: "could not delete data" }, 502);
   }

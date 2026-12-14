@@ -17,6 +17,15 @@ public struct Personal: Sendable {
     public init(words: [String] = [], replacements: [(String, String)] = [], snippets: [(String, String)] = []) {
         self.words = words; self.replacements = replacements; self.snippets = snippets
     }
+
+    /// Names and terms for the speech model to listen for (dictionary words and replacement targets), at most 100.
+    public var vocab: [String] {
+        var seen = Set<String>()
+        return (words + replacements.map { $0.1 })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && $0.count <= 80 && seen.insert($0.lowercased()).inserted }
+            .prefix(100).map { $0 }
+    }
 }
 
 public struct CloudClient: Sendable {
@@ -42,7 +51,7 @@ public struct CloudClient: Sendable {
         return "\(j["provider"] as? String ?? "?") · \(j["region"] as? String ?? "?")"
     }
 
-    public func transcribe(wav: Data, language: String) async throws -> String {
+    public func transcribe(wav: Data, language: String, vocab: [String] = []) async throws -> String {
         let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
         var body = Data()
         func line(_ s: String) { body.append(contentsOf: Array((s + "\r\n").utf8)) }
@@ -57,6 +66,12 @@ public struct CloudClient: Sendable {
             line("Content-Disposition: form-data; name=\"language\"")
             line("")
             line(language)
+        }
+        if !vocab.isEmpty {
+            line("--\(boundary)")
+            line("Content-Disposition: form-data; name=\"vocab\"")
+            line("")
+            line(vocab.joined(separator: "\n"))
         }
         line("--\(boundary)--")
         let data = try await call("POST", "/audio/transcriptions",
@@ -86,7 +101,7 @@ public struct CloudClient: Sendable {
     /// Transcribe, clean, then (optionally) rewrite in the app's style. Rewrite failures fall back to the plain text.
     public func dictate(wav: Data, language: String, style: TextRules.Style, rewrite: Bool,
                         tone: TextRules.Tone? = nil, personal: Personal = Personal()) async throws -> String {
-        let raw = try await transcribe(wav: wav, language: language)
+        let raw = try await transcribe(wav: wav, language: language, vocab: personal.vocab)
         if let snippet = TextRules.matchSnippet(raw, personal.snippets) { return snippet }
         let base = TextRules.basic(raw)
         var text = base
@@ -136,6 +151,7 @@ public struct CloudClient: Sendable {
         line("")
         if language == "pl" || language == "en" { field("language", language) }
         if rewrite { field("system", TextRules.systemPrompt(style, tone: tone, words: personal.words)) }
+        if !personal.vocab.isEmpty { field("vocab", personal.vocab.joined(separator: "\n")) }
         line("--\(boundary)--")
         let data: Data
         do {

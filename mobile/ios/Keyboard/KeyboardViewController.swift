@@ -18,6 +18,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     private var idleTimer: Timer?
     private var shift = Shift.once
     private var lastShiftTap = Date.distantPast
+    private var releasedAt = Date()
     private var lastSpaceAt = Date.distantPast
 
     private let toolbar = UIView()
@@ -212,7 +213,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         }
         guard Shared.sessionAlive else {
             // The app must be running to listen. Open it; the person comes back with “◀”.
-            setStatus(L("Otwieram Głos… potem wróć przyciskiem ◀", "Opening Głos… then come back with ◀"))
+            setStatus(L("Mikrofon był wyłączony. Otwieram Głos: stuknij ◀ w rogu, by wrócić", "The mic was off. Opening Głos: tap ◀ in the corner to come back"))
             openApp()
             return
         }
@@ -239,6 +240,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         guard state == .listening else { return }
         levelTimer?.invalidate(); timeout?.invalidate()
         DarwinBus.post(DarwinBus.stop)
+        releasedAt = Date()
         state = .writing
         resetMic()
         mic.alpha = 0.4
@@ -267,7 +269,11 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
             lastInserted = toInsert
             undoChip.isHidden = false
             let n = TextRules.wordCount(text)
-            flash(L("Gotowe · \(n) \(polishWords(n))", "Done · \(n) word\(n == 1 ? "" : "s")"), seconds: 5)
+            // Release-to-text time, so testers can see and report how fast it is.
+            let ms = Int(Date().timeIntervalSince(releasedAt) * 1000)
+            Shared.lastLatencyMs = ms
+            let secs = String(format: "%.1f s", Double(ms) / 1000)
+            flash(L("Gotowe · \(n) \(polishWords(n)) · \(secs)", "Done · \(n) word\(n == 1 ? "" : "s") · \(secs)"), seconds: 5)
             updateAutoShift()
             return
         }
@@ -276,7 +282,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         case "silence", "": flash(L("Nic nie usłyszałem. Spróbuj ponownie", "Didn't hear anything. Try again"))
         case "nocode", "badcode": setStatus(L("Zaloguj się ponownie w aplikacji Głos (stuknij)", "Sign in again in the Głos app (tap)"))
         case "toolong": flash(L("Za długie nagranie. Mów krócej niż 2 minuty", "Too long. Keep it under 2 minutes"))
-        case "limit": flash(L("Limit wyczerpany. Spróbuj później", "Limit reached. Try again later"))
+        case "limit": flash(L("Wykorzystano limit słów na ten tydzień. Odnowi się w poniedziałek", "Weekly word limit used. It resets on Monday"), seconds: 6)
         case "offline": flash(L("Brak połączenia. Sprawdź internet", "No connection. Check the internet"))
         default: flash(L("Głos Cloud nie odpowiedział. Spróbuj ponownie", "Głos Cloud didn't respond. Try again"))
         }

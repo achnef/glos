@@ -14,7 +14,7 @@
     <string name="kb_too_short">Przytrzymaj trochę dłużej, gdy mówisz</string>
     <string name="kb_nothing_heard">Nic nie usłyszałem. Spróbuj bliżej telefonu</string>
     <string name="kb_too_long">Za długie nagranie. Mów krócej niż 2 minuty</string>
-    <string name="kb_limit">Limit wyczerpany. Spróbuj później</string>
+    <string name="kb_limit">Wykorzystano limit słów na ten tydzień. Odnowi się w poniedziałek</string>
     <string name="kb_offline">Brak połączenia. Sprawdź internet i spróbuj ponownie</string>
     <string name="kb_server_error">Głos Cloud nie odpowiedział. Spróbuj ponownie</string>
     <string name="kb_copied">Skopiowano. Wklej tam, gdzie chcesz</string>
@@ -77,7 +77,7 @@
     <string name="rewrite_text">Krótko i swobodnie w komunikatorach, uprzejmie w mailach. Wyłączone: tylko poprawa interpunkcji.</string>
     <string name="try_title">Wypróbuj tutaj</string>
     <string name="try_hint">Stuknij tutaj i przytrzymaj niebieski dymek Głos nad klawiaturą</string>
-    <string name="privacy_note">Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral) i usuwa zaraz potem. Nic nie służy do trenowania modeli. Głos widzi tylko nazwę aplikacji, w której piszesz, żeby dobrać styl.</string>
+    <string name="privacy_note">Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral). Głos nigdy nie zapisuje nagrań; Mistral może je przechowywać do 30 dni wyłącznie w celu wykrywania nadużyć, nigdy do trenowania. Notatki synchronizują się z kontem, jeśli się zalogujesz. Głos widzi tylko nazwę aplikacji, w której piszesz, żeby dobrać styl.</string>
 
     <string name="bubble_name">Dymek Głos</string>
     <string name="bubble_desc">Głos: przytrzymaj i mów</string>
@@ -94,7 +94,7 @@
     <string name="b2_text">Głos słucha tylko wtedy, gdy trzymasz dymek albo między dwoma stuknięciami.</string>
     <string name="b3_title">Dodaj kod dostępu</string>
     <string name="disclosure_title">Zanim włączysz</string>
-    <string name="disclosure_text">Głos używa usługi ułatwień dostępu Androida, żeby pokazać dymek nad klawiaturą i wstawić podyktowany tekst do pola, w którym piszesz.\n\nGłos czyta tylko aktywne pole tekstowe, wyłącznie po to, żeby wstawić tekst, i nigdy nie zbiera, nie zapisuje ani nie udostępnia zawartości ekranu. Twój głos trafia do Głos Cloud (serwery w UE) tylko podczas dyktowania i jest od razu usuwany.</string>
+    <string name="disclosure_text">Głos używa usługi ułatwień dostępu Androida, żeby pokazać dymek nad klawiaturą i wstawić podyktowany tekst do pola, w którym piszesz.\n\nGłos czyta tylko aktywne pole tekstowe, wyłącznie po to, żeby wstawić tekst, i nigdy nie zbiera, nie zapisuje ani nie udostępnia zawartości ekranu. Twój głos trafia do Głos Cloud (serwery w UE) tylko podczas dyktowania, a Głos nigdy go nie zapisuje.</string>
     <string name="disclosure_ok">Zgadzam się, otwórz ustawienia</string>
     <string name="disclosure_cancel">Nie teraz</string>
     <string name="kb_option_title">Wolisz klawiaturę?</string>

@@ -1,6 +1,6 @@
 import { json } from "../../lib/common.js";
-import { addUsage, authorize, overLimit } from "../../lib/auth.js";
-import { rewriteText, speechToText } from "../../lib/stt.js";
+import { addUsage, authorize, overLimit, resetsAt } from "../../lib/auth.js";
+import { rewriteText, speechToText, vocabList } from "../../lib/stt.js";
 
 const MAX_BYTES = 4_000_000;
 const MAX_SYSTEM = 12_000;
@@ -11,7 +11,7 @@ const MAX_SYSTEM = 12_000;
 export async function POST(req: Request): Promise<Response> {
   const caller = await authorize(req);
   if (caller instanceof Response) return caller;
-  if (await overLimit(caller)) return json({ error: "weekly limit reached" }, 429);
+  if (await overLimit(caller)) return json({ error: "weekly limit reached", resets: resetsAt() }, 429);
 
   let form: FormData;
   try {
@@ -23,7 +23,9 @@ export async function POST(req: Request): Promise<Response> {
   if (!(file instanceof Blob)) return json({ error: "file missing" }, 400);
   if (file.size > MAX_BYTES) return json({ error: "audio too long" }, 413);
 
-  const stt = await speechToText(file, String(form.get("language") || ""));
+  const t0 = Date.now();
+  const stt = await speechToText(file, String(form.get("language") || ""), vocabList(String(form.get("vocab") || "")));
+  const sttMs = Date.now() - t0;
   if ("status" in stt) return json({ error: `speech service error ${stt.status}` }, 502);
   const words = stt.text.split(/\s+/).filter(Boolean).length;
   const system = String(form.get("system") || "").slice(0, MAX_SYSTEM);
@@ -33,5 +35,10 @@ export async function POST(req: Request): Promise<Response> {
   // One or two words need no AI pass.
   const rewrite = system && words > 2 ? await rewriteText(system, stt.text).catch(() => null) : null;
   await usage;
-  return json({ text: stt.text, rewrite, model: stt.model });
+  const rewriteMs = Date.now() - t0 - sttMs;
+  // Timing only (never the audio or text), so latency shows up in the Vercel logs.
+  console.log(`dictate timing stt_ms=${sttMs} rewrite_ms=${system && words > 2 ? rewriteMs : 0} words=${words} bytes=${file.size}`);
+  const res = json({ text: stt.text, rewrite, model: stt.model });
+  res.headers.set("server-timing", `stt;dur=${sttMs}, rewrite;dur=${rewriteMs}`);
+  return res;
 }

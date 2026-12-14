@@ -55,6 +55,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     private var shiftLock = false
     private var lastShiftTap = 0L
     private var lastSpaceAt = 0L
+    private var releasedAt = 0L
 
     private val maxRecordingMs = 110_000L
     private val autoStop = Runnable { if (state == State.RECORDING) finish() }
@@ -225,6 +226,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         }
 
         state = State.WORKING
+        releasedAt = SystemClock.elapsedRealtime()
         showPanel(getString(R.string.kb_writing), working = true)
         mic.alpha = 0.55f
         val myJob = ++job
@@ -253,7 +255,9 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
             val words = TextRules.wordCount(text)
             prefs.wordsTotal = prefs.wordsTotal + words
             undoChip.visibility = View.VISIBLE
-            flash(resources.getQuantityString(R.plurals.kb_done_words, words, words), 5000)
+            // Release-to-text time, so testers can see and report how fast it is.
+            val secs = String.format(java.util.Locale.US, "%.1f s", (SystemClock.elapsedRealtime() - releasedAt) / 1000.0)
+            flash(resources.getQuantityString(R.plurals.kb_done_words, words, words) + " · " + secs, 5000)
             updateShift()
         }.onFailure { e ->
             val kind = (e as? CloudError)?.kind ?: CloudError.Kind.SERVER

@@ -225,16 +225,8 @@ pub fn whisper_prompt(dict: &[DictEntry], language: &str) -> String {
     }
 }
 
-pub fn clean(raw: &str, settings: &Settings, dict: &[DictEntry], mode: &Mode) -> Outcome {
-    let base = rule_based(raw, settings, dict, mode);
-    if !settings.llm_enabled || base.is_empty() {
-        return Outcome {
-            text: base,
-            llm_used: false,
-            cloud_used: false,
-            bytes_sent: 0,
-        };
-    }
+/// The rewrite instructions for a mode (used locally and sent to Głos Cloud's one-request dictation).
+pub fn rewrite_prompt(dict: &[DictEntry], mode: &Mode) -> String {
     let mut system = format!(
         "{BASE_PROMPT}\nMode ({}): {}\n{}\n{}",
         mode.name,
@@ -245,19 +237,49 @@ pub fn clean(raw: &str, settings: &Settings, dict: &[DictEntry], mode: &Mode) ->
     if mode.shorten {
         system.push_str("\nMake it shorter and tighter, keeping every fact.");
     }
+    system
+}
+
+/// Names and terms for the speech model to listen for (dictionary words and replacement targets), at most 100.
+pub fn vocab(dict: &[DictEntry]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    dict.iter()
+        .filter(|d| d.kind == "word" || d.kind == "replace")
+        .map(|d| if d.kind == "word" { d.from.trim() } else { d.to.trim() }.to_string())
+        .filter(|w| !w.is_empty() && w.chars().count() <= 80 && seen.insert(w.to_lowercase()))
+        .take(100)
+        .collect()
+}
+
+/// Checks a model's rewrite: if it rambles or deletes most of the text, returns None (keep the safe version).
+pub fn accept_rewrite(base: &str, reply: &str, dict: &[DictEntry], mode: &Mode) -> Option<String> {
+    let text = reply.rsplit("</think>").next().unwrap_or(reply).trim().trim_matches('"').trim().to_string();
+    let (a, b) = (word_count(base).max(1) as f32, word_count(&text) as f32);
+    let ok = !text.is_empty() && (mode.shorten || (b / a > 0.4 && b / a < 2.2));
+    if ok {
+        Some(apply_dictionary(&text, dict))
+    } else {
+        None
+    }
+}
+
+pub fn clean(raw: &str, settings: &Settings, dict: &[DictEntry], mode: &Mode) -> Outcome {
+    let base = rule_based(raw, settings, dict, mode);
+    if !settings.llm_enabled || base.is_empty() {
+        return Outcome {
+            text: base,
+            llm_used: false,
+            cloud_used: false,
+            bytes_sent: 0,
+        };
+    }
+    let system = rewrite_prompt(dict, mode);
     match llm(settings, &system, &base) {
         Ok((text, cloud, bytes)) => {
-            let text = text.trim().trim_matches('"').trim().to_string();
-            // Guard: if the model rambles or deletes most of the text, keep the safe version.
-            let (a, b) = (word_count(&base).max(1) as f32, word_count(&text) as f32);
-            let ok = !text.is_empty() && (mode.shorten || (b / a > 0.4 && b / a < 2.2));
-            let final_text = if ok {
-                apply_dictionary(&text, dict)
-            } else {
-                base
-            };
+            let accepted = accept_rewrite(&base, &text, dict, mode);
+            let ok = accepted.is_some();
             Outcome {
-                text: final_text,
+                text: accepted.unwrap_or(base),
                 llm_used: ok,
                 cloud_used: cloud,
                 bytes_sent: bytes,
@@ -365,6 +387,16 @@ pub fn test_llm(settings: &Settings) -> Result<String, String> {
 mod tests {
     use super::*;
     use crate::store::default_modes;
+
+    #[test]
+    fn vocab_and_rewrite_guard() {
+        let d = |kind: &str, from: &str, to: &str| DictEntry { kind: kind.into(), from: from.into(), to: to.into(), uses: 0 };
+        let dict = vec![d("word", "Kowalczyk", ""), d("word", "kowalczyk", ""), d("replace", "glos", "Głos"), d("snippet", "adres", "ul. Długa 1")];
+        assert_eq!(vocab(&dict), vec!["Kowalczyk".to_string(), "Głos".to_string()]);
+        let m = &default_modes()[0];
+        assert_eq!(accept_rewrite("Będę za piętnaście minut", "\"Będę za 15 minut\"", &[], m).as_deref(), Some("Będę za 15 minut"));
+        assert!(accept_rewrite("Będę za piętnaście minut", "", &[], m).is_none());
+    }
 
     #[test]
     fn removes_fillers_and_capitalises() {

@@ -281,17 +281,45 @@ fn process(
     let mut cloud_bytes: u64 = 0;
     let local_ready = models::is_downloaded(&st.store.models_dir(), &settings.speech_model);
     let mut raw: Option<String> = None;
+    // Set when Głos Cloud's one-request dictation answered: (rewrite or None, the mode it used).
+    let mut fast: Option<(Option<String>, Mode)> = None;
+    let vocab = cleanup::vocab(&dict);
     if settings.engine == "cloud" {
-        match cloud::transcribe(&rec.samples, &settings.language, &settings) {
-            Ok((text, bytes)) => {
-                raw = Some(text);
-                speech_cloud = true;
-                cloud_bytes += bytes;
+        let mut tried = false;
+        if !session.command && settings.llm_enabled {
+            // One round trip: wait for the app lookup started at key-down so the style is known,
+            // then transcribe and rewrite in a single request.
+            wait_for_app(&session);
+            let mode = pick_mode(&st.store.modes(), &session.app.lock().unwrap().clone());
+            let system = cleanup::rewrite_prompt(&dict, &mode);
+            match cloud::dictate(&rec.samples, &settings.language, Some(&system), &vocab, &settings) {
+                Ok(Some((text, rewrite, bytes))) => {
+                    raw = Some(text);
+                    speech_cloud = true;
+                    cloud_bytes += bytes;
+                    fast = Some((rewrite, mode));
+                    tried = true;
+                }
+                Ok(None) => {} // older server: fall back to two requests below
+                Err(e) if local_ready && !e.contains("access code") => {
+                    eprintln!("cloud failed, using local: {e}");
+                    tried = true;
+                }
+                Err(e) => return Err(e),
             }
-            Err(e) if local_ready && !e.contains("access code") => {
-                eprintln!("cloud failed, using local: {e}")
+        }
+        if !tried {
+            match cloud::transcribe(&rec.samples, &settings.language, &vocab, &settings) {
+                Ok((text, bytes)) => {
+                    raw = Some(text);
+                    speech_cloud = true;
+                    cloud_bytes += bytes;
+                }
+                Err(e) if local_ready && !e.contains("access code") => {
+                    eprintln!("cloud failed, using local: {e}")
+                }
+                Err(e) => return Err(e),
             }
-            Err(e) => return Err(e),
         }
     }
     let raw = match raw {
@@ -326,10 +354,7 @@ fn process(
     }
 
     // Wait briefly for the app lookup / selection copy started at key-down.
-    let deadline = Instant::now() + Duration::from_millis(600);
-    while session.started.elapsed() < Duration::from_millis(250) && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(20));
-    }
+    wait_for_app(&session);
     let active = session.app.lock().unwrap().clone();
     let modes = st.store.modes();
     let rw = effective_settings(app, &settings);
@@ -346,6 +371,13 @@ fn process(
         }
     } else if let Some(snippet) = cleanup::match_snippet(&raw, &dict) {
         (snippet, false, false, 0)
+    } else if let Some((rewrite, fast_mode)) = fast {
+        // Głos Cloud already rewrote it in the same request; keep it only if it passes the guard.
+        let base = cleanup::rule_based(&raw, &settings, &dict, &fast_mode);
+        match rewrite.and_then(|r| cleanup::accept_rewrite(&base, &r, &dict, &fast_mode)) {
+            Some(t) => (t, true, true, 0),
+            None => (base, false, false, 0),
+        }
     } else {
         let o = cleanup::clean(&raw, &rw, &dict, &mode);
         (o.text, o.llm_used, o.cloud_used, o.bytes_sent)
@@ -386,6 +418,14 @@ fn process(
     }
     let _ = app.emit_to("main", "history-updated", ());
     Ok(Some(cloud_used))
+}
+
+/// Waits briefly for the app lookup (and selection copy) started at key-down.
+fn wait_for_app(session: &Session) {
+    let deadline = Instant::now() + Duration::from_millis(600);
+    while session.started.elapsed() < Duration::from_millis(250) && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(20));
+    }
 }
 
 fn pick_mode(modes: &[Mode], active: &context::ActiveApp) -> Mode {

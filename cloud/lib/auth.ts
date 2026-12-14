@@ -4,10 +4,20 @@ import { firebase, idt } from "./firebase.js";
 import { cmd, key, redis } from "./redis.js";
 
 export type Caller =
-  | { kind: "code" }
+  | { kind: "code"; id: string }
   | { kind: "user"; id: string; email: string; plan: string };
 
 const FREE_WEEKLY_WORDS = 2000;
+/** Beta access codes: a generous cap that is always on, so a leaked code can't run up costs. */
+const CODE_WEEKLY_WORDS = Number(process.env.GLOS_CODE_WEEKLY_WORDS) || 20_000;
+/** AI actions and command mode (chat requests) per caller per day, always on. */
+const AI_DAILY_REQUESTS = Number(process.env.GLOS_AI_DAILY_REQUESTS) || 200;
+
+/** Short, non-reversible label for an access code, used only as a usage-counter key. */
+async function codeId(code: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return "code-" + Array.from(new Uint8Array(digest)).slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -43,7 +53,7 @@ export async function authorize(req: Request): Promise<Caller | Response> {
   if (!mistralKey()) return json({ error: "server not configured" }, 500);
   if (!token) return json({ error: "sign in required" }, 401);
   const codes = (process.env.GLOS_ACCESS_CODES || "").split(",").map((c) => c.trim()).filter(Boolean);
-  if (codes.some((c) => safeEqual(c, token))) return { kind: "code" };
+  if (codes.some((c) => safeEqual(c, token))) return { kind: "code", id: await codeId(token) };
   try {
     const user = await userFromToken(token);
     if (user) return user;
@@ -62,27 +72,54 @@ export function weekStart(now = new Date()): string {
 }
 
 export function weeklyLimit(caller: Caller): number | null {
-  if (caller.kind !== "user" || caller.plan !== "free") return null;
+  if (caller.kind === "code") return CODE_WEEKLY_WORDS;
+  if (caller.plan !== "free") return null;
   return FREE_WEEKLY_WORDS;
 }
 
 export async function usedThisWeek(caller: Caller): Promise<number> {
   const db = redis();
-  if (caller.kind !== "user" || !db) return 0;
+  if (!db) return 0;
   const v = await cmd(db, ["GET", key.usage(caller.id, weekStart())]).catch(() => null);
   return Number(v) || 0;
 }
 
-/** Free plan: stop when the weekly allowance is used (only when GLOS_ENFORCE_LIMITS=1, so the beta stays unlimited). */
+/**
+ * Stop when the weekly allowance is used. Access codes are always capped. The free plan is capped
+ * when GLOS_ENFORCE_LIMITS=1 (set it in Vercel when the beta ends).
+ */
 export async function overLimit(caller: Caller): Promise<boolean> {
   const limit = weeklyLimit(caller);
-  if (limit === null || process.env.GLOS_ENFORCE_LIMITS !== "1") return false;
+  if (limit === null) return false;
+  if (caller.kind === "user" && process.env.GLOS_ENFORCE_LIMITS !== "1") return false;
   return (await usedThisWeek(caller)) >= limit;
+}
+
+/** Counts one AI request (chat) and says whether the daily allowance is used up. Fails open if Redis is down. */
+export async function overAiLimit(caller: Caller): Promise<boolean> {
+  const db = redis();
+  if (!db) return false;
+  const day = new Date().toISOString().slice(0, 10);
+  const k = key.ai(caller.id, day);
+  try {
+    const n = Number(await cmd(db, ["INCR", k])) || 0;
+    if (n === 1) await cmd(db, ["EXPIRE", k, 2 * 86400]);
+    return n > AI_DAILY_REQUESTS;
+  } catch {
+    return false;
+  }
+}
+
+/** Next Monday 00:00 UTC, when the weekly allowance resets. */
+export function resetsAt(now = new Date()): string {
+  const d = new Date(weekStart(now) + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + 7);
+  return d.toISOString();
 }
 
 export async function addUsage(caller: Caller, words: number): Promise<void> {
   const db = redis();
-  if (caller.kind !== "user" || !db || words <= 0) return;
+  if (!db || words <= 0) return;
   const k = key.usage(caller.id, weekStart());
   await cmd(db, ["INCRBY", k, words]).then(() => cmd(db, ["EXPIRE", k, 60 * 86400])).catch(() => {});
 }

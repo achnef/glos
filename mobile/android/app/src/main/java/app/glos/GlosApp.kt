@@ -261,6 +261,7 @@ private fun dayLabel(a: MainActivity, ts: Long): String {
 @Composable
 private fun SetupCard(a: MainActivity, bubble: Boolean, mic: Boolean, code: Boolean) {
     val t = a::t
+    val keyboardOn = a.keyboardActive()
     val done = listOf(bubble, mic, code).count { it }
     val progress by animateFloatAsState(done / 3f, tween(600), label = "setup")
     var disclosure by remember { mutableStateOf(false) }
@@ -268,9 +269,16 @@ private fun SetupCard(a: MainActivity, bubble: Boolean, mic: Boolean, code: Bool
     Section {
         Text(t("Jeszcze $done z 3 kroków", "$done of 3 steps done"), style = MaterialTheme.typography.titleMedium)
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(6.dp).clip(CircleShape))
-        SetupStep(1, t("Włącz dymek Głos", "Turn on the Głos bubble"), t("Pojawia się nad Twoją klawiaturą w każdej aplikacji.", "Appears above your keyboard in every app."), bubble, t("Włącz", "Turn on")) { disclosure = true }
-        SetupStep(2, t("Zezwól na mikrofon", "Allow the microphone"), t("Głos słucha tylko, gdy trzymasz dymek.", "Głos only listens while you hold the bubble."), mic, t("Zezwól", "Allow")) { a.askMic() }
+        // The keyboard comes first: it needs no Accessibility permission, which Android 13+ blocks
+        // for apps installed outside Google Play.
+        SetupStep(1, t("Włącz klawiaturę Głos", "Turn on the Głos keyboard"),
+            t("Ustawienia → Klawiatury → Głos, potem wybierz ją jako klawiaturę.", "Settings → Keyboards → Głos, then pick it as your keyboard."),
+            bubble, t("Włącz", "Turn on")) { if (keyboardOn) a.pickKeyboard() else a.openKeyboardSettings() }
+        SetupStep(2, t("Zezwól na mikrofon", "Allow the microphone"), t("Głos słucha tylko, gdy trzymasz mikrofon.", "Głos only listens while you hold the mic."), mic, t("Zezwól", "Allow")) { a.askMic() }
         SetupStep(3, t("Zaloguj się", "Sign in"), t("Jedno konto na telefonie i komputerze.", "One account on your phone and computer."), code, t("Zaloguj", "Sign in")) { login = true }
+        if (!bubble) TextButton(onClick = { disclosure = true }, contentPadding = PaddingValues(0.dp)) {
+            Text(t("Wolisz pływający dymek nad swoją klawiaturą? (wymaga ułatwień dostępu)", "Prefer a floating bubble over your own keyboard? (needs Accessibility)"))
+        }
     }
     if (login) LoginDialog(a) { login = false }
     if (disclosure) AlertDialog(
