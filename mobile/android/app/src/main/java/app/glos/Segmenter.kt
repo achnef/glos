@@ -10,9 +10,9 @@ object Segmenter {
     /** Byte offset in [pending] (16-bit LE PCM not yet sent) at which to cut, or null to keep waiting. */
     fun cut(pending: ByteArray, rate: Int = Wav.RATE, quiet: Int = 900): Int? {
         val n = pending.size / 2
-        val minLen = rate * 2
-        val maxLen = rate * 10
-        val win = rate / 5 // 200 ms
+        val minLen = rate * 4
+        val maxLen = rate * 15
+        val win = rate * 2 / 5 // 400 ms: a real pause, not a dip between words
         if (n < minLen + win) return null
         fun sample(i: Int): Int = ((pending[2 * i + 1].toInt() shl 8) or (pending[2 * i].toInt() and 0xff)).toShort().toInt()
         var best = -1
@@ -25,9 +25,9 @@ object Segmenter {
             var peak = 0
             for (j in i until i + win) { val v = abs(sample(j)); if (v > peak) peak = v }
             if (peak < bestPeak) { bestPeak = peak; best = i }
-            i += win / 2
+            i += win / 4
         }
         if (best < 0) return null
-        return if (bestPeak < maxOf(quiet, loudest / 4) || n >= maxLen) (best + win / 2) * 2 else null
+        return if (bestPeak < maxOf(quiet, loudest / 8) || n >= maxLen) (best + win / 2) * 2 else null
     }
 }

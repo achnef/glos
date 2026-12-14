@@ -70,7 +70,8 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
             if (state != State.RECORDING) return
             if (liveFutures.size < 20) {
                 val pending = r.copyFrom(liveCut)
-                val off = Segmenter.cut(pending)
+                // Short dictations go to the cloud whole at release: more accurate than joined pieces.
+                val off = if (liveCut > 0 || pending.size / 2 >= Wav.RATE * 15) Segmenter.cut(pending) else null
                 if (off != null) {
                     val piece = pending.copyOfRange(0, off)
                     liveCut += off

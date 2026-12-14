@@ -277,6 +277,13 @@ final class SegmenterTests: XCTestCase {
     func testWaitsWhenShortOrNoPause() {
         XCTAssertNil(Segmenter.cut([Int16](repeating: 4_000, count: 16_000 * 2)))
         XCTAssertNil(Segmenter.cut([Int16](repeating: 4_000, count: 16_000 * 5)))
-        XCTAssertNotNil(Segmenter.cut([Int16](repeating: 4_000, count: 16_000 * 11)))
+        XCTAssertNil(Segmenter.cut([Int16](repeating: 4_000, count: 16_000 * 11)))
+        XCTAssertNotNil(Segmenter.cut([Int16](repeating: 4_000, count: 16_000 * 16)))
+    }
+
+    func testDipBetweenWordsIsNotAPause() {
+        let speech = [Int16](repeating: 4_000, count: 16_000 * 4)
+        let dip = [Int16](repeating: 5, count: 3_200) // 200 ms
+        XCTAssertNil(Segmenter.cut(speech + dip + speech))
     }
 }
