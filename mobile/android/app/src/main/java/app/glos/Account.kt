@@ -31,6 +31,23 @@ class Account(context: Context) {
     /** Głos Cloud base, e.g. https://glos-topaz.vercel.app/v1. Sign-in and sync go through it (it talks to Firebase). */
     private fun api(): String = prefs.serverUrl.trimEnd('/')
 
+    /** Google's web client id for the native Google sheet (from /v1/config), or null when not set up. */
+    fun googleClientId(): String? {
+        p.getString("google_client", null)?.takeIf { it.isNotEmpty() }?.let { return it }
+        val (code, body) = http("GET", "${api()}/config", null, emptyMap())
+        if (code !in 200..299) return null
+        val id = JSONObject(body).optString("googleClientId", "").takeIf { it.isNotEmpty() && it != "null" } ?: return null
+        p.edit().putString("google_client", id).apply()
+        return id
+    }
+
+    /** Signs in with a Google ID token from the native sheet (exchanged for a Głos session by Głos Cloud). */
+    fun signInGoogle(idToken: String) {
+        val (code, body) = auth("google", JSONObject().put("id_token", idToken))
+        if (code !in 200..299) throw AuthError(AuthError.Kind.OTHER, "google $code")
+        store(JSONObject(body))
+    }
+
     /** The website login page the app opens for Google / Apple. It sends the session back to glos://auth. */
     fun webLoginUrl(): String {
         val site = prefs.serverUrl.trimEnd('/').removeSuffix("/v1")

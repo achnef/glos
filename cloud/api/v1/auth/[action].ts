@@ -7,6 +7,7 @@ import { cmd, key, redis } from "../../../lib/redis.js";
 //
 // POST /v1/auth/password {email, password}   sign in
 // POST /v1/auth/signup   {email, password}   create account
+// POST /v1/auth/google  {id_token}         native Google sheet on Android → session
 // POST /v1/auth/refresh  {refresh_token}     new access token (no user field)
 // POST /v1/auth/link     {email, lang}       email a sign-in link → {sid}
 // POST /v1/auth/verify   {sid}               after the link was tapped → session, or 404 while waiting
@@ -55,6 +56,18 @@ export async function POST(req: Request): Promise<Response> {
       if (e === "EMAIL_EXISTS") return json({ error: "account exists" }, 422);
       if (e === "WEAK_PASSWORD") return json({ error: "password must have at least 6 characters" }, 400);
       return json({ error: e || "could not sign up" }, r.status >= 500 ? 502 : 400);
+    }
+    case "google": {
+      const idToken = String(b.id_token || "");
+      if (idToken.split(".").length !== 3) return json({ error: "invalid token" }, 400);
+      const r = await idt(fb, "signInWithIdp", {
+        postBody: new URLSearchParams({ id_token: idToken, providerId: "google.com" }).toString(),
+        requestUri: site(req),
+        returnSecureToken: true,
+        returnIdpCredential: true,
+      });
+      if (r.status === 200 && r.data.idToken) return json(session(r.data));
+      return json({ error: fbError(r.data) || "google sign-in failed" }, r.status >= 500 ? 502 : 401);
     }
     case "refresh": {
       const r = await refreshToken(fb, String(b.refresh_token || ""));
