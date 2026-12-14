@@ -22,6 +22,13 @@ class SegmenterTest {
     fun waitsWhenShortOrNoPause() {
         assertNull(Segmenter.cut(pcm(4_000, 16_000 * 2)))
         assertNull(Segmenter.cut(pcm(4_000, 16_000 * 5)))
-        assertNotNull(Segmenter.cut(pcm(4_000, 16_000 * 11)))
+        assertNull(Segmenter.cut(pcm(4_000, 16_000 * 11)))
+        assertNotNull(Segmenter.cut(pcm(4_000, 16_000 * 16)))
+    }
+
+    @Test
+    fun dipBetweenWordsIsNotAPause() {
+        val speech = pcm(4_000, 16_000 * 4)
+        assertNull(Segmenter.cut(speech + pcm(5, 3_200) + speech))
     }
 }

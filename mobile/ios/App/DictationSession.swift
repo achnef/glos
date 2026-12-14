@@ -238,6 +238,8 @@ final class DictationSession: ObservableObject {
     private func liveTick() {
         guard buffer.capturing, liveTasks.count < 20 else { return }
         let pending = buffer.copy(from: liveCut)
+        // Short dictations go to the cloud whole at release: more accurate than joined pieces.
+        guard liveCut > 0 || pending.count >= Wav.rate * 15 else { return }
         guard let off = Segmenter.cut(pending) else { return }
         let piece = Array(pending[0..<off])
         liveCut += off
