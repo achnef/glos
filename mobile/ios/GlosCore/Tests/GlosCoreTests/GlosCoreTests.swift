@@ -287,3 +287,37 @@ final class SegmenterTests: XCTestCase {
         XCTAssertNil(Segmenter.cut(speech + dip + speech))
     }
 }
+
+final class RealtimeStreamTests: XCTestCase {
+    func testTicketOnlyForMistral() {
+        let ok = #"{"token":"rt_abc","url":"wss://api.mistral.ai/v1/audio/transcriptions/realtime?model=m","delay_ms":480}"#
+        XCTAssertEqual(RealtimeStream.Ticket.parse(Data(ok.utf8))?.token, "rt_abc")
+        let evil = #"{"token":"rt_abc","url":"wss://evil.example/v1"}"#
+        XCTAssertNil(RealtimeStream.Ticket.parse(Data(evil.utf8)))
+        XCTAssertNil(RealtimeStream.Ticket.parse(Data(#"{"error":"streaming off"}"#.utf8)))
+    }
+
+    func testSessionUpdate() throws {
+        let both = try JSONSerialization.jsonObject(with: Data(RealtimeStream.sessionUpdate(language: "auto", vocab: ["Głos"], delayMs: 480).utf8)) as! [String: Any]
+        let s = both["session"] as! [String: Any]
+        XCTAssertEqual(both["type"] as? String, "session.update")
+        XCTAssertNil(s["language"])
+        XCTAssertEqual(s["context_bias"] as? [String], ["Głos"])
+        XCTAssertEqual(s["target_streaming_delay_ms"] as? Int, 480)
+        let pl = try JSONSerialization.jsonObject(with: Data(RealtimeStream.sessionUpdate(language: "pl", vocab: [], delayMs: 480).utf8)) as! [String: Any]
+        XCTAssertEqual((pl["session"] as! [String: Any])["language"] as? String, "pl")
+    }
+
+    func testAppendIsLittleEndianBase64() throws {
+        let j = try JSONSerialization.jsonObject(with: Data(RealtimeStream.appendMessage([1, -2]).utf8)) as! [String: Any]
+        XCTAssertEqual(j["type"] as? String, "input_audio.append")
+        XCTAssertEqual(Data(base64Encoded: j["audio"] as! String), Data([0x01, 0x00, 0xFE, 0xFF]))
+    }
+
+    func testParseEvents() {
+        XCTAssertEqual(RealtimeStream.parse(#"{"type":"transcription.text.delta","text":"Cześć"}"#), .delta("Cześć"))
+        XCTAssertEqual(RealtimeStream.parse(#"{"type":"transcription.done","text":"Cześć."}"#), .done("Cześć."))
+        XCTAssertEqual(RealtimeStream.parse(#"{"type":"error","error":{"message":"bad"}}"#), .error("bad"))
+        XCTAssertEqual(RealtimeStream.parse(#"{"type":"session.created"}"#), .other)
+    }
+}

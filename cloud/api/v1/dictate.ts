@@ -22,7 +22,7 @@ export async function GET(req: Request): Promise<Response> {
 // Dictation in one round trip: speech to text, then (if "system" is sent) the style rewrite.
 // Live dictation: the app sends finished pieces while you speak (no "system"), then the last
 // piece with "prefix" = the text of the earlier pieces, so only a short tail is left at the end.
-// multipart: file, language?, system?, vocab?, prefix?  →  { text, rewrite }  (rewrite is null when skipped or failed;
+// multipart: file (or text), language?, system?, vocab?, prefix?  →  { text, rewrite }  (rewrite is null when skipped or failed;
 // the app then keeps its own safe cleanup of "text").
 export async function POST(req: Request): Promise<Response> {
   const caller = await authorize(req);
@@ -35,13 +35,21 @@ export async function POST(req: Request): Promise<Response> {
   } catch {
     return json({ error: "expected multipart form data" }, 400);
   }
+  // Streaming dictation sends the finished "text" instead of audio: only the rewrite and the word count are left.
+  const given = form.get("text");
   const file = form.get("file");
-  if (!(file instanceof Blob)) return json({ error: "file missing" }, 400);
-  if (file.size > MAX_BYTES) return json({ error: "audio too long" }, 413);
-
-  const t0 = Date.now();
-  const stt = await speechToText(file, String(form.get("language") || ""), vocabList(String(form.get("vocab") || "")));
-  const sttMs = Date.now() - t0;
+  let stt: { text: string; model: string } | { status: number };
+  let sttMs = 0;
+  if (typeof given === "string" && !(file instanceof Blob)) {
+    stt = { text: given.slice(0, 20_000), model: "realtime" };
+  } else {
+    if (!(file instanceof Blob)) return json({ error: "file missing" }, 400);
+    if (file.size > MAX_BYTES) return json({ error: "audio too long" }, 413);
+    const t0 = Date.now();
+    stt = await speechToText(file, String(form.get("language") || ""), vocabList(String(form.get("vocab") || "")));
+    sttMs = Date.now() - t0;
+  }
+  const t0 = Date.now() - sttMs;
   if ("status" in stt) return json({ error: `speech service error ${stt.status}` }, 502);
   const words = stt.text.split(/\s+/).filter(Boolean).length;
   const prefix = String(form.get("prefix") || "").slice(0, 20_000).trim();
@@ -56,7 +64,7 @@ export async function POST(req: Request): Promise<Response> {
   await usage;
   const rewriteMs = Date.now() - t0 - sttMs;
   // Timing only (never the audio or text), so latency shows up in the Vercel logs.
-  console.log(`dictate timing stt_ms=${sttMs} rewrite_ms=${system && fullWords >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file.size}`);
+  console.log(`dictate timing stt_ms=${sttMs} rewrite_ms=${system && fullWords >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file instanceof Blob ? file.size : 0}`);
   const res = json({ text: full, rewrite, model: stt.model });
   res.headers.set("server-timing", `stt;dur=${sttMs}, rewrite;dur=${rewriteMs}`);
   return res;
