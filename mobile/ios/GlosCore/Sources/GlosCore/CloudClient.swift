@@ -143,6 +143,23 @@ public struct CloudClient: Sendable {
         return Self.finish(raw: r.text, rewritten: r.rewrite, personal: personal)
     }
 
+    /// Streaming dictation: the words are already known; the server only rewrites them and counts them.
+    public func finishText(_ raw: String, language: String, style: TextRules.Style, rewrite: Bool,
+                           tone: TextRules.Tone? = nil, personal: Personal = Personal()) async throws -> String {
+        let system = rewrite ? TextRules.systemPrompt(style, tone: tone, words: personal.words) : nil
+        guard let r = try await dictateRequest(wav: Data(), language: language, system: system, vocab: [], prefix: "", text: raw) else {
+            return Self.finish(raw: raw, rewritten: nil, personal: personal)
+        }
+        return Self.finish(raw: r.text, rewritten: r.rewrite, personal: personal)
+    }
+
+    /// A key for streaming straight to Mistral while the person speaks, or nil when streaming is off
+    /// or unavailable (the app then uses the normal dictation).
+    public func realtimeTicket() async -> RealtimeStream.Ticket? {
+        guard let data = try? await call("GET", "/realtime", contentType: nil, body: nil, timeout: 4) else { return nil }
+        return RealtimeStream.Ticket.parse(data)
+    }
+
     /// Live dictation: transcribes one finished piece, without the rewrite.
     public func transcribePiece(wav: Data, language: String, personal: Personal = Personal()) async throws -> String {
         if let r = try await dictateRequest(wav: wav, language: language, system: nil, vocab: personal.vocab, prefix: "") { return r.text }
@@ -150,7 +167,7 @@ public struct CloudClient: Sendable {
     }
 
     /// POST /dictate. Returns nil when the server doesn't have it (404/405).
-    func dictateRequest(wav: Data, language: String, system: String?, vocab: [String], prefix: String) async throws -> (text: String, rewrite: String?)? {
+    func dictateRequest(wav: Data, language: String, system: String?, vocab: [String], prefix: String, text: String? = nil) async throws -> (text: String, rewrite: String?)? {
         let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
         var body = Data()
         func line(_ s: String) { body.append(contentsOf: Array((s + "\r\n").utf8)) }
@@ -160,12 +177,16 @@ public struct CloudClient: Sendable {
             line("")
             line(value)
         }
-        line("--\(boundary)")
-        line("Content-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"")
-        line("Content-Type: audio/wav")
-        line("")
-        body.append(wav)
-        line("")
+        if let text {
+            field("text", text)
+        } else {
+            line("--\(boundary)")
+            line("Content-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"")
+            line("Content-Type: audio/wav")
+            line("")
+            body.append(wav)
+            line("")
+        }
         if language == "pl" || language == "en" { field("language", language) }
         if let system { field("system", system) }
         if !vocab.isEmpty { field("vocab", vocab.joined(separator: "\n")) }

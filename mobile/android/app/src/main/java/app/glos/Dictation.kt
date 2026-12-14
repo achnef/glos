@@ -8,7 +8,7 @@ object Dictation {
     fun run(
         context: Context, prefs: Prefs, pcm: ByteArray, packageName: String?,
         styleOverride: TextRules.Style? = null, keepHistory: Boolean = true,
-        prefix: String = "", durationMs: Long? = null,
+        prefix: String = "", durationMs: Long? = null, streamed: String? = null,
     ): Result<String> = try {
         val data = GlosData(context)
         val token = try { Account(context).bearer() } catch (e: AuthError) {
@@ -17,16 +17,19 @@ object Dictation {
         val client = CloudClient(prefs.serverUrl, token)
         val style = styleOverride ?: TextRules.styleFor(packageName)
         // Live dictation sends only the tail here; pad very short tails so the speech model accepts them.
-        var audio = Wav.trimSilence(pcm)
-        if (audio.size < Wav.RATE) audio += ByteArray(Wav.RATE - audio.size)
-        val wav = Wav.fromPcm16(audio)
+        val wav = if (streamed != null) ByteArray(0) else {
+            var audio = Wav.trimSilence(pcm)
+            if (audio.size < Wav.RATE) audio += ByteArray(Wav.RATE - audio.size)
+            Wav.fromPcm16(audio)
+        }
         val system = if (prefs.rewrite) TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word }) else null
         // One round trip when the server supports it; otherwise transcribe, then rewrite.
         // Dictionary words and replacement targets steer the speech model toward the person's names and terms.
-        val vocab = (data.words().map { it.word } + data.replacements().map { it.to })
-            .map { it.trim() }.filter { it.isNotEmpty() && it.length <= 80 }.distinctBy { it.lowercase() }.take(100)
-        val fast = client.dictate(wav, prefs.language, system, vocab, prefix)
-        val raw = fast?.first ?: listOf(prefix, client.transcribe(wav, prefs.language, vocab)).filter { it.isNotBlank() }.joinToString(" ")
+        val vocab = vocab(context)
+        // Streaming dictation: the words are already known, so only the cleanup is left.
+        val fast = if (streamed != null) client.dictate(ByteArray(0), prefs.language, system, text = streamed)
+                   else client.dictate(wav, prefs.language, system, vocab, prefix)
+        val raw = fast?.first ?: streamed ?: listOf(prefix, client.transcribe(wav, prefs.language, vocab)).filter { it.isNotBlank() }.joinToString(" ")
         val snippet = TextRules.matchSnippet(raw, data.snippets().map { it.trigger to it.text })
         val text = snippet ?: run {
             val base = TextRules.basic(raw)
@@ -57,13 +60,25 @@ object Dictation {
     fun transcribePiece(context: Context, prefs: Prefs, pcm: ByteArray): String? = try {
         val data = GlosData(context)
         val client = CloudClient(prefs.serverUrl, Account(context).bearer())
-        val vocab = (data.words().map { it.word } + data.replacements().map { it.to })
-            .map { it.trim() }.filter { it.isNotEmpty() && it.length <= 80 }.distinctBy { it.lowercase() }.take(100)
+        val vocab = vocab(context)
         val wav = Wav.fromPcm16(Wav.trimSilence(pcm))
         client.dictate(wav, prefs.language, null, vocab)?.first ?: client.transcribe(wav, prefs.language, vocab)
     } catch (_: Exception) { null }
 
     /** Called when recording starts: refreshes the sign-in and warms the connection. Call off the main thread. */
+    /** Dictionary words and replacement targets, which steer the speech model toward the person's names and terms. */
+    fun vocab(context: Context): List<String> {
+        val data = GlosData(context)
+        return (data.words().map { it.word } + data.replacements().map { it.to })
+            .map { it.trim() }.filter { it.isNotEmpty() && it.length <= 80 }.distinctBy { it.lowercase() }.take(100)
+    }
+
+    /** A streaming key from Głos Cloud, or null when streaming is off or unavailable. Call off the main thread. */
+    fun realtimeTicket(context: Context, prefs: Prefs): RealtimeStream.Ticket? {
+        val token = try { Account(context).bearer() } catch (_: Exception) { return null }
+        return CloudClient(prefs.serverUrl, token).realtimeTicket()
+    }
+
     fun warm(context: Context, prefs: Prefs) {
         val token = try { Account(context).bearer() } catch (_: Exception) { return }
         CloudClient(prefs.serverUrl, token).warm()

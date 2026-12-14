@@ -186,6 +186,7 @@ final class DictationSession: ObservableObject {
         lastUse = Date()
         buffer.start()
         startLive()
+        startStream()
         warmNow()
     }
 
@@ -216,6 +217,49 @@ final class DictationSession: ObservableObject {
     /// Bumped for every new dictation, so late answers from an older one are ignored.
     private var liveGen = 0
 
+    /// Streaming dictation (when Głos Cloud has it switched on): audio goes to Mistral while you speak.
+    private var stream: RealtimeStream?
+    private var streamSent = 0
+    private var lastStreamPost = Date.distantPast
+
+    private func startStream() {
+        let gen = liveGen
+        let server = Shared.server, language = Shared.language
+        let vocab = Store.shared.personal.vocab
+        Task.detached(priority: .userInitiated) {
+            guard let token = try? await Account.shared.bearer(),
+                  let ticket = await CloudClient(server: server, code: token).realtimeTicket() else { return }
+            await MainActor.run {
+                guard gen == self.liveGen, self.buffer.capturing else { return }
+                let s = RealtimeStream(ticket: ticket, language: language, vocab: vocab)
+                s.onText = { [weak self] text in
+                    Task { @MainActor in self?.showStreamText(text, gen: gen) }
+                }
+                s.open()
+                self.stream = s
+                self.streamSent = 0
+                self.sendStreamAudio()
+            }
+        }
+    }
+
+    private func sendStreamAudio() {
+        guard let s = stream, !s.failed else { return }
+        let fresh = buffer.copy(from: streamSent)
+        streamSent += fresh.count
+        s.append(fresh)
+    }
+
+    /// The streamed words are better than the on-device preview, so they take over the caption.
+    private func showStreamText(_ text: String, gen: Int) {
+        guard gen == liveGen, buffer.capturing else { return }
+        if captionTask != nil { stopCaption() }
+        guard Date().timeIntervalSince(lastStreamPost) > 0.1 else { return }
+        lastStreamPost = Date()
+        Shared.partial = text.trimmingCharacters(in: .whitespaces)
+        DarwinBus.post(DarwinBus.partial)
+    }
+
     private func startLive() {
         stopLive()
         Shared.partial = ""
@@ -227,6 +271,9 @@ final class DictationSession: ObservableObject {
 
     private func stopLive() {
         stopCaption()
+        stream?.cancel()
+        stream = nil
+        streamSent = 0
         liveGen += 1
         liveTimer?.invalidate()
         liveTimer = nil
@@ -236,6 +283,7 @@ final class DictationSession: ObservableObject {
     }
 
     private func liveTick() {
+        if let s = stream, !s.failed { sendStreamAudio(); return }
         guard buffer.capturing, liveTasks.count < 20 else { return }
         let pending = buffer.copy(from: liveCut)
         // Short dictations go to the cloud whole at release: more accurate than joined pieces.
@@ -346,9 +394,12 @@ final class DictationSession: ObservableObject {
         let samples = buffer.stop()
         let cut = min(liveCut, samples.count)
         let tasks = liveTasks
+        let stream = self.stream
+        let sent = min(streamSent, samples.count)
+        self.stream = nil // keep it open for the final text
         stopLive()
-        if Wav.durationMs(sampleCount: samples.count) < 350 { deliver("", "short"); return }
-        if buffer.peak < 0.03 { deliver("", "silence"); return }
+        if Wav.durationMs(sampleCount: samples.count) < 350 { stream?.cancel(); deliver("", "short"); return }
+        if buffer.peak < 0.03 { stream?.cancel(); deliver("", "silence"); return }
         busy = true
         job += 1
         let myJob = job
@@ -362,6 +413,18 @@ final class DictationSession: ObservableObject {
             do {
                 let token = try await Account.shared.bearer()
                 let client = CloudClient(server: server, code: token)
+                // Streaming: the words are (almost) ready; only the cleanup is left.
+                var streamed: String?
+                if let stream, !stream.failed {
+                    stream.append(Array(samples[sent...]))
+                    if let t = await stream.end(timeout: 2.5)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
+                        streamed = t
+                    }
+                }
+                if let streamed {
+                    text = try await client.finishText(streamed, language: language, style: style,
+                                                       rewrite: rewrite, tone: tone, personal: personal)
+                } else {
                 // Live dictation: the earlier pieces are (mostly) done already; send only the tail.
                 var parts: [String] = []
                 var piecesOK = !tasks.isEmpty
@@ -377,6 +440,7 @@ final class DictationSession: ObservableObject {
                 } else {
                     text = try await client.dictateFast(wav: Wav.data(samples: Wav.trimSilence(samples)), language: language, style: style,
                                                         rewrite: rewrite, tone: tone, personal: personal)
+                }
                 }
             } catch let e as CloudError {
                 err = Self.code(for: e.kind)

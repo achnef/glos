@@ -1,0 +1,37 @@
+import { json, mistralKey, MISTRAL } from "../../lib/common.js";
+import { authorize, overLimit, resetsAt } from "../../lib/auth.js";
+
+/** Streaming model. The short-lived key below only works for this exact model. */
+export const REALTIME_MODEL = process.env.MISTRAL_RT_MODEL || "voxtral-mini-transcribe-realtime-3";
+
+// Streaming dictation: the app streams the microphone straight to Mistral (EU) while you speak,
+// so the text is ready when you let go. This hands the app a key that lasts about a minute and only
+// opens one kind of connection; the real API key never leaves the server.
+// Off unless GLOS_REALTIME=1, so it can be switched off at once without a new app version
+// (the apps then use the normal one-request dictation).
+export async function GET(req: Request): Promise<Response> {
+  const caller = await authorize(req);
+  if (caller instanceof Response) return caller;
+  if (process.env.GLOS_REALTIME !== "1") return json({ error: "streaming off" }, 404);
+  if (await overLimit(caller)) return json({ error: "weekly limit reached", resets: resetsAt() }, 429);
+  const r = await fetch(`${MISTRAL}/client/sessions`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${mistralKey()}`, "content-type": "application/json" },
+    body: JSON.stringify({ purpose: "realtime", model: REALTIME_MODEL }),
+    signal: AbortSignal.timeout(4000),
+  }).catch(() => null);
+  if (!r || !r.ok) {
+    console.error(`realtime session failed: status=${r?.status ?? "network"} ${r ? (await r.text()).slice(0, 300) : ""}`);
+    return json({ error: "streaming unavailable" }, 503);
+  }
+  const data = (await r.json()) as { client_secret?: { value?: string; expires_at?: string }; expires_at?: string };
+  const token = data.client_secret?.value;
+  if (!token) return json({ error: "streaming unavailable" }, 503);
+  return json({
+    token,
+    model: REALTIME_MODEL,
+    url: `wss://api.mistral.ai/v1/audio/transcriptions/realtime?model=${encodeURIComponent(REALTIME_MODEL)}`,
+    expires_at: data.client_secret?.expires_at || data.expires_at || null,
+    delay_ms: Number(process.env.GLOS_RT_DELAY_MS) || 480,
+  });
+}

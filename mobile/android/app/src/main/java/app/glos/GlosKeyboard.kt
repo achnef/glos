@@ -64,11 +64,53 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     private var liveGen = 0
     private val liveParts = ArrayList<String?>()
     private val liveFutures = ArrayList<java.util.concurrent.Future<String?>>()
+    // Streaming dictation (when Głos Cloud has it on): audio goes to Mistral while you speak.
+    private var stream: RealtimeStream? = null
+    private var streamSent = 0
+
+    private fun startStream() {
+        val gen = liveGen
+        val p = prefs
+        val lang = p.language
+        livePool.execute {
+            val ticket = Dictation.realtimeTicket(this, p) ?: return@execute
+            val vocab = Dictation.vocab(this)
+            main.post {
+                if (gen != liveGen || state != State.RECORDING) return@post
+                val s = RealtimeStream(ticket, lang, vocab)
+                s.onText = { text ->
+                    main.post {
+                        if (gen == liveGen && state == State.RECORDING && text.isNotBlank()) {
+                            val t = text.trim()
+                            panelLabel.text = if (t.length > 90) "…" + t.takeLast(90) else t
+                        }
+                    }
+                }
+                s.open()
+                stream = s
+                streamSent = 0
+                sendStreamAudio()
+            }
+        }
+    }
+
+    private fun sendStreamAudio() {
+        val s = stream ?: return
+        val r = recorder ?: return
+        if (s.failed) return
+        val fresh = r.copyFrom(streamSent)
+        streamSent += fresh.size
+        s.append(fresh)
+    }
+
     private val liveTick = object : Runnable {
         override fun run() {
             val r = recorder ?: return
             if (state != State.RECORDING) return
-            if (liveFutures.size < 20) {
+            val st = stream
+            if (st != null && !st.failed) {
+                sendStreamAudio()
+            } else if (liveFutures.size < 20) {
                 val pending = r.copyFrom(liveCut)
                 // Short dictations go to the cloud whole at release: more accurate than joined pieces.
                 val off = if (liveCut > 0 || pending.size / 2 >= Wav.RATE * 15) Segmenter.cut(pending) else null
@@ -100,6 +142,9 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
 
     private fun resetLive() {
         liveGen++
+        stream?.cancel()
+        stream = null
+        streamSent = 0
         main.removeCallbacks(liveTick)
         liveCut = 0
         liveParts.clear()
@@ -250,6 +295,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         val warmPrefs = prefs
         Thread { Dictation.warm(this, warmPrefs) }.start()
         resetLive()
+        startStream()
         main.postDelayed(liveTick, 400)
         mic.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         main.postDelayed(autoStop, maxRecordingMs)
@@ -273,6 +319,9 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         recorder = null
         val cut = minOf(liveCut, pcm.size)
         val futures = ArrayList(liveFutures)
+        val st = stream
+        val sent = minOf(streamSent, pcm.size)
+        stream = null // keep it open for the final text
         resetLive()
         wave.setActive(false)
         mic.setBackgroundResource(R.drawable.mic_idle)
@@ -280,10 +329,12 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         mic.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
 
         if (Wav.durationMs(pcm.size) < 350) {
+            st?.cancel()
             hidePanel()
             state = State.IDLE; flash(getString(R.string.kb_too_short)); return
         }
         if (peak < 0.03f) {
+            st?.cancel()
             hidePanel()
             state = State.IDLE; flash(getString(R.string.kb_nothing_heard)); return
         }
@@ -296,6 +347,16 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         val pkg = currentInputEditorInfo?.packageName
         if (worker.isShutdown) worker = Executors.newSingleThreadExecutor()
         worker.execute {
+            // Streaming: the words are (almost) ready; only the cleanup is left.
+            if (st != null && !st.failed) {
+                st.append(pcm.copyOfRange(sent, pcm.size))
+                val t = st.end(2_500)?.trim()
+                if (!t.isNullOrEmpty()) {
+                    val result = Dictation.run(this, prefs, pcm, pkg, durationMs = Wav.durationMs(pcm.size), streamed = t)
+                    main.post { if (myJob == job) deliver(result) }
+                    return@execute
+                }
+            }
             // Live dictation: earlier pieces are (mostly) done; send only the tail with their text.
             val parts = futures.map { f -> try { f.get(30, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) { null } }
             val result = if (futures.isNotEmpty() && parts.all { it != null }) {

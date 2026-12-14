@@ -53,8 +53,9 @@ class CloudClient(baseUrl: String, private val code: String) {
      * Dictation in one round trip: the server transcribes and (when [system] is given) rewrites.
      * Returns (raw transcript, rewrite or null), or null when the server has no /dictate yet.
      */
-    fun dictate(wav: ByteArray, language: String, system: String?, vocab: List<String> = emptyList(), prefix: String = ""): Pair<String, String?>? {
-        val form = Multipart().file("file", "audio.wav", "audio/wav", wav)
+    fun dictate(wav: ByteArray, language: String, system: String?, vocab: List<String> = emptyList(), prefix: String = "", text: String? = null): Pair<String, String?>? {
+        // Streaming dictation sends the finished words instead of audio: only the rewrite and the count are left.
+        val form = if (text != null) Multipart().field("text", text) else Multipart().file("file", "audio.wav", "audio/wav", wav)
         if (language == "pl" || language == "en") form.field("language", language)
         if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
         if (prefix.isNotBlank()) form.field("prefix", prefix)
@@ -72,6 +73,11 @@ class CloudClient(baseUrl: String, private val code: String) {
             throw CloudError(CloudError.Kind.SERVER, "unexpected response")
         }
     }
+
+    /** A key for streaming to Mistral while the person speaks, or null when streaming is off or unavailable. */
+    fun realtimeTicket(): RealtimeStream.Ticket? = try {
+        RealtimeStream.Ticket.parse(call("GET", "/realtime", null, null, 4_000))
+    } catch (_: CloudError) { null }
 
     /** Opens the connection and wakes the server while the person is still speaking. Errors are ignored. */
     fun warm() {
