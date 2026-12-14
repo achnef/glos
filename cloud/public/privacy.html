@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polityka prywatności · Głos</title>
+<meta name="description" content="Jak Głos przetwarza Twój głos i dane: przetwarzanie w UE, bez zapisywania nagrań.">
+<meta name="theme-color" content="#3355ff">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
+<link rel="stylesheet" href="/auth.css">
+<style>
+main{max-width:760px;margin:8px auto 80px;padding:0 24px}
+.card{padding:36px 40px}
+article h1{font-size:36px}
+article h2{margin-top:32px}
+article p,article li{color:var(--ink-2);line-height:1.65}
+article ul{padding-left:20px}
+article li{margin:6px 0}
+article b{color:var(--ink)}
+.date{font-size:14px;color:var(--ink-3);margin-bottom:24px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:12px 0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink);font-weight:600}
+td{color:var(--ink-2)}
+.scroll{overflow-x:auto}
+@media (max-width:600px){.card{padding:24px 20px}article h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span>Głos</a>
+  <div class="right">
+    <div class="lang" role="group" aria-label="Język / Language"><button type="button" data-lang="pl" aria-pressed="true">PL</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+  </div>
+</header>
+
+<main id="main">
+<div class="card">
+
+<article lang="pl" data-lang-block="pl">
+  <h1>Polityka prywatności</h1>
+  <p class="date">Obowiązuje od 14 grudnia 2026</p>
+
+  <p>Głos zamienia mowę na tekst na komputerze, telefonie i tablecie. Ta strona wyjaśnia, jakie dane przetwarzamy, po co i gdzie. W skrócie: <b>nagrań nie zapisujemy</b>, przetwarzanie odbywa się <b>w Unii Europejskiej</b>, a historia dyktowania zostaje <b>na Twoim urządzeniu</b>.</p>
+
+  <h2>Kto odpowiada za dane</h2>
+  <p>Administratorem danych jest Achref Nefzi, Warszawa, Polska. Kontakt w sprawach prywatności: <a href="mailto:achref.ye@gmail.com">achref.ye@gmail.com</a>.</p>
+
+  <h2>Mikrofon i nagrania</h2>
+  <ul>
+    <li>Głos używa mikrofonu tylko wtedy, gdy sam zaczniesz dyktować (skrót klawiszowy, dymek lub przycisk). Nie nasłuchuje w tle.</li>
+    <li>W trybie <b>Głos Cloud</b> nagranie trafia szyfrowanym połączeniem na nasz serwer we Frankfurcie (Vercel, region UE), a stamtąd do Mistral AI (Francja), który zamienia je na tekst i porządkuje interpunkcję. Wynik wraca do aplikacji.</li>
+    <li>Nie zapisujemy nagrań ani tekstu na naszych serwerach. Mistral przetwarza je wyłącznie, aby zwrócić wynik; korzystanie z tych danych do trenowania modeli jest wyłączone.</li>
+    <li>W trybie <b>Prywatnym</b> (komputer) rozpoznawanie mowy działa w całości na Twoim urządzeniu i nic nie jest wysyłane.</li>
+  </ul>
+
+  <h2>Konto</h2>
+  <ul>
+    <li>Konto jest opcjonalne. Logowanie obsługuje Firebase Authentication (Google): przechowuje Twój adres e-mail, identyfikator konta i sposób logowania (Google, Apple, e-mail).</li>
+    <li>Słownik (słowa, zamiany, fragmenty), wybrane style pisania i liczba słów w tygodniu są przechowywane w bazie Upstash Redis we Frankfurcie, aby synchronizować je między urządzeniami.</li>
+    <li>Historia dyktowania nie jest synchronizowana. Zostaje tylko na Twoich urządzeniach i możesz ją w każdej chwili wyczyścić lub wyłączyć w ustawieniach.</li>
+  </ul>
+
+  <h2>Lista oczekujących</h2>
+  <p>Jeśli zapiszesz się do bety, przechowujemy Twój adres e-mail i wybrane urządzenia, aby wysłać zaproszenie. Możesz poprosić o usunięcie w każdej chwili.</p>
+
+  <h2>Dostawcy</h2>
+  <div class="scroll"><table>
+    <tr><th>Dostawca</th><th>Do czego</th><th>Gdzie</th></tr>
+    <tr><td>Vercel</td><td>Serwer Głos Cloud i strona</td><td>Frankfurt (UE)</td></tr>
+    <tr><td>Mistral AI</td><td>Rozpoznawanie mowy i porządkowanie tekstu</td><td>Francja (UE)</td></tr>
+    <tr><td>Upstash</td><td>Słownik, style, limity, lista oczekujących</td><td>Frankfurt (UE)</td></tr>
+    <tr><td>Google Firebase</td><td>Logowanie i e-maile logowania</td><td>Google, na podstawie standardowych klauzul umownych UE</td></tr>
+  </table></div>
+
+  <h2>Podstawa prawna i czas przechowywania</h2>
+  <p>Dane przetwarzamy, aby świadczyć usługę, o którą prosisz (art. 6 ust. 1 lit. b RODO). Dane konta przechowujemy, dopóki go nie usuniesz. Nie sprzedajemy danych i nie używamy ich do reklam.</p>
+
+  <h2>Twoje prawa</h2>
+  <ul>
+    <li>Konto i wszystkie zsynchronizowane dane usuniesz sam na stronie <a href="/account.html">Twoje konto</a> → „Usuń konto” albo w aplikacji.</li>
+    <li>Masz prawo do dostępu do danych, ich poprawienia, usunięcia, przeniesienia oraz sprzeciwu. Napisz na adres powyżej.</li>
+    <li>Możesz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (uodo.gov.pl).</li>
+  </ul>
+
+  <h2>Dzieci</h2>
+  <p>Głos nie jest przeznaczony dla osób poniżej 16 lat.</p>
+
+  <h2>Zmiany</h2>
+  <p>O ważnych zmianach poinformujemy w aplikacji lub e-mailem. Data na górze pokazuje ostatnią aktualizację.</p>
+</article>
+
+<article lang="en" data-lang-block="en" class="hidden">
+  <h1>Privacy policy</h1>
+  <p class="date">Effective 14 December 2026</p>
+
+  <p>Głos turns speech into text on your computer, phone and tablet. This page explains what data we process, why, and where. In short: <b>we don't store recordings</b>, processing happens <b>in the European Union</b>, and your dictation history stays <b>on your device</b>.</p>
+
+  <h2>Who is responsible</h2>
+  <p>The data controller is Achref Nefzi, Warsaw, Poland. Privacy contact: <a href="mailto:achref.ye@gmail.com">achref.ye@gmail.com</a>.</p>
+
+  <h2>Microphone and recordings</h2>
+  <ul>
+    <li>Głos uses the microphone only when you start dictating (shortcut, bubble or button). It does not listen in the background.</li>
+    <li>With <b>Głos Cloud</b>, the recording travels over an encrypted connection to our server in Frankfurt (Vercel, EU region) and on to Mistral AI (France), which turns it into text and fixes punctuation. The result goes back to the app.</li>
+    <li>We don't store recordings or text on our servers. Mistral processes them only to return the result; use of this data for model training is switched off.</li>
+    <li>In <b>Private</b> mode (computer), speech recognition runs entirely on your device and nothing is sent.</li>
+  </ul>
+
+  <h2>Account</h2>
+  <ul>
+    <li>An account is optional. Sign-in is handled by Firebase Authentication (Google), which stores your email address, account ID and sign-in method (Google, Apple, email).</li>
+    <li>Your dictionary (words, replacements, snippets), chosen writing styles and weekly word count are stored in Upstash Redis in Frankfurt so they sync between your devices.</li>
+    <li>Dictation history is not synced. It stays on your devices, and you can clear it or turn it off in settings at any time.</li>
+  </ul>
+
+  <h2>Waitlist</h2>
+  <p>If you join the beta, we keep your email address and chosen devices to send you an invite. You can ask us to delete it at any time.</p>
+
+  <h2>Providers</h2>
+  <div class="scroll"><table>
+    <tr><th>Provider</th><th>Used for</th><th>Where</th></tr>
+    <tr><td>Vercel</td><td>Głos Cloud server and website</td><td>Frankfurt (EU)</td></tr>
+    <tr><td>Mistral AI</td><td>Speech recognition and text cleanup</td><td>France (EU)</td></tr>
+    <tr><td>Upstash</td><td>Dictionary, styles, limits, waitlist</td><td>Frankfurt (EU)</td></tr>
+    <tr><td>Google Firebase</td><td>Sign-in and sign-in emails</td><td>Google, under EU Standard Contractual Clauses</td></tr>
+  </table></div>
+
+  <h2>Legal basis and retention</h2>
+  <p>We process data to provide the service you ask for (GDPR Art. 6(1)(b)). Account data is kept until you delete the account. We don't sell data or use it for advertising.</p>
+
+  <h2>Your rights</h2>
+  <ul>
+    <li>You can delete your account and all synced data yourself on <a href="/account.html">Your account</a> → "Delete account", or in the app.</li>
+    <li>You have the right to access, correct, delete and export your data, and to object. Email the address above.</li>
+    <li>You can complain to the Polish data protection authority, UODO (uodo.gov.pl).</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>Głos is not intended for people under 16.</p>
+
+  <h2>Changes</h2>
+  <p>We'll tell you about important changes in the app or by email. The date at the top shows the latest update.</p>
+</article>
+
+</div>
+</main>
+
+<script>
+(function(){
+  var params = new URLSearchParams(location.search), lang = "pl";
+  try { lang = params.get("lang") || localStorage.getItem("glos-lang") || ((navigator.language || "pl").indexOf("pl") === 0 ? "pl" : "en"); } catch (e) {}
+  function apply(l){
+    lang = l === "en" ? "en" : "pl";
+    document.documentElement.lang = lang;
+    document.title = lang === "en" ? "Privacy policy · Głos" : "Polityka prywatności · Głos";
+    document.querySelectorAll("[data-lang-block]").forEach(function(a){ a.classList.toggle("hidden", a.dataset.langBlock !== lang); });
+    document.querySelectorAll(".lang button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
+    try { localStorage.setItem("glos-lang", lang); } catch (e) {}
+  }
+  document.querySelectorAll(".lang button").forEach(function(b){ b.onclick = function(){ apply(b.dataset.lang); }; });
+  apply(lang);
+})();
+</script>
+</body>
+</html>
