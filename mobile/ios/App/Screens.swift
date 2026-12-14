@@ -195,7 +195,7 @@ struct HomeView: View {
         }
     }
 
-    /// Like Wispr Flow's top-right switch: the dictation session on or off.
+    /// Top-right switch: the dictation session on or off.
     private var sessionToggle: some View {
         Toggle("", isOn: Binding(get: { session.active }, set: { $0 ? start() : session.stop() }))
             .labelsHidden()
@@ -537,14 +537,14 @@ struct MyVoiceView: View {
                 ScrollView {
                     VStack(spacing: 12) {
                         link(.word, "character.book.closed.fill", L("Słownik", "Dictionary"),
-                             count(.word, L("słów", "words")), L("Naucz Głos swoich słów", "Teach Głos your words"))
+                             count(.word, L("słów", "words")), L("Imiona i nazwy, które Głos ma pisać poprawnie", "Names and terms Głos should spell right"))
                         link(.replace, "arrow.left.arrow.right", L("Zamiany", "Replacements"),
-                             count(.replace, L("zamian", "replacements")), L("Usłyszy jedno, napisze drugie", "Hear one thing, write another"))
+                             count(.replace, L("zamian", "replacements")), L("Gdy usłyszy jedno, wpisze drugie", "When it hears one thing, it writes another"))
                         link(.snippet, "scissors", L("Fragmenty", "Snippets"),
-                             count(.snippet, L("fragmentów", "snippets")), L("Powiedz mało. Napisz dużo", "Say a little. Write a lot"))
+                             count(.snippet, L("fragmentów", "snippets")), L("Krótka fraza wstawia dłuższy tekst", "A short phrase inserts a longer text"))
                         NavigationLink { StylesView() } label: {
                             VoiceCard(icon: "text.bubble.fill", title: L("Styl", "Style"), detail: toneName(Shared.tone("chat")),
-                                      sub: L("Wybierz, jak brzmisz", "Choose how you sound"))
+                                      sub: L("Luźno czy oficjalnie, osobno dla czatu i maila", "Casual or formal, per kind of app"))
                         }
                         .buttonStyle(.plain)
                     }

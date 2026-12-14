@@ -36,7 +36,7 @@ import java.util.concurrent.Executors
 /**
  * The Głos bubble: floats above whatever keyboard you use (Gboard, Samsung…) whenever a text field is open.
  * Hold it and speak, or tap to start and tap to stop. The text goes straight into the field.
- * Like Wispr Flow on Android, this runs as an accessibility service so it can see the focused field and insert text.
+ * This runs as an accessibility service so it can see the focused field and insert text.
  */
 class BubbleService : AccessibilityService() {
     private enum class State { IDLE, RECORDING, WORKING }

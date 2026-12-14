@@ -84,9 +84,9 @@ fun NotesScreen(a: MainActivity, tick: Int, onEditing: (Boolean) -> Unit) {
             if (notes.isEmpty()) {
                 Column(Modifier.fillMaxSize().padding(40.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(painterResource(R.drawable.ic_note), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(64.dp))
-                    Text(t("Jeszcze bez notatek", "No notes yet"), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
+                    Text(t("Nie masz jeszcze notatek", "Your notes will appear here"), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
                     Text(
-                        t("Stuknij +, by pisać, albo mikrofon, by powiedzieć myśl na głos.", "Tap + to write, or the mic to say your first thought."),
+                        t("Stuknij +, żeby pisać, albo mikrofon, żeby mówić.", "Tap + to type, or the mic to speak."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
                     )
                 }

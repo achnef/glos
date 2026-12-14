@@ -420,7 +420,7 @@ private fun WordsScreen(a: MainActivity, tick: Int) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Header(t("Słownik", "Dictionary"), t("Naucz Głos swoich słów. Głos na Androidzie ma to, czego jeszcze nie ma Wispr Flow.", "Teach Głos your words."))
+            Header(t("Słownik", "Dictionary"), t("Imiona, nazwy i terminy, które Głos ma pisać poprawnie, oraz zamiany i gotowe fragmenty tekstu.", "Names and terms Głos should spell right, plus replacements and ready-made text snippets."))
             TabRow(selectedTabIndex = tab, containerColor = Color.Transparent, modifier = Modifier.padding(horizontal = 8.dp)) {
                 listOf(t("Słowa", "Words"), t("Zamiany", "Replace"), t("Fragmenty", "Snippets")).forEachIndexed { i, s ->
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(s) })
