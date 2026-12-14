@@ -34,6 +34,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         lastResultId = Shared.resultId
         buildUI()
         DarwinBus.observe(DarwinBus.done) { [weak self] in Task { @MainActor in self?.receiveResult() } }
+        DarwinBus.observe(DarwinBus.partial) { [weak self] in Task { @MainActor in self?.showPartial() } }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -287,6 +288,14 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         case "offline": flash(L("Brak połączenia. Sprawdź internet", "No connection. Check the internet"))
         default: flash(L("Głos Cloud nie odpowiedział. Spróbuj ponownie", "Głos Cloud didn't respond. Try again"))
         }
+    }
+
+    /// Live dictation: shows the words recognised so far while the person is still speaking.
+    private func showPartial() {
+        guard state == .listening || state == .writing else { return }
+        let text = Shared.partial
+        guard !text.isEmpty else { return }
+        panel.setLabel(text.count > 90 ? "…" + String(text.suffix(90)) : text)
     }
 
     private func polishWords(_ n: Int) -> String {

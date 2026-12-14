@@ -45,9 +45,16 @@ public enum Shared {
     }
 
     /// How long the iPhone keeps the microphone ready without dictation, in minutes (default 60).
+    /// 0 means "until I turn it off".
     public static var sessionMinutes: Int {
-        get { let v = defaults.integer(forKey: "session_minutes"); return v > 0 ? v : 60 }
+        get { defaults.object(forKey: "session_minutes") == nil ? 60 : defaults.integer(forKey: "session_minutes") }
         set { defaults.set(newValue, forKey: "session_minutes") }
+    }
+
+    /// Live dictation: text of the pieces transcribed so far while the person is still speaking.
+    public static var partial: String {
+        get { defaults.string(forKey: "partial") ?? "" }
+        set { defaults.set(newValue, forKey: "partial") }
     }
 
     /// Release-to-text time of the last dictation, in milliseconds (shown on the keyboard; 0 = unknown).
@@ -102,6 +109,10 @@ public enum DarwinBus {
     public static let done = "app.glos.done"
     /// The keyboard opened: a good moment to warm the connection.
     public static let warm = "app.glos.warm"
+    /// Live dictation: new partial text is in `Shared.partial`.
+    public static let partial = "app.glos.partial"
+    /// End the dictation session (from the Lock Screen / Dynamic Island).
+    public static let endSession = "app.glos.endSession"
 
     private final class Token {}
     private static let token = Token()

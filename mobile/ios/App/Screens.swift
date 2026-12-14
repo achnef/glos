@@ -231,8 +231,11 @@ struct HomeView: View {
                 PulseDot()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("Mikrofon gotowy", "Microphone ready")).font(.headline)
-                    Text(L("Przytrzymaj mikrofon na klawiaturze Głos w dowolnej aplikacji. Wyłączy się po \(Shared.sessionMinutes) min bez dyktowania.",
-                           "Hold the mic on the Głos keyboard in any app. Turns off after \(Shared.sessionMinutes) min without dictation."))
+                    Text(Shared.sessionMinutes <= 0
+                         ? L("Przytrzymaj mikrofon na klawiaturze Głos w dowolnej aplikacji. Działa, dopóki go nie wyłączysz.",
+                             "Hold the mic on the Głos keyboard in any app. Stays on until you turn it off.")
+                         : L("Przytrzymaj mikrofon na klawiaturze Głos w dowolnej aplikacji. Wyłączy się po \(Shared.sessionMinutes) min bez dyktowania.",
+                             "Hold the mic on the Głos keyboard in any app. Turns off after \(Shared.sessionMinutes) min without dictation."))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -779,11 +782,12 @@ struct SettingsView: View {
                             Text(L("1 godz.", "1 hour")).tag(60)
                             Text(L("4 godz.", "4 hours")).tag(240)
                             Text(L("8 godz.", "8 hours")).tag(480)
+                            Text(L("Do wyłączenia", "Until I turn it off")).tag(0)
                         }
                         .onChange(of: sessionMinutes) { Shared.sessionMinutes = $0 }
                     } header: { Text(L("Sesja dyktowania", "Dictation session")) } footer: {
-                        Text(L("Po tym czasie bez dyktowania mikrofon wyłącza się sam, żeby oszczędzać baterię. Dłużej = rzadziej trzeba otwierać aplikację.",
-                               "After this long without dictating, the mic turns off to save battery. Longer means opening the app less often."))
+                        Text(L("Po tym czasie bez dyktowania mikrofon wyłącza się sam, żeby oszczędzać baterię. „Do wyłączenia” = otwierasz aplikację tylko po restarcie telefonu; wyłączysz ją z ekranu blokady. Po rozmowie lub Siri Głos wraca sam.",
+                               "After this long without dictating, the mic turns off to save battery. \"Until I turn it off\" means you only open the app after restarting the phone; turn it off from the Lock Screen. Głos comes back by itself after calls or Siri."))
                     }
                     .listRowBackground(Color.sheet)
                     Section {

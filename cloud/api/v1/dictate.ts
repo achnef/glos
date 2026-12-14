@@ -16,7 +16,9 @@ export async function GET(req: Request): Promise<Response> {
 }
 
 // Dictation in one round trip: speech to text, then (if "system" is sent) the style rewrite.
-// multipart: file, language?, system?  →  { text, rewrite }  (rewrite is null when skipped or failed;
+// Live dictation: the app sends finished pieces while you speak (no "system"), then the last
+// piece with "prefix" = the text of the earlier pieces, so only a short tail is left at the end.
+// multipart: file, language?, system?, vocab?, prefix?  →  { text, rewrite }  (rewrite is null when skipped or failed;
 // the app then keeps its own safe cleanup of "text").
 export async function POST(req: Request): Promise<Response> {
   const caller = await authorize(req);
@@ -38,17 +40,20 @@ export async function POST(req: Request): Promise<Response> {
   const sttMs = Date.now() - t0;
   if ("status" in stt) return json({ error: `speech service error ${stt.status}` }, 502);
   const words = stt.text.split(/\s+/).filter(Boolean).length;
+  const prefix = String(form.get("prefix") || "").slice(0, 20_000).trim();
+  const full = [prefix, stt.text.trim()].filter(Boolean).join(" ");
+  const fullWords = full.split(/\s+/).filter(Boolean).length;
   const system = String(form.get("system") || "").slice(0, MAX_SYSTEM);
 
   // Usage is written while the rewrite runs, so it adds no waiting.
   const usage = addUsage(caller, words).catch(() => undefined);
   // Short dictations need no AI pass.
-  const rewrite = system && words >= REWRITE_MIN_WORDS ? await rewriteText(system, stt.text).catch(() => null) : null;
+  const rewrite = system && fullWords >= REWRITE_MIN_WORDS ? await rewriteText(system, full).catch(() => null) : null;
   await usage;
   const rewriteMs = Date.now() - t0 - sttMs;
   // Timing only (never the audio or text), so latency shows up in the Vercel logs.
-  console.log(`dictate timing stt_ms=${sttMs} rewrite_ms=${system && words >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file.size}`);
-  const res = json({ text: stt.text, rewrite, model: stt.model });
+  console.log(`dictate timing stt_ms=${sttMs} rewrite_ms=${system && fullWords >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file.size}`);
+  const res = json({ text: full, rewrite, model: stt.model });
   res.headers.set("server-timing", `stt;dur=${sttMs}, rewrite;dur=${rewriteMs}`);
   return res;
 }

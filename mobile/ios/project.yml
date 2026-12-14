@@ -2,7 +2,7 @@ name: Glos
 options:
   bundleIdPrefix: app.glos
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "16.2"
   developmentLanguage: pl
 packages:
   GlosCore:
@@ -18,10 +18,11 @@ targets:
   Glos:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
     dependencies:
       - package: GlosCore
       - target: GlosKeyboard
+      - target: GlosWidgets
     entitlements:
       path: App/Glos.entitlements
       properties:
@@ -37,6 +38,7 @@ targets:
         CFBundleLocalizations: [pl, en]
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
+        NSSupportsLiveActivities: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
@@ -78,3 +80,22 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.glos.keyboard
         PRODUCT_NAME: GlosKeyboard
+  GlosWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Widget, Shared]
+    dependencies:
+      - package: GlosCore
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Głos
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.glos.widgets
+        PRODUCT_NAME: GlosWidgets

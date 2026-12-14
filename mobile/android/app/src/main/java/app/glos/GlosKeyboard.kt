@@ -58,6 +58,53 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     private var releasedAt = 0L
     private var lastWarmAt = 0L
 
+    // Live dictation: pieces cut at pauses while you speak, transcribed in the background.
+    private val livePool: ExecutorService = Executors.newFixedThreadPool(2)
+    private var liveCut = 0
+    private var liveGen = 0
+    private val liveParts = ArrayList<String?>()
+    private val liveFutures = ArrayList<java.util.concurrent.Future<String?>>()
+    private val liveTick = object : Runnable {
+        override fun run() {
+            val r = recorder ?: return
+            if (state != State.RECORDING) return
+            if (liveFutures.size < 20) {
+                val pending = r.copyFrom(liveCut)
+                val off = Segmenter.cut(pending)
+                if (off != null) {
+                    val piece = pending.copyOfRange(0, off)
+                    liveCut += off
+                    val index = liveParts.size
+                    val gen = liveGen
+                    liveParts.add(null)
+                    val p = prefs
+                    liveFutures.add(livePool.submit<String?> {
+                        val text = Dictation.transcribePiece(this@GlosKeyboard, p, piece)
+                        main.post {
+                            if (gen == liveGen && index < liveParts.size) {
+                                liveParts[index] = text ?: ""
+                                val partial = liveParts.filterNotNull().filter { it.isNotBlank() }.joinToString(" ")
+                                if (partial.isNotBlank() && (state == State.RECORDING || state == State.WORKING)) {
+                                    panelLabel.text = if (partial.length > 90) "…" + partial.takeLast(90) else partial
+                                }
+                            }
+                        }
+                        text
+                    })
+                }
+            }
+            main.postDelayed(this, 400)
+        }
+    }
+
+    private fun resetLive() {
+        liveGen++
+        main.removeCallbacks(liveTick)
+        liveCut = 0
+        liveParts.clear()
+        liveFutures.clear()
+    }
+
     private val maxRecordingMs = 110_000L
     private val autoStop = Runnable { if (state == State.RECORDING) finish() }
     private val backToIdle = Runnable { if (state == State.IDLE) showIdle() }
@@ -138,6 +185,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         recorder?.stop()
         recorder = null
         worker.shutdownNow()
+        livePool.shutdownNow()
         main.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -200,12 +248,15 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         showPanel(getString(R.string.kb_listening), working = false)
         val warmPrefs = prefs
         Thread { Dictation.warm(this, warmPrefs) }.start()
+        resetLive()
+        main.postDelayed(liveTick, 400)
         mic.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         main.postDelayed(autoStop, maxRecordingMs)
     }
 
     private fun cancelRecording() {
         main.removeCallbacks(autoStop)
+        resetLive()
         recorder?.stop()
         recorder = null
         state = State.IDLE
@@ -219,6 +270,9 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         val pcm = r.stop()
         val peak = r.peak
         recorder = null
+        val cut = minOf(liveCut, pcm.size)
+        val futures = ArrayList(liveFutures)
+        resetLive()
         wave.setActive(false)
         mic.setBackgroundResource(R.drawable.mic_idle)
         micIcon.setImageResource(R.drawable.ic_mic)
@@ -241,7 +295,14 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         val pkg = currentInputEditorInfo?.packageName
         if (worker.isShutdown) worker = Executors.newSingleThreadExecutor()
         worker.execute {
-            val result = Dictation.run(this, prefs, pcm, pkg)
+            // Live dictation: earlier pieces are (mostly) done; send only the tail with their text.
+            val parts = futures.map { f -> try { f.get(30, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) { null } }
+            val result = if (futures.isNotEmpty() && parts.all { it != null }) {
+                val prefix = parts.filterNotNull().filter { it.isNotBlank() }.joinToString(" ")
+                Dictation.run(this, prefs, pcm.copyOfRange(cut, pcm.size), pkg, prefix = prefix, durationMs = Wav.durationMs(pcm.size))
+            } else {
+                Dictation.run(this, prefs, pcm, pkg)
+            }
             main.post { if (myJob == job) deliver(result) }
         }
     }
