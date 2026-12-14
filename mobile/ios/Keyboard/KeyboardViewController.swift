@@ -1009,13 +1009,6 @@ final class KeyCap: UIView {
         layer.shadowOffset = CGSize(width: 0, height: 1)
         layer.shadowRadius = 0
         label.textAlignment = .center
-        caption.font = .systemFont(ofSize: 19, weight: .medium)
-        caption.textColor = .label
-        caption.textAlignment = .center
-        caption.numberOfLines = 3
-        caption.lineBreakMode = .byTruncatingHead
-        caption.isHidden = true
-        miniWave.isHidden = true
         icon.contentMode = .center
         for v in [label, icon] { addSubview(v) }
         refresh()
@@ -1083,13 +1076,6 @@ final class KeyPreview: UIView {
         layer.shadowRadius = 3
         layer.shadowOffset = CGSize(width: 0, height: 1)
         label.textAlignment = .center
-        caption.font = .systemFont(ofSize: 19, weight: .medium)
-        caption.textColor = .label
-        caption.textAlignment = .center
-        caption.numberOfLines = 3
-        caption.lineBreakMode = .byTruncatingHead
-        caption.isHidden = true
-        miniWave.isHidden = true
         label.font = .systemFont(ofSize: 32)
         addSubview(label)
     }
