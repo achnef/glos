@@ -105,5 +105,5 @@
     <string name="kb_option_button">Set up the Głos keyboard</string>
     <string name="kb_cancel">Cancel</string>
     <string name="kb_done">Done</string>
-    <string name="kb_tap_done">Listening… tap ✓ when you're done</string>
+    <string name="kb_tap_done">Listening… tap ✓ when you\'re done</string>
 </resources>
