@@ -53,10 +53,11 @@ class CloudClient(baseUrl: String, private val code: String) {
      * Dictation in one round trip: the server transcribes and (when [system] is given) rewrites.
      * Returns (raw transcript, rewrite or null), or null when the server has no /dictate yet.
      */
-    fun dictate(wav: ByteArray, language: String, system: String?, vocab: List<String> = emptyList()): Pair<String, String?>? {
+    fun dictate(wav: ByteArray, language: String, system: String?, vocab: List<String> = emptyList(), prefix: String = ""): Pair<String, String?>? {
         val form = Multipart().file("file", "audio.wav", "audio/wav", wav)
         if (language == "pl" || language == "en") form.field("language", language)
         if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
+        if (prefix.isNotBlank()) form.field("prefix", prefix)
         if (!system.isNullOrBlank()) form.field("system", system)
         val body = try {
             call("POST", "/dictate", form.contentType, form.build(), 40_000)

@@ -6,3 +6,4 @@ Keyboard/Keyboard.entitlements
 .build/
 build/
 DerivedData/
+Widget/Info.plist

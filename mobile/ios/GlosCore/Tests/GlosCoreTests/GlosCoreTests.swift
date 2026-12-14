@@ -263,3 +263,20 @@ final class TrimTests: XCTestCase {
         XCTAssertEqual(Wav.trimSilence(quiet).count, quiet.count)
     }
 }
+
+final class SegmenterTests: XCTestCase {
+    func testCutsInAPauseAfterThreeSeconds() {
+        let speech = [Int16](repeating: 4_000, count: 16_000 * 4)
+        let pause = [Int16](repeating: 5, count: 8_000)
+        let cut = Segmenter.cut(speech + pause + speech)
+        XCTAssertNotNil(cut)
+        XCTAssertGreaterThanOrEqual(cut!, 16_000 * 4)
+        XCTAssertLessThanOrEqual(cut!, 16_000 * 4 + 8_000)
+    }
+
+    func testWaitsWhenShortOrNoPause() {
+        XCTAssertNil(Segmenter.cut([Int16](repeating: 4_000, count: 16_000 * 2)))
+        XCTAssertNil(Segmenter.cut([Int16](repeating: 4_000, count: 16_000 * 5)))
+        XCTAssertNotNil(Segmenter.cut([Int16](repeating: 4_000, count: 16_000 * 11)))
+    }
+}

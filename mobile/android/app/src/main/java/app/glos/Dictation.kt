@@ -8,6 +8,7 @@ object Dictation {
     fun run(
         context: Context, prefs: Prefs, pcm: ByteArray, packageName: String?,
         styleOverride: TextRules.Style? = null, keepHistory: Boolean = true,
+        prefix: String = "", durationMs: Long? = null,
     ): Result<String> = try {
         val data = GlosData(context)
         val token = try { Account(context).bearer() } catch (e: AuthError) {
@@ -15,14 +16,17 @@ object Dictation {
         }
         val client = CloudClient(prefs.serverUrl, token)
         val style = styleOverride ?: TextRules.styleFor(packageName)
-        val wav = Wav.fromPcm16(Wav.trimSilence(pcm))
+        // Live dictation sends only the tail here; pad very short tails so the speech model accepts them.
+        var audio = Wav.trimSilence(pcm)
+        if (audio.size < Wav.RATE) audio += ByteArray(Wav.RATE - audio.size)
+        val wav = Wav.fromPcm16(audio)
         val system = if (prefs.rewrite) TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word }) else null
         // One round trip when the server supports it; otherwise transcribe, then rewrite.
         // Dictionary words and replacement targets steer the speech model toward the person's names and terms.
         val vocab = (data.words().map { it.word } + data.replacements().map { it.to })
             .map { it.trim() }.filter { it.isNotEmpty() && it.length <= 80 }.distinctBy { it.lowercase() }.take(100)
-        val fast = client.dictate(wav, prefs.language, system, vocab)
-        val raw = fast?.first ?: client.transcribe(wav, prefs.language, vocab)
+        val fast = client.dictate(wav, prefs.language, system, vocab, prefix)
+        val raw = fast?.first ?: listOf(prefix, client.transcribe(wav, prefs.language, vocab)).filter { it.isNotBlank() }.joinToString(" ")
         val snippet = TextRules.matchSnippet(raw, data.snippets().map { it.trigger to it.text })
         val text = snippet ?: run {
             val base = TextRules.basic(raw)
@@ -40,7 +44,7 @@ object Dictation {
             TextRules.applyReplacements(rewritten, data.replacements().map { it.from to it.to })
         }
         if (keepHistory && text.isNotBlank() && prefs.saveHistory) {
-            data.addHistory(HistoryItem(System.currentTimeMillis(), appLabel(context, packageName), text, TextRules.wordCount(text), Wav.durationMs(pcm.size)))
+            data.addHistory(HistoryItem(System.currentTimeMillis(), appLabel(context, packageName), text, TextRules.wordCount(text), durationMs ?: Wav.durationMs(pcm.size)))
         }
         Result.success(text)
     } catch (e: CloudError) {
@@ -48,6 +52,16 @@ object Dictation {
     } catch (e: Exception) {
         Result.failure(CloudError(CloudError.Kind.SERVER, e.message ?: "error"))
     }
+
+    /** Live dictation: transcribes one finished piece (no rewrite). Returns null on failure. Call off the main thread. */
+    fun transcribePiece(context: Context, prefs: Prefs, pcm: ByteArray): String? = try {
+        val data = GlosData(context)
+        val client = CloudClient(prefs.serverUrl, Account(context).bearer())
+        val vocab = (data.words().map { it.word } + data.replacements().map { it.to })
+            .map { it.trim() }.filter { it.isNotEmpty() && it.length <= 80 }.distinctBy { it.lowercase() }.take(100)
+        val wav = Wav.fromPcm16(Wav.trimSilence(pcm))
+        client.dictate(wav, prefs.language, null, vocab)?.first ?: client.transcribe(wav, prefs.language, vocab)
+    } catch (_: Exception) { null }
 
     /** Called when recording starts: refreshes the sign-in and warms the connection. Call off the main thread. */
     fun warm(context: Context, prefs: Prefs) {

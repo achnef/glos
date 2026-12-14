@@ -1,9 +1,12 @@
+import ActivityKit
 import AVFoundation
 import GlosCore
 import UIKit
 
 /// Keeps the microphone ready while you use other apps, so the Głos keyboard can dictate.
 /// iOS does not let keyboards use the microphone; the app listens for the keyboard instead.
+/// iOS only lets an app turn the microphone on while it is open, so the session must be started
+/// in the app once; after that it keeps running (and comes back after calls or Siri) until it ends.
 @MainActor
 final class DictationSession: ObservableObject {
     static let shared = DictationSession()
@@ -14,7 +17,11 @@ final class DictationSession: ObservableObject {
     @Published var historyVersion = 0
 
     /// The session ends by itself after this long without dictation, to save battery (set in Account).
-    var idleLimit: TimeInterval { TimeInterval(Shared.sessionMinutes) * 60 }
+    /// "Until I turn it off" (0) never times out.
+    var idleLimit: TimeInterval {
+        let m = Shared.sessionMinutes
+        return m <= 0 ? .infinity : TimeInterval(m) * 60
+    }
 
     private let engine = AVAudioEngine()
     private let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Double(Wav.rate), channels: 1, interleaved: true)!
@@ -23,14 +30,33 @@ final class DictationSession: ObservableObject {
     private var lastUse = Date()
     private var job = 0
 
+    /// A call, Siri or another app took the microphone; we try to get it back.
+    private var paused = false
+    private var pausedAt = Date()
+    private var lastResumeTry = Date.distantPast
+
+    /// The Lock Screen / Dynamic Island indicator (ActivityKit, iOS 16.2+).
+    private var liveActivity: AnyObject?
+
     private init() {
         DarwinBus.observe(DarwinBus.start) { [weak self] in Task { @MainActor in self?.beginCapture() } }
         DarwinBus.observe(DarwinBus.stop) { [weak self] in Task { @MainActor in self?.endCapture() } }
-        DarwinBus.observe(DarwinBus.cancel) { [weak self] in Task { @MainActor in self?.buffer.stop() } }
+        DarwinBus.observe(DarwinBus.cancel) { [weak self] in Task { @MainActor in self?.cancelCapture() } }
         DarwinBus.observe(DarwinBus.warm) { [weak self] in Task { @MainActor in self?.warmNow() } }
-        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+        DarwinBus.observe(DarwinBus.endSession) { [weak self] in Task { @MainActor in self?.stop() } }
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
-            if type == .began { Task { @MainActor in self?.stop() } }
+            Task { @MainActor in
+                if type == .began { self?.interrupted() } else if type == .ended { self?.tryResume() }
+            }
+        }
+        nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            // Headphones plugged in or out, Bluetooth connected: the input format changed.
+            Task { @MainActor in if self?.active == true && self?.paused == false { _ = self?.startEngine() } }
+        }
+        nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in if self?.active == true { self?.tryResume(force: true) } }
         }
     }
 
@@ -41,19 +67,7 @@ final class DictationSession: ObservableObject {
             let s = AVAudioSession.sharedInstance()
             try s.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetooth])
             try s.setActive(true)
-            let input = engine.inputNode
-            let format = input.outputFormat(forBus: 0)
-            guard format.sampleRate > 0, let converter = AVAudioConverter(from: format, to: target) else {
-                throw CloudError(.server, "no microphone")
-            }
-            let sink = buffer
-            let target = self.target
-            input.removeTap(onBus: 0)
-            input.installTap(onBus: 0, bufferSize: 4096, format: format) { pcm, _ in
-                sink.process(pcm, converter: converter, target: target)
-            }
-            engine.prepare()
-            try engine.start()
+            guard startEngine() else { throw CloudError(.server, "no microphone") }
         } catch {
             lastError = L("Nie udało się włączyć mikrofonu. Sprawdź uprawnienia w Ustawieniach.",
                           "Couldn't start the microphone. Check permissions in Settings.")
@@ -61,37 +75,120 @@ final class DictationSession: ObservableObject {
             return
         }
         active = true
+        paused = false
         lastUse = Date()
         Shared.heartbeat = Date().timeIntervalSince1970
         heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        startLiveActivity()
+    }
+
+    /// (Re)installs the tap with the current input format and starts the engine.
+    @discardableResult
+    private func startEngine() -> Bool {
+        engine.stop()
+        let input = engine.inputNode
+        input.removeTap(onBus: 0)
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, let converter = AVAudioConverter(from: format, to: target) else { return false }
+        let sink = buffer
+        let target = self.target
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { pcm, _ in
+            sink.process(pcm, converter: converter, target: target)
+        }
+        engine.prepare()
+        do { try engine.start(); return true } catch { return false }
     }
 
     func stop() {
         heartbeat?.invalidate()
         heartbeat = nil
+        stopLive()
         buffer.stop()
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         Shared.heartbeat = 0
         active = false
+        paused = false
+        endLiveActivity()
+    }
+
+    // MARK: interruptions
+
+    private func interrupted() {
+        guard active else { return }
+        paused = true
+        pausedAt = Date()
+        cancelCapture()
+        // The keyboard sees "not ready" until the microphone is back.
+        Shared.heartbeat = 0
+    }
+
+    /// Tries to get the microphone back after a call, Siri or another app.
+    private func tryResume(force: Bool = false) {
+        guard active, paused || force else { return }
+        lastResumeTry = Date()
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+            guard startEngine() else { return }
+            paused = false
+            lastUse = Date()
+            Shared.heartbeat = Date().timeIntervalSince1970
+        } catch {
+            // iPhone may not let us back yet; tick() tries again.
+        }
     }
 
     private func tick() {
         guard active else { return }
+        if paused {
+            if Date().timeIntervalSince(pausedAt) > 15 * 60 { stop(); return } // gave up
+            if Date().timeIntervalSince(lastResumeTry) > 5 { tryResume() }
+            return
+        }
         if !buffer.capturing && !busy && Date().timeIntervalSince(lastUse) > idleLimit { stop(); return }
         Shared.heartbeat = Date().timeIntervalSince1970
     }
 
+    // MARK: Lock Screen indicator
+
+    private func startLiveActivity() {
+        if #available(iOS 16.2, *) {
+            guard liveActivity == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+            liveActivity = try? Activity.request(attributes: GlosSessionAttributes(),
+                                                 content: .init(state: .init(ready: true), staleDate: nil))
+        }
+    }
+
+    private func endLiveActivity() {
+        if #available(iOS 16.2, *) {
+            let a = liveActivity as? Activity<GlosSessionAttributes>
+            liveActivity = nil
+            // Also end any indicator left from an earlier run of the app.
+            Task {
+                await a?.end(nil, dismissalPolicy: .immediate)
+                for other in Activity<GlosSessionAttributes>.activities { await other.end(nil, dismissalPolicy: .immediate) }
+            }
+        }
+    }
+
+    // MARK: capture
+
     private var lastWarm = Date.distantPast
 
     private func beginCapture() {
-        guard active else { return }
+        guard active, !paused else { return }
         lastUse = Date()
         buffer.start()
+        startLive()
         warmNow()
+    }
+
+    private func cancelCapture() {
+        stopLive()
+        buffer.stop()
     }
 
     /// Refreshes the sign-in if needed and warms the connection and server, so the text comes back
@@ -106,6 +203,59 @@ final class DictationSession: ObservableObject {
         }
     }
 
+    // MARK: live dictation
+
+    /// Pieces cut at pauses while the person speaks, each transcribed in the background.
+    private var liveTimer: Timer?
+    private var liveCut = 0
+    private var liveTasks: [Task<String?, Never>] = []
+    private var liveParts: [String?] = []
+    /// Bumped for every new dictation, so late answers from an older one are ignored.
+    private var liveGen = 0
+
+    private func startLive() {
+        stopLive()
+        Shared.partial = ""
+        liveTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.liveTick() }
+        }
+    }
+
+    private func stopLive() {
+        liveGen += 1
+        liveTimer?.invalidate()
+        liveTimer = nil
+        liveCut = 0
+        liveTasks = []
+        liveParts = []
+    }
+
+    private func liveTick() {
+        guard buffer.capturing, liveTasks.count < 20 else { return }
+        let pending = buffer.copy(from: liveCut)
+        guard let off = Segmenter.cut(pending) else { return }
+        let piece = Array(pending[0..<off])
+        liveCut += off
+        let index = liveParts.count
+        let gen = liveGen
+        liveParts.append(nil)
+        let server = Shared.server, language = Shared.language
+        let personal = Store.shared.personal
+        let task = Task.detached(priority: .userInitiated) { () -> String? in
+            guard let token = try? await Account.shared.bearer() else { return nil }
+            return try? await CloudClient(server: server, code: token)
+                .transcribePiece(wav: Wav.data(samples: Wav.trimSilence(piece)), language: language, personal: personal)
+        }
+        liveTasks.append(task)
+        Task { @MainActor in
+            let text = await task.value
+            guard gen == self.liveGen, index < self.liveParts.count else { return } // a newer dictation started
+            self.liveParts[index] = text ?? ""
+            Shared.partial = self.liveParts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+            DarwinBus.post(DarwinBus.partial)
+        }
+    }
+
     // MARK: dictating inside the app (Scratchpad)
 
     @Published private(set) var recordingHere = false
@@ -114,7 +264,8 @@ final class DictationSession: ObservableObject {
     @discardableResult
     func startHere() -> Bool {
         if !active { start() }
-        guard active else { return false }
+        if paused { tryResume() }
+        guard active, !paused else { return false }
         recordingHere = true
         beginCapture()
         return true
@@ -123,7 +274,7 @@ final class DictationSession: ObservableObject {
     func cancelHere() {
         guard recordingHere else { return }
         recordingHere = false
-        buffer.stop()
+        cancelCapture()
     }
 
     /// Stops listening and hands back (text, error code) for the Scratchpad.
@@ -144,6 +295,9 @@ final class DictationSession: ObservableObject {
         guard active, buffer.capturing else { return }
         lastUse = Date()
         let samples = buffer.stop()
+        let cut = min(liveCut, samples.count)
+        let tasks = liveTasks
+        stopLive()
         if Wav.durationMs(sampleCount: samples.count) < 350 { deliver("", "short"); return }
         if buffer.peak < 0.03 { deliver("", "silence"); return }
         busy = true
@@ -159,8 +313,22 @@ final class DictationSession: ObservableObject {
             do {
                 let token = try await Account.shared.bearer()
                 let client = CloudClient(server: server, code: token)
-                text = try await client.dictateFast(wav: Wav.data(samples: Wav.trimSilence(samples)), language: language, style: style,
-                                                    rewrite: rewrite, tone: tone, personal: personal)
+                // Live dictation: the earlier pieces are (mostly) done already; send only the tail.
+                var parts: [String] = []
+                var piecesOK = !tasks.isEmpty
+                for t in tasks {
+                    if let p = await t.value { parts.append(p) } else { piecesOK = false; break }
+                }
+                if piecesOK {
+                    var tail = Wav.trimSilence(Array(samples[cut...]))
+                    if tail.count < Wav.rate / 2 { tail += [Int16](repeating: 0, count: Wav.rate / 2 - tail.count) }
+                    let prefix = parts.filter { !$0.isEmpty }.joined(separator: " ")
+                    text = try await client.dictateFast(wav: Wav.data(samples: tail), language: language, style: style,
+                                                        rewrite: rewrite, tone: tone, personal: personal, prefix: prefix)
+                } else {
+                    text = try await client.dictateFast(wav: Wav.data(samples: Wav.trimSilence(samples)), language: language, style: style,
+                                                        rewrite: rewrite, tone: tone, personal: personal)
+                }
             } catch let e as CloudError {
                 err = Self.code(for: e.kind)
             } catch let e as AuthError {
@@ -203,6 +371,13 @@ final class SampleBuffer: @unchecked Sendable {
     private(set) var peak: Double = 0
 
     var capturing: Bool { lock.lock(); defer { lock.unlock() }; return on }
+
+    /// Samples captured so far from `index` on (live dictation reads the part not yet sent).
+    func copy(from index: Int) -> [Int16] {
+        lock.lock(); defer { lock.unlock() }
+        guard index < samples.count else { return [] }
+        return Array(samples[index...])
+    }
 
     func start() {
         lock.lock(); samples.removeAll(keepingCapacity: true); peak = 0; on = true; lock.unlock()

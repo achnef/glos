@@ -74,6 +74,7 @@ jobs:
           # Ad-hoc sign with the entitlements (App Group) so the export keeps them.
           APP=build/Glos.xcarchive/Products/Applications/Glos.app
           codesign --force --sign - --entitlements Keyboard/Keyboard.entitlements "$APP/PlugIns/GlosKeyboard.appex"
+          codesign --force --sign - "$APP/PlugIns/GlosWidgets.appex"
           codesign --force --sign - --entitlements App/Glos.entitlements "$APP"
           codesign -d --entitlements - "$APP"
 

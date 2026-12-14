@@ -131,9 +131,26 @@ public struct CloudClient: Sendable {
     }
 
     /// One request instead of two: the server transcribes and rewrites in a single round trip.
+    /// `prefix` is the text of pieces already transcribed during live dictation.
     /// Falls back to `dictate` on servers that don't have /dictate yet.
     public func dictateFast(wav: Data, language: String, style: TextRules.Style, rewrite: Bool,
-                            tone: TextRules.Tone? = nil, personal: Personal = Personal()) async throws -> String {
+                            tone: TextRules.Tone? = nil, personal: Personal = Personal(), prefix: String = "") async throws -> String {
+        let system = rewrite ? TextRules.systemPrompt(style, tone: tone, words: personal.words) : nil
+        guard let r = try await dictateRequest(wav: wav, language: language, system: system, vocab: personal.vocab, prefix: prefix) else {
+            let rest = try await dictate(wav: wav, language: language, style: style, rewrite: rewrite, tone: tone, personal: personal)
+            return prefix.isEmpty ? rest : prefix + " " + rest
+        }
+        return Self.finish(raw: r.text, rewritten: r.rewrite, personal: personal)
+    }
+
+    /// Live dictation: transcribes one finished piece, without the rewrite.
+    public func transcribePiece(wav: Data, language: String, personal: Personal = Personal()) async throws -> String {
+        if let r = try await dictateRequest(wav: wav, language: language, system: nil, vocab: personal.vocab, prefix: "") { return r.text }
+        return try await transcribe(wav: wav, language: language, vocab: personal.vocab)
+    }
+
+    /// POST /dictate. Returns nil when the server doesn't have it (404/405).
+    func dictateRequest(wav: Data, language: String, system: String?, vocab: [String], prefix: String) async throws -> (text: String, rewrite: String?)? {
         let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
         var body = Data()
         func line(_ s: String) { body.append(contentsOf: Array((s + "\r\n").utf8)) }
@@ -150,20 +167,20 @@ public struct CloudClient: Sendable {
         body.append(wav)
         line("")
         if language == "pl" || language == "en" { field("language", language) }
-        if rewrite { field("system", TextRules.systemPrompt(style, tone: tone, words: personal.words)) }
-        if !personal.vocab.isEmpty { field("vocab", personal.vocab.joined(separator: "\n")) }
+        if let system { field("system", system) }
+        if !vocab.isEmpty { field("vocab", vocab.joined(separator: "\n")) }
+        if !prefix.isEmpty { field("prefix", prefix) }
         line("--\(boundary)--")
         let data: Data
         do {
             data = try await call("POST", "/dictate", contentType: "multipart/form-data; boundary=\(boundary)", body: body, timeout: 40)
         } catch let e as CloudError where e.kind == .server && (e.message.hasSuffix("404") || e.message.hasSuffix("405")) {
-            return try await dictate(wav: wav, language: language, style: style, rewrite: rewrite, tone: tone, personal: personal)
+            return nil
         }
         guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw CloudError(.server, "unexpected response")
         }
-        let raw = (j["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return Self.finish(raw: raw, rewritten: j["rewrite"] as? String, personal: personal)
+        return ((j["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines), j["rewrite"] as? String)
     }
 
     /// Snippets first, then safe cleanup, then the AI rewrite if it passes the guard, then replacements.

@@ -68,6 +68,12 @@ class Recorder(private val onLevel: (Float) -> Unit) {
         return true
     }
 
+    /** Live dictation: PCM captured so far from [byteOffset] on. */
+    fun copyFrom(byteOffset: Int): ByteArray = synchronized(pcm) {
+        val all = pcm.toByteArray()
+        if (byteOffset >= all.size) ByteArray(0) else all.copyOfRange(byteOffset, all.size)
+    }
+
     /** Stops and returns the captured PCM (16-bit little-endian). */
     fun stop(): ByteArray {
         running = false
