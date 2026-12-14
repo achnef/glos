@@ -233,7 +233,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         showPanel()
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         levelTimer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
-            self?.panel.wave.push(CGFloat(Shared.level))
+            self?.panel.push(CGFloat(Shared.level))
         }
         timeout = Timer.scheduledTimer(withTimeInterval: 110, repeats: false) { [weak self] _ in self?.finish() }
     }
@@ -293,9 +293,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     /// Live dictation: shows the words recognised so far while the person is still speaking.
     private func showPartial() {
         guard state == .listening || state == .writing else { return }
-        let text = Shared.partial
-        guard !text.isEmpty else { return }
-        panel.setLabel(text.count > 90 ? "…" + String(text.suffix(90)) : text)
+        panel.setCaption(Shared.partial)
     }
 
     private func polishWords(_ n: Int) -> String {
@@ -499,6 +497,9 @@ final class ListeningPanel: UIView {
     let cancel = UIButton(type: .system)
     let done = UIButton(type: .custom)
     private let label = UILabel()
+    /// Live caption: the words recognised so far, large, in place of the waveform.
+    private let caption = UILabel()
+    private let miniWave = WaveView()
     private let spinner = UIActivityIndicatorView(style: .medium)
 
     override init(frame: CGRect) {
@@ -506,6 +507,13 @@ final class ListeningPanel: UIView {
         label.font = .systemFont(ofSize: 14, weight: .medium)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
+        caption.font = .systemFont(ofSize: 19, weight: .medium)
+        caption.textColor = .label
+        caption.textAlignment = .center
+        caption.numberOfLines = 3
+        caption.lineBreakMode = .byTruncatingHead
+        caption.isHidden = true
+        miniWave.isHidden = true
 
         cancel.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)), for: .normal)
         cancel.tintColor = .label
@@ -517,7 +525,7 @@ final class ListeningPanel: UIView {
         done.layer.cornerRadius = 26
         done.accessibilityLabel = L("Gotowe", "Done")
 
-        for v in [wave, label, cancel, done, spinner] as [UIView] {
+        for v in [wave, caption, miniWave, label, cancel, done, spinner] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -526,6 +534,14 @@ final class ListeningPanel: UIView {
             wave.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
             wave.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -28),
             wave.heightAnchor.constraint(equalToConstant: 72),
+            caption.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
+            caption.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
+            caption.topAnchor.constraint(equalTo: topAnchor, constant: 14),
+            caption.bottomAnchor.constraint(lessThanOrEqualTo: cancel.topAnchor, constant: -10),
+            miniWave.leadingAnchor.constraint(equalTo: cancel.trailingAnchor, constant: 12),
+            miniWave.trailingAnchor.constraint(equalTo: done.leadingAnchor, constant: -12),
+            miniWave.centerYAnchor.constraint(equalTo: cancel.centerYAnchor),
+            miniWave.heightAnchor.constraint(equalToConstant: 36),
             spinner.centerXAnchor.constraint(equalTo: wave.centerXAnchor),
             spinner.centerYAnchor.constraint(equalTo: wave.centerYAnchor),
             cancel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
@@ -546,10 +562,37 @@ final class ListeningPanel: UIView {
 
     func setLabel(_ text: String) { label.text = text }
 
+    /// Shows the live caption; the waveform shrinks into the bottom bar.
+    func setCaption(_ text: String) {
+        guard !text.isEmpty else { return }
+        caption.text = text
+        caption.isHidden = false
+        wave.isHidden = true
+        if !spinner.isAnimating {
+            miniWave.isHidden = false
+            miniWave.active = true
+            label.isHidden = true
+        }
+    }
+
+    /// The level meter that is currently visible.
+    func push(_ level: CGFloat) {
+        if miniWave.isHidden { wave.push(level) } else { miniWave.push(level) }
+    }
+
+    private func resetCaption() {
+        caption.text = nil
+        caption.isHidden = true
+        miniWave.isHidden = true
+        miniWave.active = false
+        label.isHidden = false
+    }
+
     func showListening(_ text: String) {
         let dark = traitCollection.userInterfaceStyle == .dark
         done.backgroundColor = dark ? .white : .black
         done.tintColor = dark ? .black : .white
+        resetCaption()
         label.text = text
         wave.isHidden = false
         wave.active = true
@@ -560,9 +603,12 @@ final class ListeningPanel: UIView {
 
     func showWriting(_ text: String) {
         label.text = text
+        label.isHidden = false
+        miniWave.isHidden = true
         wave.active = false
         wave.isHidden = true
-        spinner.startAnimating()
+        // Keep the live caption visible while the final text is written.
+        if caption.isHidden { spinner.startAnimating() } else { spinner.stopAnimating() }
         cancel.isHidden = true
         done.isHidden = true
     }

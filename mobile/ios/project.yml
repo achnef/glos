@@ -39,6 +39,7 @@ targets:
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         NSSupportsLiveActivities: true
+        NSSpeechRecognitionUsageDescription: "Głos pokazuje Twoje słowa na żywo podczas dyktowania, rozpoznając mowę wyłącznie na telefonie. / Głos shows your words live while you dictate, recognising speech only on the phone."
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false

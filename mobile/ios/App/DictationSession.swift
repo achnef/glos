@@ -1,6 +1,7 @@
 import ActivityKit
 import AVFoundation
 import GlosCore
+import Speech
 import UIKit
 
 /// Keeps the microphone ready while you use other apps, so the Głos keyboard can dictate.
@@ -63,6 +64,8 @@ final class DictationSession: ObservableObject {
     func start() {
         guard !active else { lastUse = Date(); return }
         lastError = nil
+        // Live caption: Apple's speech recognition on the phone (asked once, while the app is open).
+        if SFSpeechRecognizer.authorizationStatus() == .notDetermined { SFSpeechRecognizer.requestAuthorization { _ in } }
         do {
             let s = AVAudioSession.sharedInstance()
             try s.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetooth])
@@ -216,12 +219,14 @@ final class DictationSession: ObservableObject {
     private func startLive() {
         stopLive()
         Shared.partial = ""
+        startCaption()
         liveTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.liveTick() }
         }
     }
 
     private func stopLive() {
+        stopCaption()
         liveGen += 1
         liveTimer?.invalidate()
         liveTimer = nil
@@ -251,9 +256,51 @@ final class DictationSession: ObservableObject {
             let text = await task.value
             guard gen == self.liveGen, index < self.liveParts.count else { return } // a newer dictation started
             self.liveParts[index] = text ?? ""
+            // The on-device caption is word by word; the pieces only fill in when it isn't available.
+            guard self.captionTask == nil else { return }
             Shared.partial = self.liveParts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
             DarwinBus.post(DarwinBus.partial)
         }
+    }
+
+    // MARK: live caption (on-device Apple speech recognition, preview only)
+
+    private var captionRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var captionTask: SFSpeechRecognitionTask?
+    private var lastCaptionPost = Date.distantPast
+
+    /// Word-by-word preview while the person speaks. Runs only on the phone (never sends audio to Apple);
+    /// the final text still comes from Głos Cloud. Skipped when on-device recognition isn't available.
+    private func startCaption() {
+        guard SFSpeechRecognizer.authorizationStatus() == .authorized else { return }
+        let locale = Locale(identifier: Shared.language == "en" ? "en-US" : "pl-PL")
+        guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable,
+              recognizer.supportsOnDeviceRecognition else { return }
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        request.requiresOnDeviceRecognition = true
+        request.addsPunctuation = true
+        request.taskHint = .dictation
+        captionRequest = request
+        buffer.onBuffer = { [weak request] pcm in request?.append(pcm) }
+        let gen = liveGen
+        captionTask = recognizer.recognitionTask(with: request) { [weak self] result, _ in
+            guard let text = result?.bestTranscription.formattedString, !text.isEmpty else { return }
+            Task { @MainActor in
+                guard let self, gen == self.liveGen, Date().timeIntervalSince(self.lastCaptionPost) > 0.15 else { return }
+                self.lastCaptionPost = Date()
+                Shared.partial = text
+                DarwinBus.post(DarwinBus.partial)
+            }
+        }
+    }
+
+    private func stopCaption() {
+        buffer.onBuffer = nil
+        captionRequest?.endAudio()
+        captionTask?.cancel()
+        captionRequest = nil
+        captionTask = nil
     }
 
     // MARK: dictating inside the app (Scratchpad)
@@ -372,6 +419,13 @@ final class SampleBuffer: @unchecked Sendable {
 
     var capturing: Bool { lock.lock(); defer { lock.unlock() }; return on }
 
+    /// Live caption: receives the microphone's own buffers while capturing.
+    private var forward: ((AVAudioPCMBuffer) -> Void)?
+    var onBuffer: ((AVAudioPCMBuffer) -> Void)? {
+        get { lock.lock(); defer { lock.unlock() }; return forward }
+        set { lock.lock(); forward = newValue; lock.unlock() }
+    }
+
     /// Samples captured so far from `index` on (live dictation reads the part not yet sent).
     func copy(from index: Int) -> [Int16] {
         lock.lock(); defer { lock.unlock() }
@@ -393,6 +447,7 @@ final class SampleBuffer: @unchecked Sendable {
 
     func process(_ pcm: AVAudioPCMBuffer, converter: AVAudioConverter, target: AVAudioFormat) {
         guard capturing else { return }
+        onBuffer?(pcm)
         // Level for the keyboard's waveform.
         if let ch = pcm.floatChannelData?[0], pcm.frameLength > 0 {
             var sum: Float = 0
