@@ -102,21 +102,51 @@ final class DictationSession: ObservableObject {
         }
     }
 
+    // MARK: dictating inside the app (Scratchpad)
+
+    @Published private(set) var recordingHere = false
+
+    /// Starts listening for the app itself (not the keyboard). Returns false if the microphone couldn't start.
+    @discardableResult
+    func startHere() -> Bool {
+        if !active { start() }
+        guard active else { return false }
+        recordingHere = true
+        beginCapture()
+        return true
+    }
+
+    func cancelHere() {
+        guard recordingHere else { return }
+        recordingHere = false
+        buffer.stop()
+    }
+
+    /// Stops listening and hands back (text, error code) for the Scratchpad.
+    func finishHere(_ done: @escaping @MainActor (String, String) -> Void) {
+        guard recordingHere else { return }
+        recordingHere = false
+        finish(style: .notes, keepHistory: false, done)
+    }
+
     private func endCapture() {
+        finish(style: Shared.style, keepHistory: true) { text, err in
+            Shared.publish(result: text, error: err)
+            DarwinBus.post(DarwinBus.done)
+        }
+    }
+
+    private func finish(style: TextRules.Style, keepHistory: Bool, _ deliver: @escaping @MainActor (String, String) -> Void) {
         guard active, buffer.capturing else { return }
         lastUse = Date()
         let samples = buffer.stop()
-        if Wav.durationMs(sampleCount: samples.count) < 350 {
-            Shared.publish(result: "", error: "short"); DarwinBus.post(DarwinBus.done); return
-        }
-        if buffer.peak < 0.03 {
-            Shared.publish(result: "", error: "silence"); DarwinBus.post(DarwinBus.done); return
-        }
+        if Wav.durationMs(sampleCount: samples.count) < 350 { deliver("", "short"); return }
+        if buffer.peak < 0.03 { deliver("", "silence"); return }
         busy = true
         job += 1
         let myJob = job
         let server = Shared.server
-        let language = Shared.language, style = Shared.style, rewrite = Shared.rewrite
+        let language = Shared.language, rewrite = Shared.rewrite
         let tone = Shared.toneFor(style)
         let personal = Store.shared.personal
         let durationMs = Wav.durationMs(sampleCount: samples.count)
@@ -125,8 +155,8 @@ final class DictationSession: ObservableObject {
             do {
                 let token = try await Account.shared.bearer()
                 let client = CloudClient(server: server, code: token)
-                text = try await client.dictate(wav: Wav.data(samples: samples), language: language, style: style,
-                                                rewrite: rewrite, tone: tone, personal: personal)
+                text = try await client.dictateFast(wav: Wav.data(samples: samples), language: language, style: style,
+                                                    rewrite: rewrite, tone: tone, personal: personal)
             } catch let e as CloudError {
                 err = Self.code(for: e.kind)
             } catch let e as AuthError {
@@ -134,7 +164,7 @@ final class DictationSession: ObservableObject {
             } catch {
                 err = "server"
             }
-            if !text.isEmpty && Shared.saveHistory {
+            if keepHistory && !text.isEmpty && Shared.saveHistory {
                 Store.shared.addHistory(HistoryItem(ts: Date().timeIntervalSince1970, app: style == .chat ? "Czat" : "",
                                                     text: text, words: TextRules.wordCount(text), ms: durationMs))
             }
@@ -142,8 +172,7 @@ final class DictationSession: ObservableObject {
                 guard myJob == self.job else { return }
                 self.busy = false
                 if !text.isEmpty { Shared.wordsTotal += TextRules.wordCount(text) }
-                Shared.publish(result: text, error: err)
-                DarwinBus.post(DarwinBus.done)
+                deliver(text, err)
                 self.historyVersion += 1
             }
         }

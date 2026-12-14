@@ -79,7 +79,7 @@ struct ScreenHeader<Trailing: View>: View {
 
 // MARK: - Root
 
-enum AppTab: Hashable { case dictation, voice, account }
+enum AppTab: Hashable { case dictation, notes, voice, account }
 
 struct RootView: View {
     @EnvironmentObject var model: AppModel
@@ -89,10 +89,14 @@ struct RootView: View {
     var body: some View {
         ZStack {
             page(.dictation) { HomeView() }
+            page(.notes) { ScratchpadView() }
             page(.voice) { MyVoiceView() }
             page(.account) { SettingsView() }
         }
-        .safeAreaInset(edge: .bottom) { TabPill(tab: $tab) }
+        .safeAreaInset(edge: .bottom) {
+            if !model.editingNote { TabPill(tab: $tab).transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
+        .animation(.easeInOut(duration: 0.2), value: model.editingNote)
         .background(Color.paper.ignoresSafeArea())
         .onChange(of: phase) { p in
             if p == .active { model.reload(); if model.signedIn { Task { await model.sync() } } }
@@ -115,6 +119,7 @@ struct TabPill: View {
     var body: some View {
         HStack(spacing: 4) {
             item(.dictation, "mic", L("Dyktowanie", "Dictation"))
+            item(.notes, "note.text", L("Notatki", "Scratchpad"))
             item(.voice, "person.text.rectangle", L("Mój głos", "My Voice"))
             item(.account, "person.crop.circle", L("Konto", "Account"))
         }
@@ -122,7 +127,7 @@ struct TabPill: View {
         .background(.regularMaterial, in: Capsule())
         .overlay(Capsule().stroke(Color.primary.opacity(0.08)))
         .shadow(color: .black.opacity(0.08), radius: 18, y: 6)
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 16)
         .padding(.bottom, 2)
     }
 
@@ -495,6 +500,12 @@ struct HistoryRow: View {
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                     } label: { Label(copied ? L("Skopiowano", "Copied") : L("Kopiuj", "Copy"), systemImage: copied ? "checkmark" : "doc.on.doc") }
                         .buttonStyle(PillButtonStyle(compact: true))
+                    Button { model.saveNote(Note(text: item.text)); UINotificationFeedbackGenerator().notificationOccurred(.success) } label: {
+                        Label(L("Do notatki", "To note"), systemImage: "note.text.badge.plus").font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 14).frame(height: 34)
+                            .background(Color.primary.opacity(0.07), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
                     Button(role: .destructive) { Store.shared.deleteHistory(item.ts); model.reload() } label: {
                         Label(L("Usuń", "Delete"), systemImage: "trash").font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 14).frame(height: 34)

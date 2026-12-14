@@ -36,12 +36,41 @@ final class AppModel: ObservableObject {
     @Published var entries = Store.shared.entries
     @Published var history = Store.shared.history
     @Published var syncing = false
+    @Published var notes = Store.shared.notes
+    /// Hides the tab bar while a note is open.
+    @Published var editingNote = false
+    private var notesSync: Task<Void, Never>?
 
     func reload() {
         signedIn = Account.shared.signedIn
         email = Account.shared.email
         entries = Store.shared.entries
         history = Store.shared.history
+        notes = Store.shared.notes
+    }
+
+    func saveNote(_ n: Note) {
+        Store.shared.saveNote(n)
+        notes = Store.shared.notes
+        scheduleNotesSync()
+    }
+
+    func deleteNote(_ id: String) {
+        Store.shared.deleteNote(id)
+        notes = Store.shared.notes
+        scheduleNotesSync()
+    }
+
+    /// Pushes note edits a moment after typing stops.
+    private func scheduleNotesSync() {
+        guard signedIn else { return }
+        notesSync?.cancel()
+        notesSync = Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled else { return }
+            try? await Account.shared.syncNotes()
+            notes = Store.shared.notes
+        }
     }
 
     func sync() async {
