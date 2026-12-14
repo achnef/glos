@@ -11,6 +11,14 @@
   },
   "rewrites": [
     {
+      "source": "/__/auth/:path*",
+      "destination": "https://glos-9eccc.firebaseapp.com/__/auth/:path*"
+    },
+    {
+      "source": "/__/firebase/:path*",
+      "destination": "https://glos-9eccc.firebaseapp.com/__/firebase/:path*"
+    },
+    {
       "source": "/v1/(.*)",
       "destination": "/api/v1/$1"
     }
