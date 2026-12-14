@@ -1,11 +1,19 @@
 name: iOS TestFlight
 
 # Archives the iPhone/iPad app with its keyboard and uploads it to TestFlight.
-# Runs on version tags (v1.2.3) or by hand from the Actions tab.
+# Runs on every merge to main that touches the iPhone app, on version tags (v1.2.3),
+# or by hand from the Actions tab.
 on:
   push:
+    branches: [main]
+    paths: ["mobile/ios/**", ".github/workflows/ios-release.yml"]
     tags: ["v*"]
   workflow_dispatch:
+
+# A newer merge replaces a build that is still waiting or running.
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: true
 
 jobs:
   testflight:
@@ -48,10 +56,13 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.2.0' }}
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
         run: |
           set -o pipefail
           V="${VERSION#v}"
+          # Without a tag, use the version in project.yml; the build number still goes up every run.
+          if [ -z "$V" ]; then V="$(sed -n 's/.*MARKETING_VERSION: *"\{0,1\}\([0-9.]*\).*/\1/p' project.yml | head -1)"; fi
+          echo "Version $V (build ${{ github.run_number }})"
           # Archive without signing: a development profile needs a registered
           # device, and TestFlight only needs the distribution signature that
           # the export step below adds.

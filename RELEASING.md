@@ -12,6 +12,8 @@ git tag v0.2.0 && git push origin v0.2.0
 | **Android release** | Signed `.aab` and `.apk` | Google Play (internal testing) + `.apk` on the GitHub Release |
 | **iOS TestFlight** | iPhone + iPad app with the Głos keyboard | TestFlight |
 
+**iOS TestFlight also runs by itself** on every merge to `main` that changes `mobile/ios/`, using the version in `mobile/ios/project.yml` and a new build number each time.
+
 Each workflow can also be started by hand: GitHub → Actions → pick it → **Run workflow**.
 Phones, tablets (Android tablets, foldables, iPad) and computers are all covered by these three.
 
