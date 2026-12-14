@@ -175,6 +175,20 @@ class Account(context: Context) {
             if (cloud.has("rewrite")) prefs.rewrite = cloud.optBoolean("rewrite", true)
             cloud.optJSONObject("tones")?.let { t -> t.keys().forEach { k -> prefs.setTone(k, t.optString(k)) } }
         } else pushSettings()
+        try { syncNotes(data) } catch (_: Exception) {}
+    }
+
+    /** Merges Scratchpad notes with the cloud: the latest edit of each note wins on every device. */
+    fun syncNotes(data: GlosData) {
+        val token = accessToken() ?: return
+        val h = mapOf("Authorization" to "Bearer $token")
+        val (code, body) = http("GET", "${api()}/notes", null, h)
+        if (code !in 200..299) return
+        val remote = JSONArray(body).let { a -> (0 until a.length()).mapNotNull { Note.fromJson(a.getJSONObject(it)) } }
+        val (all, push) = Note.merge(data.allNotes(), remote)
+        if (push.isNotEmpty()) http("POST", "${api()}/notes", JSONArray().apply { push.forEach { put(it.toJson()) } }.toString(), h)
+        // Keep any edit made while this was running.
+        data.setAllNotes(Note.merge(data.allNotes(), all).first)
     }
 
     fun pushSettings() {

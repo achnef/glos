@@ -12,6 +12,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,37 +98,73 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class Tab4 { HOME, WORDS, STYLES, SETTINGS }
+private enum class Tab4 { HOME, NOTES, VOICE, SETTINGS }
 
 @Composable
 fun GlosApp(a: MainActivity, tick: Int) {
     var tab by remember { mutableStateOf(Tab4.HOME) }
+    var editing by remember { mutableStateOf(false) }
     val t = a::t
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                listOf(
-                    Triple(Tab4.HOME, Icons.Default.Home, t("Start", "Home")),
-                    Triple(Tab4.WORDS, Icons.Default.Edit, t("Słownik", "Dictionary")),
-                    Triple(Tab4.STYLES, Icons.Default.Star, t("Style", "Styles")),
-                    Triple(Tab4.SETTINGS, Icons.Default.Settings, t("Ustawienia", "Settings")),
-                ).forEach { (id, icon, label) ->
-                    NavigationBarItem(selected = tab == id, onClick = { tab = id }, icon = { Icon(icon, null) }, label = { Text(label) })
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // Tablets and foldables: keep a comfortable reading width, centred.
+        Box(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Box(Modifier.widthIn(max = 760.dp).fillMaxSize().padding(bottom = if (editing) 0.dp else 84.dp)) {
+                when (tab) {
+                    Tab4.HOME -> HomeScreen(a, tick)
+                    Tab4.NOTES -> NotesScreen(a, tick) { editing = it }
+                    Tab4.VOICE -> VoiceScreen(a, tick)
+                    Tab4.SETTINGS -> SettingsScreen(a, tick)
                 }
             }
-        },
-    ) { pad ->
-        // Tablets and foldables: keep a comfortable reading width, centred.
-        Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-          Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
-            when (tab) {
-                Tab4.HOME -> HomeScreen(a, tick)
-                Tab4.WORDS -> WordsScreen(a, tick)
-                Tab4.STYLES -> key(tick) { StylesScreen(a) }
-                Tab4.SETTINGS -> SettingsScreen(a, tick)
+        }
+        // Floating pill tab bar.
+        AnimatedVisibility(!editing, modifier = Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
+            Row(
+                Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp, vertical = 8.dp)
+                    .widthIn(max = 520.dp).fillMaxWidth()
+                    .shadow(16.dp, CircleShape, clip = false)
+                    .clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                listOf(
+                    Triple(Tab4.HOME, R.drawable.ic_mic, t("Dyktowanie", "Dictation")),
+                    Triple(Tab4.NOTES, R.drawable.ic_note, t("Notatki", "Scratchpad")),
+                    Triple(Tab4.VOICE, R.drawable.ic_book, t("Mój głos", "My Voice")),
+                    Triple(Tab4.SETTINGS, R.drawable.ic_person, t("Konto", "Account")),
+                ).forEach { (id, icon, label) ->
+                    val on = tab == id
+                    Column(
+                        Modifier.weight(1f).clip(CircleShape)
+                            .background(if (on) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else Color.Transparent)
+                            .clickable { tab = id }.padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+                        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (on) 1f else 0.7f))
+                    }
+                }
             }
-          }
+        }
+    }
+}
+
+/** My Voice: dictionary and style in one place. */
+@Composable
+private fun VoiceScreen(a: MainActivity, tick: Int) {
+    var page by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+            listOf(a.t("Słownik", "Dictionary"), a.t("Styl", "Style")).forEachIndexed { i, label ->
+                SegmentedButton(selected = page == i, onClick = { page = i }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            if (page == 0) WordsScreen(a, tick) else key(tick) { StylesScreen(a) }
         }
     }
 }
@@ -131,11 +175,7 @@ fun GlosApp(a: MainActivity, tick: Int) {
 private fun Header(title: String, sub: String? = null) {
     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Glos.Cobalt), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_launcher_foreground), null, tint = Color.White, modifier = Modifier.size(54.dp))
-            }
-            Spacer(Modifier.width(10.dp))
-            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Text(title, style = MaterialTheme.typography.headlineMedium)
         }
         if (sub != null) Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
     }
@@ -145,10 +185,9 @@ private fun Header(title: String, sub: String? = null) {
 private fun Section(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) { Column(Modifier.padding(18.dp)) { content() } }
+    ) { Column(Modifier.padding(20.dp)) { content() } }
 }
 
 // ---------------------------------------------------------------- home
@@ -169,7 +208,7 @@ private fun HomeScreen(a: MainActivity, tick: Int) {
     val shown = history.filter { query.isBlank() || it.text.contains(query, true) || it.app.contains(query, true) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { Header("Głos", if (ready) t("Przytrzymaj niebieski dymek nad klawiaturą i mów.", "Hold the blue bubble above your keyboard and speak.") else null) }
+        item { Header("Głos", if (ready) t("Przytrzymaj mikrofon na klawiaturze Głos albo dymek i mów.", "Hold the mic on the Głos keyboard, or the bubble, and speak.") else null) }
         item { AnimatedVisibility(!ready) { SetupCard(a, bubble || kb, mic, code) } }
         item { StatsHero(a, stats) }
         item { TryCard(a) }
@@ -272,21 +311,25 @@ private fun StatsHero(a: MainActivity, s: Stats) {
     }
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(Glos.Cobalt, Glos.CobaltDeep))),
+            .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(22.dp)) {
-            Text(t("W tym tygodniu", "This week"), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+            Text(
+                if (s.streak > 0) t("${s.streak} ${if (s.streak == 1) "dzień" else "dni"} z rzędu 🔥", "${s.streak} day streak 🔥") else t("Zacznij serię dziś 🔥", "Start a streak today 🔥"),
+                style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 10.dp),
+            )
+            Text(t("W tym tygodniu", "This week"), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("%,d".format(words).replace(',', ' '), color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp)
-                Text(" " + t("słów", "words"), color = Color.White.copy(alpha = 0.85f), fontSize = 18.sp, modifier = Modifier.padding(bottom = 9.dp))
+                Text("%,d".format(words).replace(',', ' '), color = MaterialTheme.colorScheme.onSurface, fontSize = 46.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp)
+                Text(" " + t("słów", "words"), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f), fontSize = 18.sp, modifier = Modifier.padding(bottom = 9.dp))
             }
             // weekly bars
             Row(Modifier.fillMaxWidth().height(86.dp).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 s.days.forEachIndexed { i, v ->
                     val h by animateFloatAsState(if (v == 0) 0.06f else v / max.toFloat(), tween(700, delayMillis = i * 60), label = "bar$i")
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        Box(Modifier.fillMaxWidth().fillMaxHeight(h * 0.78f).clip(RoundedCornerShape(6.dp)).background(if (i == 6) Color.White else Color.White.copy(alpha = 0.45f)))
-                        Text(dayNames[i], color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                        Box(Modifier.fillMaxWidth().fillMaxHeight(h * 0.78f).clip(RoundedCornerShape(6.dp)).background(if (i == 6) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)))
+                        Text(dayNames[i], color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
@@ -301,9 +344,9 @@ private fun StatsHero(a: MainActivity, s: Stats) {
 
 @Composable
 private fun MiniStat(m: Modifier, value: String, label: String) {
-    Column(m.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(value, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text(label, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(m.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -327,11 +370,10 @@ private fun HistoryRow(a: MainActivity, h: HistoryItem, onDelete: () -> Unit) {
     var copied by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).animateContentSize().clickable { open = !open },
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(h.ts)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (h.app.isNotBlank()) {
@@ -348,6 +390,7 @@ private fun HistoryRow(a: MainActivity, h: HistoryItem, onDelete: () -> Unit) {
                     OutlinedButton(onClick = { clip.setText(AnnotatedString(h.text)); copied = true }) {
                         Text(if (copied) a.t("Skopiowano", "Copied") else a.t("Kopiuj", "Copy"))
                     }
+                    OutlinedButton(onClick = { a.data.saveNote(java.util.UUID.randomUUID().toString(), h.text); a.syncInBackground() }) { Text(a.t("Do notatki", "To note")) }
                     TextButton(onClick = onDelete) { Icon(Icons.Default.Delete, null); Spacer(Modifier.width(4.dp)); Text(a.t("Usuń", "Delete")) }
                 }
             }

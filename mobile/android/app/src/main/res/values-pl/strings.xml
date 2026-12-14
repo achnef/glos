@@ -100,4 +100,7 @@
     <string name="kb_option_title">Wolisz klawiaturę?</string>
     <string name="kb_option_text">Zamiast dymka możesz też używać klawiatury Głos.</string>
     <string name="kb_option_button">Ustaw klawiaturę Głos</string>
+    <string name="kb_cancel">Anuluj</string>
+    <string name="kb_done">Gotowe</string>
+    <string name="kb_tap_done">Słucham… stuknij ✓, gdy skończysz</string>
 </resources>

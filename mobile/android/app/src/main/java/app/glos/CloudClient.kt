@@ -48,6 +48,40 @@ class CloudClient(baseUrl: String, private val code: String) {
         return parseChat(call("POST", "/chat/completions", "application/json; charset=utf-8", body, 15_000))
     }
 
+    /**
+     * Dictation in one round trip: the server transcribes and (when [system] is given) rewrites.
+     * Returns (raw transcript, rewrite or null), or null when the server has no /dictate yet.
+     */
+    fun dictate(wav: ByteArray, language: String, system: String?): Pair<String, String?>? {
+        val form = Multipart().file("file", "audio.wav", "audio/wav", wav)
+        if (language == "pl" || language == "en") form.field("language", language)
+        if (!system.isNullOrBlank()) form.field("system", system)
+        val body = try {
+            call("POST", "/dictate", form.contentType, form.build(), 40_000)
+        } catch (e: CloudError) {
+            if (e.kind == CloudError.Kind.SERVER && (e.message?.endsWith("404") == true || e.message?.endsWith("405") == true)) return null
+            throw e
+        }
+        return try {
+            val j = JSONObject(body)
+            j.optString("text", "").trim() to (if (j.isNull("rewrite")) null else j.optString("rewrite"))
+        } catch (e: org.json.JSONException) {
+            throw CloudError(CloudError.Kind.SERVER, "unexpected response")
+        }
+    }
+
+    /** Opens the connection and wakes the server while the person is still speaking. Errors are ignored. */
+    fun warm() {
+        for (path in listOf("/dictate", "/chat/completions")) {
+            try {
+                val c = URL(base + path).openConnection() as HttpURLConnection
+                c.connectTimeout = 5_000; c.readTimeout = 5_000
+                c.responseCode
+                c.disconnect()
+            } catch (_: Exception) {}
+        }
+    }
+
     private fun call(method: String, path: String, contentType: String?, body: ByteArray?, readTimeoutMs: Int): String {
         if (code.isBlank()) throw CloudError(CloudError.Kind.NO_CODE, "no access code")
         if (!base.startsWith("https://") && !base.startsWith("http://")) {

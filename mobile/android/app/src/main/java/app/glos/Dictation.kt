@@ -5,18 +5,27 @@ import android.content.pm.PackageManager
 
 /** Speech → clean text through Głos Cloud. Shared by the floating bubble and the keyboard. Call off the main thread. */
 object Dictation {
-    fun run(context: Context, prefs: Prefs, pcm: ByteArray, packageName: String?): Result<String> = try {
+    fun run(
+        context: Context, prefs: Prefs, pcm: ByteArray, packageName: String?,
+        styleOverride: TextRules.Style? = null, keepHistory: Boolean = true,
+    ): Result<String> = try {
         val data = GlosData(context)
         val token = try { Account(context).bearer() } catch (e: AuthError) {
             throw CloudError(if (e.kind == AuthError.Kind.WRONG_LOGIN) CloudError.Kind.BAD_CODE else CloudError.Kind.NETWORK, e.message ?: "auth")
         }
         val client = CloudClient(prefs.serverUrl, token)
-        val raw = client.transcribe(Wav.fromPcm16(pcm), prefs.language)
+        val style = styleOverride ?: TextRules.styleFor(packageName)
+        val wav = Wav.fromPcm16(pcm)
+        val system = if (prefs.rewrite) TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word }) else null
+        // One round trip when the server supports it; otherwise transcribe, then rewrite.
+        val fast = client.dictate(wav, prefs.language, system)
+        val raw = fast?.first ?: client.transcribe(wav, prefs.language)
         val snippet = TextRules.matchSnippet(raw, data.snippets().map { it.trigger to it.text })
         val text = snippet ?: run {
             val base = TextRules.basic(raw)
-            val style = TextRules.styleFor(packageName)
-            val rewritten = if (prefs.rewrite && base.isNotEmpty()) {
+            val rewritten = if (fast != null) {
+                fast.second?.let { if (base.isNotEmpty()) TextRules.acceptRewrite(base, it) else base } ?: base
+            } else if (prefs.rewrite && TextRules.wordCount(base) > 2) {
                 try {
                     val prompt = TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word })
                     TextRules.acceptRewrite(base, client.chat(prompt, base))
@@ -27,7 +36,7 @@ object Dictation {
             } else base
             TextRules.applyReplacements(rewritten, data.replacements().map { it.from to it.to })
         }
-        if (text.isNotBlank() && prefs.saveHistory) {
+        if (keepHistory && text.isNotBlank() && prefs.saveHistory) {
             data.addHistory(HistoryItem(System.currentTimeMillis(), appLabel(context, packageName), text, TextRules.wordCount(text), Wav.durationMs(pcm.size)))
         }
         Result.success(text)
@@ -35,6 +44,12 @@ object Dictation {
         Result.failure(e)
     } catch (e: Exception) {
         Result.failure(CloudError(CloudError.Kind.SERVER, e.message ?: "error"))
+    }
+
+    /** Called when recording starts: refreshes the sign-in and warms the connection. Call off the main thread. */
+    fun warm(context: Context, prefs: Prefs) {
+        val token = try { Account(context).bearer() } catch (_: Exception) { return }
+        CloudClient(prefs.serverUrl, token).warm()
     }
 
     fun toneFor(prefs: Prefs, style: TextRules.Style): TextRules.Tone? {
