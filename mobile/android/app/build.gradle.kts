@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "app.glos"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.glos"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         // CI sets these for store builds; local builds stay at 1 / 0.2.0.
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "0.2.0"
