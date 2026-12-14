@@ -8,10 +8,20 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object Glos {
+    val Paper = Color(0xFFF3F3EF)
+    val PaperNight = Color(0xFF141413)
+    val Card = Color(0xFFFFFFFF)
+    val CardNight = Color(0xFF262624)
+    val Ink = Color(0xFF141413)
+    val InkNight = Color(0xFFF3F3EF)
+    val Lavender = Color(0xFFE8DCFF)
+    val LavenderNight = Color(0xFF453B66)
+    val Ember = Color(0xFFF2AB54)
     val Cobalt = Color(0xFF3355FF)
     val CobaltDeep = Color(0xFF1F33B8)
     val CobaltSoft = Color(0xFFEEF1FF)
@@ -25,23 +35,24 @@ object Glos {
 fun GlosTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val colors = if (dark) darkColorScheme(
-        primary = Glos.Cobalt, onPrimary = Color.White, primaryContainer = Color(0xFF1A2450), onPrimaryContainer = Glos.Accent,
-        background = Glos.Night, onBackground = Color(0xFFEEF1FA), surface = Glos.Night, onSurface = Color(0xFFEEF1FA),
-        surfaceVariant = Glos.Night2, onSurfaceVariant = Color(0xFF9AA3BD), surfaceContainer = Glos.Night2,
-        surfaceContainerHigh = Color(0xFF1C2442), outline = Color(0xFF2A3456), outlineVariant = Color(0xFF222B47),
-        secondaryContainer = Color(0xFF1A2450), onSecondaryContainer = Glos.Accent,
+        primary = Glos.InkNight, onPrimary = Glos.PaperNight, primaryContainer = Glos.LavenderNight, onPrimaryContainer = Glos.InkNight,
+        background = Glos.PaperNight, onBackground = Glos.InkNight, surface = Glos.PaperNight, onSurface = Glos.InkNight,
+        surfaceVariant = Glos.CardNight, onSurfaceVariant = Color(0xFFB5B4AE), surfaceContainer = Glos.CardNight,
+        surfaceContainerHigh = Color(0xFF302F2C), outline = Color(0xFF4A4945), outlineVariant = Color(0xFF33322F),
+        secondaryContainer = Glos.LavenderNight, onSecondaryContainer = Glos.InkNight,
     ) else lightColorScheme(
-        primary = Glos.Cobalt, onPrimary = Color.White, primaryContainer = Glos.CobaltSoft, onPrimaryContainer = Color(0xFF1A2A8F),
-        background = Color(0xFFF5F7FC), onBackground = Glos.Night, surface = Color(0xFFF5F7FC), onSurface = Glos.Night,
-        surfaceVariant = Color.White, onSurfaceVariant = Color(0xFF555E72), surfaceContainer = Color.White,
-        surfaceContainerHigh = Color.White, outline = Color(0xFFC9D0E0), outlineVariant = Color(0xFFE3E7F0),
-        secondaryContainer = Glos.CobaltSoft, onSecondaryContainer = Color(0xFF1A2A8F),
+        primary = Glos.Ink, onPrimary = Color.White, primaryContainer = Glos.Lavender, onPrimaryContainer = Glos.Ink,
+        background = Glos.Paper, onBackground = Glos.Ink, surface = Glos.Paper, onSurface = Glos.Ink,
+        surfaceVariant = Glos.Card, onSurfaceVariant = Color(0xFF5E5D59), surfaceContainer = Glos.Card,
+        surfaceContainerHigh = Color.White, outline = Color(0xFFD5D4CE), outlineVariant = Color(0xFFE6E5DF),
+        secondaryContainer = Glos.Lavender, onSecondaryContainer = Glos.Ink,
     )
     val base = Typography()
     val type = base.copy(
-        displaySmall = base.displaySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-1).sp),
-        headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
-        headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+        // Serif display type for big headings, like a notebook.
+        displaySmall = base.displaySmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal),
+        headlineMedium = base.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal),
+        headlineSmall = base.headlineSmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal),
         titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),

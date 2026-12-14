@@ -11,6 +11,38 @@ data class DictWord(val word: String)
 data class Replacement(val from: String, val to: String)
 data class Snippet(val trigger: String, val text: String)
 
+/** A Scratchpad note. [updated] is seconds since 1970 (same as iPhone); deleted notes stay as markers so deletions sync. */
+data class Note(val id: String, val text: String, val updated: Double, val deleted: Boolean = false) {
+    val title: String get() = text.lineSequence().firstOrNull()?.trim() ?: ""
+
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("text", text).put("updated", updated).put("deleted", deleted)
+
+    companion object {
+        fun now(): Double = System.currentTimeMillis() / 1000.0
+
+        fun fromJson(j: JSONObject): Note? {
+            val id = j.optString("id")
+            if (id.isEmpty() || !j.has("updated")) return null
+            return Note(id, j.optString("text"), j.optDouble("updated"), j.optBoolean("deleted", false))
+        }
+
+        /** For each note the latest edit wins. Also returns the local notes the other side lacks or has older. */
+        fun merge(local: List<Note>, remote: List<Note>): Pair<List<Note>, List<Note>> {
+            val byId = LinkedHashMap<String, Note>()
+            for (n in remote) { val o = byId[n.id]; if (o == null || o.updated < n.updated) byId[n.id] = n }
+            val remoteById = HashMap(byId)
+            val push = ArrayList<Note>()
+            for (n in local) {
+                val r = remoteById[n.id]
+                if (r != null && r.updated >= n.updated) continue
+                byId[n.id] = n
+                push.add(n)
+            }
+            return byId.values.sortedByDescending { it.updated } to push
+        }
+    }
+}
+
 /** Stats shown on the home screen, computed from local history. Pure, so it is unit-tested. */
 data class Stats(val weekWords: Int, val savedMinutes: Int, val wpm: Int, val streak: Int, val days: IntArray, val totalWords: Int)
 
@@ -90,6 +122,19 @@ class GlosData(context: Context) {
     }
 
     fun clearHistory() = write("history.json", JSONArray())
+
+    // ---- Scratchpad notes ----
+    fun allNotes(): List<Note> = read("notes.json").let { a ->
+        (0 until a.length()).mapNotNull { Note.fromJson(a.getJSONObject(it)) }.sortedByDescending { it.updated }
+    }
+    fun notes(): List<Note> = allNotes().filter { !it.deleted }
+    fun setAllNotes(list: List<Note>) = write("notes.json", JSONArray().apply { list.forEach { put(it.toJson()) } })
+    fun saveNote(id: String, text: String) = synchronized(this) {
+        setAllNotes(listOf(Note(id, text, Note.now())) + allNotes().filter { it.id != id })
+    }
+    fun deleteNote(id: String) = synchronized(this) {
+        setAllNotes(listOf(Note(id, "", Note.now(), deleted = true)) + allNotes().filter { it.id != id })
+    }
 
     // ---- dictionary, replacements, snippets ----
     fun words(): List<DictWord> = read("words.json").let { a -> (0 until a.length()).map { DictWord(a.getString(it)) } }

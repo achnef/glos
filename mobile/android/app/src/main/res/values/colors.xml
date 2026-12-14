@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Głos Cobalt: same palette as the website and the design system. -->
-    <color name="paper">#F5F7FC</color>
+    <color name="paper">#F3F3EF</color>
     <color name="surface">#FFFFFF</color>
-    <color name="kb_bg">#ECEFF6</color>
+    <color name="kb_bg">#D3D6DC</color>
     <color name="key">#FFFFFF</color>
-    <color name="key_alt">#DCE1EC</color>
-    <color name="key_pressed">#C9D0E0</color>
-    <color name="ink">#0B1020</color>
-    <color name="ink_soft">#555E72</color>
-    <color name="ink_faint">#A3AABB</color>
-    <color name="line">#E3E7F0</color>
+    <color name="key_alt">#ADB3BC</color>
+    <color name="key_pressed">#C4C8CF</color>
+    <color name="ink">#141413</color>
+    <color name="ink_soft">#5E5D59</color>
+    <color name="ink_faint">#A3A29C</color>
+    <color name="line">#E6E5DF</color>
     <color name="brand">#3355FF</color>
     <color name="brand_deep">#1F33B8</color>
     <color name="brand_soft">#EEF1FF</color>
     <color name="accent">#7D93FF</color>
     <color name="red">#E5484D</color>
-    <color name="mic_rec">#0B1020</color>
+    <color name="mic_rec">#E5484D</color>
     <color name="launcher_bg">#3355FF</color>
 </resources>

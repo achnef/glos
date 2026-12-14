@@ -26,7 +26,7 @@ import java.util.concurrent.Executors
  * The Głos keyboard: hold the microphone (or tap to start and tap to finish), speak, release.
  * Text goes into whatever field is focused, in any app: Messenger, WhatsApp, Gmail and so on.
  */
-class GlosKeyboard : InputMethodService() {
+class GlosKeyboard : InputMethodService(), KeysView.Listener {
     private enum class State { IDLE, RECORDING, WORKING }
 
     private lateinit var prefs: Prefs
@@ -48,6 +48,13 @@ class GlosKeyboard : InputMethodService() {
     private lateinit var mic: View
     private lateinit var micIcon: ImageView
     private lateinit var wave: WaveView
+    private lateinit var keys: KeysView
+    private lateinit var panel: View
+    private lateinit var panelLabel: TextView
+    private lateinit var progress: View
+    private var shiftLock = false
+    private var lastShiftTap = 0L
+    private var lastSpaceAt = 0L
 
     private val maxRecordingMs = 110_000L
     private val autoStop = Runnable { if (state == State.RECORDING) finish() }
@@ -67,6 +74,13 @@ class GlosKeyboard : InputMethodService() {
         mic = v.findViewById(R.id.mic)
         micIcon = v.findViewById(R.id.mic_icon)
         wave = v.findViewById(R.id.wave)
+        keys = v.findViewById(R.id.keys)
+        panel = v.findViewById(R.id.panel)
+        panelLabel = v.findViewById(R.id.panel_label)
+        progress = v.findViewById(R.id.progress)
+        keys.listener = this
+        v.findViewById<View>(R.id.cancel).setOnClickListener { tap(it); if (state == State.RECORDING) { cancelRecording(); flash(getString(R.string.kb_undone)) } }
+        v.findViewById<View>(R.id.done).setOnClickListener { tap(it); if (state == State.RECORDING) finish() }
 
         status.setOnClickListener { statusAction?.invoke() }
         langChip.setOnClickListener {
@@ -78,16 +92,6 @@ class GlosKeyboard : InputMethodService() {
 
         mic.setOnTouchListener { view, e -> onMicTouch(view, e) }
 
-        v.findViewById<View>(R.id.key_globe).apply {
-            setOnClickListener { tap(it); nextKeyboard() }
-            setOnLongClickListener { imm().showInputMethodPicker(); true }
-        }
-        v.findViewById<View>(R.id.key_comma).setOnClickListener { tap(it); typeChar(",") }
-        v.findViewById<View>(R.id.key_period).setOnClickListener { tap(it); typeChar(".") }
-        v.findViewById<View>(R.id.key_question).setOnClickListener { tap(it); typeChar("?") }
-        v.findViewById<View>(R.id.key_space).setOnClickListener { tap(it); typeChar(" ") }
-        v.findViewById<View>(R.id.key_enter).setOnClickListener { tap(it); enter() }
-        v.findViewById<View>(R.id.key_backspace).setOnTouchListener(RepeatTouch { backspace() })
 
         root = v
         return v
@@ -100,12 +104,24 @@ class GlosKeyboard : InputMethodService() {
         if (state == State.IDLE) showIdle()
         updateChips()
         // The globe key only makes sense when there is another keyboard to go to.
-        root?.findViewById<View>(R.id.key_globe)?.visibility =
-            if (Build.VERSION.SDK_INT >= 28 && !shouldOfferSwitchingToNextInputMethod()) View.GONE else View.VISIBLE
+        keys.showGlobe = !(Build.VERSION.SDK_INT >= 28 && !shouldOfferSwitchingToNextInputMethod())
+        keys.mode = when ((info?.inputType ?: 0) and InputType.TYPE_MASK_CLASS) {
+            InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> KeysView.Mode.NUMBERS
+            else -> KeysView.Mode.LETTERS
+        }
+        if (!restarting) shiftLock = false
+        updateReturnKey()
+        updateShift()
+    }
+
+    override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (root != null) updateShift()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         if (state == State.RECORDING) cancelRecording()
+        if (root != null) keys.cancel()
         super.onFinishInputView(finishingInput)
     }
 
@@ -137,7 +153,7 @@ class GlosKeyboard : InputMethodService() {
                     if (SystemClock.elapsedRealtime() - pressAt < 350 && e.actionMasked == MotionEvent.ACTION_UP) {
                         // A quick tap: keep listening until the next tap.
                         tapMode = true
-                        setStatus(getString(R.string.kb_tap_to_finish))
+                        panelLabel.text = getString(R.string.kb_tap_done)
                     } else {
                         finish()
                     }
@@ -171,7 +187,10 @@ class GlosKeyboard : InputMethodService() {
         mic.setBackgroundResource(R.drawable.mic_recording)
         micIcon.setImageResource(R.drawable.ic_stop)
         wave.setActive(true)
-        setStatus(getString(R.string.kb_listening))
+        setStatus("")
+        showPanel(getString(R.string.kb_listening), working = false)
+        val warmPrefs = prefs
+        Thread { Dictation.warm(this, warmPrefs) }.start()
         mic.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         main.postDelayed(autoStop, maxRecordingMs)
     }
@@ -181,6 +200,7 @@ class GlosKeyboard : InputMethodService() {
         recorder?.stop()
         recorder = null
         state = State.IDLE
+        hidePanel()
         showIdle()
     }
 
@@ -196,14 +216,16 @@ class GlosKeyboard : InputMethodService() {
         mic.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
 
         if (Wav.durationMs(pcm.size) < 350) {
+            hidePanel()
             state = State.IDLE; flash(getString(R.string.kb_too_short)); return
         }
         if (peak < 0.03f) {
+            hidePanel()
             state = State.IDLE; flash(getString(R.string.kb_nothing_heard)); return
         }
 
         state = State.WORKING
-        setStatus(getString(R.string.kb_writing))
+        showPanel(getString(R.string.kb_writing), working = true)
         mic.alpha = 0.55f
         val myJob = ++job
         val pkg = currentInputEditorInfo?.packageName
@@ -217,6 +239,7 @@ class GlosKeyboard : InputMethodService() {
     private fun deliver(result: Result<String>) {
         state = State.IDLE
         mic.alpha = 1f
+        hidePanel()
         result.onSuccess { text ->
             if (text.isBlank()) { flash(getString(R.string.kb_nothing_heard)); return }
             val ic = currentInputConnection
@@ -230,7 +253,8 @@ class GlosKeyboard : InputMethodService() {
             val words = TextRules.wordCount(text)
             prefs.wordsTotal = prefs.wordsTotal + words
             undoChip.visibility = View.VISIBLE
-            flash(resources.getQuantityString(R.plurals.kb_done_words, words, words), 6000)
+            flash(resources.getQuantityString(R.plurals.kb_done_words, words, words), 5000)
+            updateShift()
         }.onFailure { e ->
             val kind = (e as? CloudError)?.kind ?: CloudError.Kind.SERVER
             when (kind) {
@@ -252,6 +276,104 @@ class GlosKeyboard : InputMethodService() {
         lastInserted = null
         undoChip.visibility = View.GONE
         flash(getString(R.string.kb_undone))
+    }
+
+    // ---------- panel ----------
+
+    private fun showPanel(label: String, working: Boolean) {
+        panelLabel.text = label
+        progress.visibility = if (working) View.VISIBLE else View.GONE
+        wave.visibility = if (working) View.INVISIBLE else View.VISIBLE
+        panel.findViewById<View>(R.id.cancel).visibility = if (working) View.GONE else View.VISIBLE
+        panel.findViewById<View>(R.id.done).visibility = if (working) View.GONE else View.VISIBLE
+        if (panel.visibility != View.VISIBLE) {
+            keys.cancel()
+            panel.alpha = 0f
+            panel.visibility = View.VISIBLE
+            panel.animate().alpha(1f).setDuration(140).start()
+        }
+    }
+
+    private fun hidePanel() {
+        if (panel.visibility != View.VISIBLE) return
+        panel.animate().alpha(0f).setDuration(140).withEndAction { panel.visibility = View.GONE }.start()
+    }
+
+    // ---------- keys (KeysView.Listener) ----------
+
+    override fun onKeyFeedback(v: View) = tap(v)
+
+    override fun onKeyText(s: String) {
+        typeChar(s)
+        if (keys.mode != KeysView.Mode.LETTERS && s == "'") keys.mode = KeysView.Mode.LETTERS
+        updateShift()
+    }
+
+    override fun onKeyDelete() { backspace(); updateShift() }
+
+    override fun onKeySpace() {
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(2, 0)?.toString() ?: ""
+        val now = SystemClock.elapsedRealtime()
+        // Double space types a period.
+        if (now - lastSpaceAt < 400 && before.length == 2 && before[1] == ' ' && before[0].isLetterOrDigit()) {
+            ic.deleteSurroundingText(1, 0)
+            typeChar(". ")
+            lastSpaceAt = 0
+        } else {
+            typeChar(" ")
+            lastSpaceAt = now
+        }
+        if (keys.mode != KeysView.Mode.LETTERS) keys.mode = KeysView.Mode.LETTERS
+        updateShift()
+    }
+
+    override fun onKeyReturn() { enter(); updateShift() }
+
+    override fun onKeyShift() {
+        val now = SystemClock.elapsedRealtime()
+        when {
+            shiftLock -> { shiftLock = false; keys.shift = KeysView.Shift.OFF }
+            now - lastShiftTap < 300 && keys.shift == KeysView.Shift.ON -> { shiftLock = true; keys.shift = KeysView.Shift.LOCKED }
+            keys.shift == KeysView.Shift.OFF -> keys.shift = KeysView.Shift.ON
+            else -> keys.shift = KeysView.Shift.OFF
+        }
+        lastShiftTap = now
+    }
+
+    override fun onKeyCursor(offset: Int) {
+        val code = if (offset < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        repeat(kotlin.math.abs(offset)) { sendDownUpKeyEvents(code) }
+    }
+
+    override fun onKeyGlobe() = nextKeyboard()
+    override fun onKeyGlobeLong() = imm().showInputMethodPicker()
+
+    /** Capitals at the start of sentences, using the field's own rules. */
+    private fun updateShift() {
+        if (shiftLock) { keys.shift = KeysView.Shift.LOCKED; return }
+        val info = currentInputEditorInfo
+        val ic = currentInputConnection
+        val caps = if (info != null && ic != null && info.inputType != InputType.TYPE_NULL) ic.getCursorCapsMode(info.inputType) != 0 else false
+        keys.shift = if (caps) KeysView.Shift.ON else KeysView.Shift.OFF
+    }
+
+    private fun updateReturnKey() {
+        val info = currentInputEditorInfo
+        val noAction = (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0
+        val multiLine = (info?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0
+        val action = (info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
+        val pl = resources.configuration.locales[0].language == "pl"
+        val label = if (noAction || multiLine) null else when (action) {
+            EditorInfo.IME_ACTION_SEND -> if (pl) "Wyślij" else "Send"
+            EditorInfo.IME_ACTION_GO -> if (pl) "Idź" else "Go"
+            EditorInfo.IME_ACTION_SEARCH -> if (pl) "Szukaj" else "Search"
+            EditorInfo.IME_ACTION_DONE -> if (pl) "Gotowe" else "Done"
+            EditorInfo.IME_ACTION_NEXT -> if (pl) "Dalej" else "Next"
+            else -> null
+        }
+        keys.returnLabel = label
+        keys.returnProminent = label != null && action != EditorInfo.IME_ACTION_NEXT
     }
 
     // ---------- keys ----------
@@ -298,7 +420,7 @@ class GlosKeyboard : InputMethodService() {
         micIcon.setImageResource(R.drawable.ic_mic)
         mic.alpha = 1f
         wave.setActive(false)
-        status.text = if (!Account(this).ready()) getString(R.string.kb_need_code) else getString(R.string.kb_hold_to_talk)
+        status.text = if (!Account(this).ready()) getString(R.string.kb_need_code) else ""
         if (!Account(this).ready()) statusAction = ::openApp
     }
 
