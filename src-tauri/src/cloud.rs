@@ -32,11 +32,55 @@ fn base(settings: &Settings) -> String {
     settings.cloud_url.trim().trim_end_matches('/').to_string()
 }
 
+/// One shared connection pool, so each dictation reuses the open, already-encrypted connection
+/// instead of setting up a new one (saves a round trip or two per request).
 fn client(secs: u64) -> Result<reqwest::blocking::Client, String> {
-    reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(secs))
+    static SHARED: std::sync::OnceLock<reqwest::blocking::Client> = std::sync::OnceLock::new();
+    let _ = secs; // per-request timeouts are set on each request
+    if let Some(c) = SHARED.get() {
+        return Ok(c.clone());
+    }
+    let c = reqwest::blocking::Client::builder()
+        .pool_idle_timeout(Duration::from_secs(90))
+        .tcp_keepalive(Duration::from_secs(30))
         .build()
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    Ok(SHARED.get_or_init(|| c).clone())
+}
+
+/// Opens the connection and wakes the server while the person is still speaking. Errors are ignored.
+pub fn warm(settings: &Settings) {
+    if let Ok(c) = client(5) {
+        for path in ["/audio/transcriptions", "/chat/completions"] {
+            let _ = c.get(format!("{}{path}", base(settings))).timeout(Duration::from_secs(5)).send();
+        }
+    }
+}
+
+/// One chat completion through Głos Cloud (used by the Scratchpad's AI actions).
+pub fn chat(system: &str, user: &str, settings: &Settings) -> Result<String, String> {
+    if settings.cloud_code.trim().is_empty() {
+        return Err("cloud: no access code".into());
+    }
+    let body = serde_json::json!({
+        "temperature": 0.2,
+        "stream": false,
+        "messages": [{ "role": "system", "content": system }, { "role": "user", "content": user }],
+    });
+    let resp = client(30)?
+        .post(format!("{}/chat/completions", base(settings)))
+        .timeout(Duration::from_secs(30))
+        .bearer_auth(settings.cloud_code.trim())
+        .json(&body)
+        .send()
+        .map_err(|e| format!("cloud: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(friendly(resp.status()));
+    }
+    let v: serde_json::Value = resp.json().map_err(|e| e.to_string())?;
+    let out = v["choices"][0]["message"]["content"].as_str().unwrap_or("");
+    let out = out.rsplit("</think>").next().unwrap_or(out).trim().to_string();
+    Ok(out)
 }
 
 fn friendly(status: reqwest::StatusCode) -> String {
@@ -69,6 +113,7 @@ pub fn transcribe(
     }
     let resp = client(30)?
         .post(format!("{}/audio/transcriptions", base(settings)))
+        .timeout(Duration::from_secs(30))
         .bearer_auth(settings.cloud_code.trim())
         .multipart(form)
         .send()
@@ -84,6 +129,7 @@ pub fn transcribe(
 pub fn check(settings: &Settings) -> Result<String, String> {
     let resp = client(10)?
         .get(format!("{}/me", base(settings)))
+        .timeout(Duration::from_secs(10))
         .bearer_auth(settings.cloud_code.trim())
         .send()
         .map_err(|e| format!("cloud: {e}"))?;

@@ -141,6 +141,46 @@ pub struct HistoryItem {
     pub command: bool,
 }
 
+/// A Scratchpad note. `updated` is seconds since 1970 (same as the phones); deleted notes stay as
+/// markers so a deletion reaches every device.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Note {
+    pub id: String,
+    pub text: String,
+    pub updated: f64,
+    pub deleted: bool,
+}
+
+impl Default for Note {
+    fn default() -> Self {
+        Self { id: String::new(), text: String::new(), updated: 0.0, deleted: false }
+    }
+}
+
+/// For each note the latest edit wins. Returns (all notes newest first, local notes the other side lacks or has older).
+pub fn merge_notes(local: &[Note], remote: &[Note]) -> (Vec<Note>, Vec<Note>) {
+    let mut by_id: std::collections::HashMap<String, Note> = std::collections::HashMap::new();
+    for n in remote {
+        if by_id.get(&n.id).map(|o| o.updated >= n.updated).unwrap_or(false) {
+            continue;
+        }
+        by_id.insert(n.id.clone(), n.clone());
+    }
+    let remote_by_id = by_id.clone();
+    let mut push = Vec::new();
+    for n in local {
+        if remote_by_id.get(&n.id).map(|r| r.updated >= n.updated).unwrap_or(false) {
+            continue;
+        }
+        by_id.insert(n.id.clone(), n.clone());
+        push.push(n.clone());
+    }
+    let mut all: Vec<Note> = by_id.into_values().collect();
+    all.sort_by(|a, b| b.updated.partial_cmp(&a.updated).unwrap_or(std::cmp::Ordering::Equal));
+    (all, push)
+}
+
 pub struct Store {
     dir: PathBuf,
 }
@@ -210,6 +250,15 @@ impl Store {
     }
 
     /// Deletes history, dictionary, modes and settings. Models stay.
+    /// Every note including deletion markers (for sync).
+    pub fn all_notes(&self) -> Vec<Note> {
+        self.load("notes.json").unwrap_or_default()
+    }
+
+    pub fn save_notes(&self, notes: &[Note]) {
+        self.save("notes.json", &notes.to_vec());
+    }
+
     pub fn wipe(&self) {
         for f in [
             "history.json",
@@ -219,5 +268,33 @@ impl Store {
         ] {
             let _ = fs::remove_file(self.dir.join(f));
         }
+    }
+}
+
+#[cfg(test)]
+mod note_tests {
+    use super::*;
+
+    fn n(id: &str, text: &str, updated: f64, deleted: bool) -> Note {
+        Note { id: id.into(), text: text.into(), updated, deleted }
+    }
+
+    #[test]
+    fn latest_edit_wins() {
+        let local = vec![n("a", "new", 20.0, false), n("b", "only here", 5.0, false)];
+        let remote = vec![n("a", "old", 10.0, false), n("c", "from phone", 7.0, false)];
+        let (all, push) = merge_notes(&local, &remote);
+        assert_eq!(all.len(), 3);
+        assert_eq!(all.iter().find(|x| x.id == "a").unwrap().text, "new");
+        let mut ids: Vec<_> = push.iter().map(|x| x.id.as_str()).collect();
+        ids.sort();
+        assert_eq!(ids, vec!["a", "b"]);
+    }
+
+    #[test]
+    fn remote_deletion_wins() {
+        let (all, push) = merge_notes(&[n("a", "x", 10.0, false)], &[n("a", "", 30.0, true)]);
+        assert!(all[0].deleted);
+        assert!(push.is_empty());
     }
 }

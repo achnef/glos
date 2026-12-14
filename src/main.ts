@@ -18,7 +18,8 @@ type HistoryItem = {
   id: number; ts: number; app: string; mode: string; language: string; raw: string; cleaned: string; words: number;
   audio_ms: number; processing_ms: number; llm_used: boolean; cloud_used: boolean; command: boolean;
 };
-type Page = "start" | "history" | "dictionary" | "modes" | "settings";
+type Page = "start" | "notes" | "history" | "dictionary" | "modes" | "settings";
+type Note = { id: string; text: string; updated: number; deleted: boolean };
 
 // ---------- state ----------
 let snap: Snapshot;
@@ -26,6 +27,12 @@ let history: HistoryItem[] = [];
 let page: Page = "start";
 const openCompare = new Set<number>();
 let query = "";
+let notes: Note[] = [];
+let openNote: string | null = null;
+let noteBusy = false;
+let noteUndo: string | null = null;
+let noteMsg = "";
+let noteSave: number | undefined;
 let selectedMode = "email";
 let downloads: Record<string, number> = {};
 let recordingField: string | null = null;
@@ -90,12 +97,13 @@ async function saveSettings(patch: Partial<Settings>) {
 const icon = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS: Record<Page, string> = {
   start: icon('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
+  notes: icon('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>'),
   history: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   dictionary: icon('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'),
   modes: icon('<rect x="3" y="4" width="18" height="6" rx="3"/><rect x="3" y="14" width="18" height="6" rx="3"/><circle cx="16" cy="7" r="1.5"/><circle cx="8" cy="17" r="1.5"/>'),
   settings: icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
 };
-const NAV: [Page, Key][] = [["start", "navStart"], ["history", "navHistory"], ["dictionary", "navDictionary"], ["modes", "navModes"], ["settings", "navSettings"]];
+const NAV: [Page, Key][] = [["start", "navStart"], ["notes", "navNotes"], ["history", "navHistory"], ["dictionary", "navDictionary"], ["modes", "navModes"], ["settings", "navSettings"]];
 
 // ---------- render ----------
 function render() {
@@ -125,6 +133,7 @@ function render() {
 function renderPage(): string {
   switch (page) {
     case "start": return renderStart();
+    case "notes": return renderNotes();
     case "history": return renderHistory();
     case "dictionary": return renderDictionary();
     case "modes": return renderModes();
@@ -194,6 +203,111 @@ function itemHtml(h: HistoryItem) {
       <button class="btn ghost" data-copy="${h.id}">${t("copy")}</button>
     </div>
   </div>`;
+}
+
+// ---------- Scratchpad ----------
+
+const NOTE_RULES = " Keep the original language unless asked to translate. Keep every fact, name and number. Reply with the result only, no comments.";
+const NOTE_AI: Record<string, [Key, string]> = {
+  tidy: ["notesTidy", "Clean up this note: fix grammar, punctuation and paragraphs, remove repetition and filler." + NOTE_RULES],
+  bullets: ["notesBullets", "Turn this note into a clear bullet list (use '• '), grouping related points." + NOTE_RULES],
+  summary: ["notesSummary", "Summarize this note in a few short sentences." + NOTE_RULES],
+  translate: ["notesTranslate", "If the text is Polish, translate it to natural English; otherwise translate it to natural Polish. Keep the formatting. Reply with the translation only."],
+  email: ["notesEmail", "Rewrite this note as a short, friendly, well-structured email with a greeting and sign-off." + NOTE_RULES],
+};
+
+async function loadNotes(sync = false) {
+  notes = await invoke<Note[]>("get_notes");
+  if (page === "notes" && !openNote) render();
+  if (sync && signedIn()) {
+    try { await invoke("sync_notes"); } catch { /* offline: local notes still work */ }
+    notes = await invoke<Note[]>("get_notes");
+    if (page === "notes" && !openNote) render();
+  }
+}
+
+const currentNote = () => notes.find((n) => n.id === openNote);
+
+function setNoteText(text: string) {
+  if (!openNote) return;
+  const id = openNote;
+  const n = currentNote();
+  if (n) { n.text = text; n.updated = Date.now() / 1000; }
+  else notes.unshift({ id, text, updated: Date.now() / 1000, deleted: false });
+  const box = document.getElementById("note-text") as HTMLTextAreaElement | null;
+  if (box && box.value !== text) box.value = text;
+  window.clearTimeout(noteSave);
+  noteSave = window.setTimeout(() => { if (text.trim()) invoke("save_note", { id, text }); }, 300);
+}
+
+function focusNote() {
+  const box = document.getElementById("note-text") as HTMLTextAreaElement | null;
+  if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+}
+
+async function closeNote() {
+  const n = currentNote();
+  window.clearTimeout(noteSave);
+  if (n && n.text.trim()) await invoke("save_note", { id: n.id, text: n.text });
+  else if (n) await invoke("delete_note", { id: n.id });
+  openNote = null;
+  await loadNotes(true);
+}
+
+async function noteAi(kind: string) {
+  const n = currentNote();
+  const spec = NOTE_AI[kind];
+  if (!n || !spec || !n.text.trim() || noteBusy) return;
+  noteBusy = true; noteMsg = ""; render();
+  const before = n.text;
+  try {
+    const out = await invoke<string>("note_ai", { text: before, prompt: spec[1] });
+    if (out.trim() && currentNote()?.text === before) { noteUndo = before; setNoteText(out.trim()); }
+  } catch {
+    noteMsg = t("notesFail");
+  }
+  noteBusy = false;
+  render();
+  focusNote();
+}
+
+function renderNotes(): string {
+  if (openNote) {
+    const n = currentNote();
+    return `
+    <div class="note-editor">
+      <div class="row spread">
+        <button class="btn ghost" data-note-back>‹ ${t("notesBack")}</button>
+        <div class="row">
+          <button class="btn ghost" data-note-copy>${t("notesCopy")}</button>
+          <button class="btn ghost danger" data-note-del>${t("notesDelete")}</button>
+        </div>
+      </div>
+      <div class="row ai-row">
+        ${Object.entries(NOTE_AI).map(([k, [label]]) => `<button class="chip" data-note-ai="${k}" ${noteBusy ? "disabled" : ""}>✦ ${t(label)}</button>`).join("")}
+        ${noteBusy ? `<span class="muted small">${t("notesWorking")}</span>` : ""}
+        ${noteUndo !== null && !noteBusy ? `<button class="chip" data-note-undo>↶ ${t("notesUndo")}</button>` : ""}
+        ${noteMsg ? `<span class="small" style="color:var(--record)">${esc(noteMsg)}</span>` : ""}
+      </div>
+      <textarea id="note-text" class="note-text" placeholder="${esc(t("notesPlaceholder"))}">${esc(n?.text ?? "")}</textarea>
+      <p class="muted small">${t("notesHint", { key: keys(snap.settings.hotkey) })}</p>
+    </div>`;
+  }
+  return `
+  <div class="head"><h1>${t("notesTitle")}</h1><button class="btn primary" data-note-new>+ ${t("notesNew")}</button></div>
+  ${notes.length === 0 ? `<div class="empty"><div class="empty-title">${t("notesEmpty")}</div><p class="muted">${t("notesEmptyLead")}</p></div>` : `
+  <div class="notes-grid">
+    ${notes.map((n) => {
+      const lines = n.text.split("\n");
+      const title = lines[0].trim() || t("notesNew");
+      const rest = lines.slice(1).join(" ").trim();
+      return `<button class="note-card" data-note-open="${esc(n.id)}">
+        <span class="note-title">${esc(title)}</span>
+        ${rest ? `<span class="note-body muted">${esc(rest.slice(0, 220))}</span>` : ""}
+        <span class="caption muted">${ago(n.updated * 1000)}</span>
+      </button>`;
+    }).join("")}
+  </div>`}`;
 }
 
 function renderHistory() {
@@ -498,7 +612,20 @@ app.addEventListener("click", async (e) => {
   const el = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
   if (!el) return;
   const d = el.dataset;
-  if (d.nav) { page = d.nav as Page; flash = null; render(); return; }
+  if (d.nav) {
+    page = d.nav as Page; flash = null; openNote = null; render();
+    if (page === "notes") loadNotes(true);
+    return;
+  }
+  if (d.noteOpen) { openNote = d.noteOpen; noteUndo = null; noteMsg = ""; render(); focusNote(); return; }
+  if (d.noteNew !== undefined) { openNote = crypto.randomUUID(); noteUndo = null; noteMsg = ""; render(); focusNote(); return; }
+  if (d.noteBack !== undefined) { await closeNote(); return; }
+  if (d.noteDel !== undefined && openNote) {
+    await invoke("delete_note", { id: openNote }); openNote = null; await loadNotes(true); return;
+  }
+  if (d.noteCopy !== undefined) { await navigator.clipboard.writeText(currentNote()?.text ?? ""); el.textContent = t("copied"); return; }
+  if (d.noteUndo !== undefined && openNote && noteUndo !== null) { setNoteText(noteUndo); noteUndo = null; render(); return; }
+  if (d.noteAi && openNote) { await noteAi(d.noteAi); return; }
   if (d.lang) { await saveSettings({ language: d.lang }); return; }
   if (d.uiLang) { await saveSettings({ ui_language: d.uiLang }); return; }
   if (d.compare) { const id = Number(d.compare); openCompare.has(id) ? openCompare.delete(id) : openCompare.add(id); render(); return; }
@@ -611,6 +738,7 @@ app.addEventListener("change", async (e) => {
 
 app.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.id === "note-text") { setNoteText(el.value); return; }
   if (el.id === "cloud-code") {
     // Enable "Next" in onboarding while typing; the value is saved on change.
     snap.settings.cloud_code = el.value.trim();
@@ -684,7 +812,11 @@ listen<{ id: string }>("model-done", async (e) => {
 });
 listen("engine-changed", () => refresh());
 listen<{ id: string; error: string }>("model-error", (e) => { delete downloads[e.payload.id]; flash = { kind: "err", text: e.payload.error }; render(); });
-listen("history-updated", async () => { history = await invoke<HistoryItem[]>("get_history"); render(); });
+listen("history-updated", async () => {
+  history = await invoke<HistoryItem[]>("get_history");
+  // Don't redraw an open note: the text was just dictated into it.
+  if (!(page === "notes" && openNote)) render();
+});
 listen("open-compare", async () => {
   history = await invoke<HistoryItem[]>("get_history");
   if (history[0]) openCompare.add(history[0].id);

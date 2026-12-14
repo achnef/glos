@@ -203,6 +203,16 @@ fn start_session(app: &AppHandle, command: bool) {
         });
     }
     st.recorder.start();
+    if settings.engine == "cloud" {
+        // Refresh the sign-in and warm the connection while the person speaks.
+        let app3 = app.clone();
+        let base = settings.clone();
+        thread::spawn(move || {
+            let st = app3.state::<AppState>();
+            let s = with_account(&st.store, base);
+            cloud::warm(&s);
+        });
+    }
     *st.session.lock().unwrap() = Some(Session {
         command,
         app: active,
@@ -799,6 +809,48 @@ async fn account_sync(app: AppHandle) -> Result<usize, String> {
     blocking(app, |store, s| account::sync(store, s)).await
 }
 
+// ---------- Scratchpad ----------
+
+#[tauri::command]
+fn get_notes(state: State<AppState>) -> Vec<store::Note> {
+    let mut notes: Vec<store::Note> = state.store.all_notes().into_iter().filter(|n| !n.deleted).collect();
+    notes.sort_by(|a, b| b.updated.partial_cmp(&a.updated).unwrap_or(std::cmp::Ordering::Equal));
+    notes
+}
+
+fn now_secs() -> f64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
+}
+
+#[tauri::command]
+fn save_note(state: State<AppState>, id: String, text: String) {
+    let mut all: Vec<store::Note> = state.store.all_notes().into_iter().filter(|n| n.id != id).collect();
+    all.insert(0, store::Note { id, text, updated: now_secs(), deleted: false });
+    state.store.save_notes(&all);
+}
+
+#[tauri::command]
+fn delete_note(state: State<AppState>, id: String) {
+    let mut all: Vec<store::Note> = state.store.all_notes().into_iter().filter(|n| n.id != id).collect();
+    all.insert(0, store::Note { id, text: String::new(), updated: now_secs(), deleted: true });
+    state.store.save_notes(&all);
+}
+
+#[tauri::command]
+async fn sync_notes(app: AppHandle) -> Result<(), String> {
+    blocking(app, |store, s| account::sync_notes(store, s)).await
+}
+
+/// AI action on a note (tidy up, bullet points, summary, translate, email) through Głos Cloud.
+#[tauri::command]
+async fn note_ai(app: AppHandle, text: String, prompt: String) -> Result<String, String> {
+    blocking(app, move |store, s| {
+        let s = with_account(store, Settings { engine: "cloud".into(), ..s.clone() });
+        cloud::chat(&prompt, &text, &s)
+    })
+    .await
+}
+
 #[tauri::command]
 fn account_sign_out(state: State<AppState>) {
     account::sign_out(&state.store);
@@ -928,7 +980,12 @@ pub fn run() {
             account_web_login,
             account_sync,
             account_sign_out,
-            open_url
+            open_url,
+            get_notes,
+            save_note,
+            delete_note,
+            sync_notes,
+            note_ai
         ])
         .build(tauri::generate_context!())
         .expect("error while building Głos")

@@ -340,7 +340,39 @@ pub fn sync(store: &Store, settings: &Settings) -> Result<usize, String> {
         }
     }
     store.save_dictionary(&merged);
+    let _ = sync_notes(store, settings);
     Ok(merged.len())
+}
+
+/// Merges Scratchpad notes with the cloud: the latest edit of each note wins on every device.
+pub fn sync_notes(store: &Store, settings: &Settings) -> Result<(), String> {
+    if load(store).is_none() {
+        return Ok(());
+    }
+    let token = bearer(store, settings);
+    let url = api(settings);
+    let c = client()?;
+    let resp = c
+        .get(format!("{url}/notes"))
+        .bearer_auth(&token)
+        .send()
+        .map_err(|_| "network".to_string())?;
+    if !resp.status().is_success() {
+        return Ok(());
+    }
+    let remote: Vec<crate::store::Note> = resp.json().map_err(|e| e.to_string())?;
+    let (all, push) = crate::store::merge_notes(&store.all_notes(), &remote);
+    if !push.is_empty() {
+        c.post(format!("{url}/notes"))
+            .bearer_auth(&token)
+            .json(&push)
+            .send()
+            .map_err(|_| "network".to_string())?;
+    }
+    // Keep any edit made while this was running.
+    let (latest, _) = crate::store::merge_notes(&store.all_notes(), &all);
+    store.save_notes(&latest);
+    Ok(())
 }
 
 /// Removes one entry from the cloud copy (when it is deleted on this computer).
