@@ -15,7 +15,7 @@ object Dictation {
         }
         val client = CloudClient(prefs.serverUrl, token)
         val style = styleOverride ?: TextRules.styleFor(packageName)
-        val wav = Wav.fromPcm16(pcm)
+        val wav = Wav.fromPcm16(Wav.trimSilence(pcm))
         val system = if (prefs.rewrite) TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word }) else null
         // One round trip when the server supports it; otherwise transcribe, then rewrite.
         // Dictionary words and replacement targets steer the speech model toward the person's names and terms.

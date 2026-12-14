@@ -4,6 +4,16 @@ import { rewriteText, speechToText, vocabList } from "../../lib/stt.js";
 
 const MAX_BYTES = 4_000_000;
 const MAX_SYSTEM = 12_000;
+/** Dictations this short skip the AI rewrite: the speech model's own punctuation is enough, and it saves a round trip. */
+const REWRITE_MIN_WORDS = Number(process.env.GLOS_REWRITE_MIN_WORDS) || 7;
+
+// Warm-up: the apps call this while you speak (or when the keyboard opens), so the function,
+// the encrypted connection and the sign-in check are ready when the recording arrives.
+export async function GET(req: Request): Promise<Response> {
+  const caller = await authorize(req);
+  if (caller instanceof Response) return caller;
+  return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+}
 
 // Dictation in one round trip: speech to text, then (if "system" is sent) the style rewrite.
 // multipart: file, language?, system?  →  { text, rewrite }  (rewrite is null when skipped or failed;
@@ -32,12 +42,12 @@ export async function POST(req: Request): Promise<Response> {
 
   // Usage is written while the rewrite runs, so it adds no waiting.
   const usage = addUsage(caller, words).catch(() => undefined);
-  // One or two words need no AI pass.
-  const rewrite = system && words > 2 ? await rewriteText(system, stt.text).catch(() => null) : null;
+  // Short dictations need no AI pass.
+  const rewrite = system && words >= REWRITE_MIN_WORDS ? await rewriteText(system, stt.text).catch(() => null) : null;
   await usage;
   const rewriteMs = Date.now() - t0 - sttMs;
   // Timing only (never the audio or text), so latency shows up in the Vercel logs.
-  console.log(`dictate timing stt_ms=${sttMs} rewrite_ms=${system && words > 2 ? rewriteMs : 0} words=${words} bytes=${file.size}`);
+  console.log(`dictate timing stt_ms=${sttMs} rewrite_ms=${system && words >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file.size}`);
   const res = json({ text: stt.text, rewrite, model: stt.model });
   res.headers.set("server-timing", `stt;dur=${sttMs}, rewrite;dur=${rewriteMs}`);
   return res;

@@ -44,6 +44,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         updateReturnKey()
         updateAutoShift()
         showIdle()
+        if Shared.sessionAlive { DarwinBus.post(DarwinBus.warm) }
     }
 
     override func viewWillLayoutSubviews() {

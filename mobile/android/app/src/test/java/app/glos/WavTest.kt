@@ -27,4 +27,14 @@ class WavTest {
         assertEquals(1000L, Wav.durationMs(32_000))
         assertEquals(500L, Wav.durationMs(16_000))
     }
+
+    @org.junit.Test
+    fun trimsQuietEdges() {
+        fun pcm(value: Int, samples: Int) = ByteArray(samples * 2).also { b -> for (k in 0 until samples) { b[2 * k] = (value and 0xff).toByte(); b[2 * k + 1] = (value shr 8 and 0xff).toByte() } }
+        val quiet = pcm(10, 16_000)
+        val loud = pcm(5_000, 8_000)
+        val out = Wav.trimSilence(quiet + loud + quiet)
+        org.junit.Assert.assertTrue(out.size / 2 >= 8_000 && out.size / 2 < 8_000 + 9_000)
+        org.junit.Assert.assertEquals(quiet.size, Wav.trimSilence(quiet).size)
+    }
 }

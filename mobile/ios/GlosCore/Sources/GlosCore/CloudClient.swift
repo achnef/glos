@@ -122,12 +122,12 @@ public struct CloudClient: Sendable {
     /// Opens the connection and wakes the server functions while the person is still speaking,
     /// so the real requests don't pay for TLS setup or a cold start. Results are ignored.
     public func warm() async {
-        for path in ["/audio/transcriptions", "/chat/completions"] {
-            guard base.hasPrefix("https://") || base.hasPrefix("http://"), let url = URL(string: base + path) else { return }
-            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
-            req.httpMethod = "GET"
-            _ = try? await session.data(for: req)
-        }
+        guard base.hasPrefix("https://") || base.hasPrefix("http://"), let url = URL(string: base + "/dictate") else { return }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+        req.httpMethod = "GET"
+        // With the sign-in token, the server also checks it now instead of during the dictation.
+        if !code.isEmpty { req.setValue("Bearer \(code)", forHTTPHeaderField: "Authorization") }
+        _ = try? await session.data(for: req)
     }
 
     /// One request instead of two: the server transcribes and rewrites in a single round trip.

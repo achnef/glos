@@ -27,6 +27,7 @@ final class DictationSession: ObservableObject {
         DarwinBus.observe(DarwinBus.start) { [weak self] in Task { @MainActor in self?.beginCapture() } }
         DarwinBus.observe(DarwinBus.stop) { [weak self] in Task { @MainActor in self?.endCapture() } }
         DarwinBus.observe(DarwinBus.cancel) { [weak self] in Task { @MainActor in self?.buffer.stop() } }
+        DarwinBus.observe(DarwinBus.warm) { [weak self] in Task { @MainActor in self?.warmNow() } }
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
             if type == .began { Task { @MainActor in self?.stop() } }
@@ -90,15 +91,18 @@ final class DictationSession: ObservableObject {
         guard active else { return }
         lastUse = Date()
         buffer.start()
-        // While the person speaks: refresh the sign-in if needed and warm up the connection,
-        // so the text comes back as soon as they let go.
-        if Date().timeIntervalSince(lastWarm) > 20 {
-            lastWarm = Date()
-            let server = Shared.server
-            Task.detached(priority: .userInitiated) {
-                _ = try? await Account.shared.bearer()
-                await CloudClient(server: server, code: "").warm()
-            }
+        warmNow()
+    }
+
+    /// Refreshes the sign-in if needed and warms the connection and server, so the text comes back
+    /// as soon as the person lets go. Called when the keyboard opens and when recording starts.
+    func warmNow() {
+        guard active, Date().timeIntervalSince(lastWarm) > 20 else { return }
+        lastWarm = Date()
+        let server = Shared.server
+        Task.detached(priority: .userInitiated) {
+            let token = (try? await Account.shared.bearer()) ?? ""
+            await CloudClient(server: server, code: token).warm()
         }
     }
 
@@ -155,7 +159,7 @@ final class DictationSession: ObservableObject {
             do {
                 let token = try await Account.shared.bearer()
                 let client = CloudClient(server: server, code: token)
-                text = try await client.dictateFast(wav: Wav.data(samples: samples), language: language, style: style,
+                text = try await client.dictateFast(wav: Wav.data(samples: Wav.trimSilence(samples)), language: language, style: style,
                                                     rewrite: rewrite, tone: tone, personal: personal)
             } catch let e as CloudError {
                 err = Self.code(for: e.kind)

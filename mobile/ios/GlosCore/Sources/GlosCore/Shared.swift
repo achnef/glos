@@ -100,6 +100,8 @@ public enum DarwinBus {
     public static let stop = "app.glos.stop"
     public static let cancel = "app.glos.cancel"
     public static let done = "app.glos.done"
+    /// The keyboard opened: a good moment to warm the connection.
+    public static let warm = "app.glos.warm"
 
     private final class Token {}
     private static let token = Token()
