@@ -84,10 +84,22 @@ final class DictationSession: ObservableObject {
         Shared.heartbeat = Date().timeIntervalSince1970
     }
 
+    private var lastWarm = Date.distantPast
+
     private func beginCapture() {
         guard active else { return }
         lastUse = Date()
         buffer.start()
+        // While the person speaks: refresh the sign-in if needed and warm up the connection,
+        // so the text comes back as soon as they let go.
+        if Date().timeIntervalSince(lastWarm) > 20 {
+            lastWarm = Date()
+            let server = Shared.server
+            Task.detached(priority: .userInitiated) {
+                _ = try? await Account.shared.bearer()
+                await CloudClient(server: server, code: "").warm()
+            }
+        }
     }
 
     private func endCapture() {
@@ -108,7 +120,7 @@ final class DictationSession: ObservableObject {
         let tone = Shared.toneFor(style)
         let personal = Store.shared.personal
         let durationMs = Wav.durationMs(sampleCount: samples.count)
-        Task.detached {
+        Task.detached(priority: .userInitiated) {
             var text = "", err = ""
             do {
                 let token = try await Account.shared.bearer()

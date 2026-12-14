@@ -4,87 +4,248 @@ import CryptoKit
 import GlosCore
 import SwiftUI
 
+// MARK: - Look
+
 extension Color {
     static let glosBlue = Color(red: 51 / 255, green: 85 / 255, blue: 255 / 255)
     static let glosDeep = Color(red: 31 / 255, green: 51 / 255, blue: 184 / 255)
     static let glosAccent = Color(red: 142 / 255, green: 160 / 255, blue: 255 / 255)
+    /// Warm off-white page (near-black in dark mode).
+    static let paper = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0.08, green: 0.08, blue: 0.075, alpha: 1)
+        : UIColor(red: 0.953, green: 0.953, blue: 0.937, alpha: 1) })
+    /// Cards on the page.
+    static let sheet = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0.15, green: 0.15, blue: 0.14, alpha: 1)
+        : .white })
+    static let lavender = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0.27, green: 0.23, blue: 0.40, alpha: 1)
+        : UIColor(red: 0.91, green: 0.86, blue: 1.0, alpha: 1) })
+    static let ember = Color(red: 0.95, green: 0.67, blue: 0.33)
 }
+
+extension Font {
+    /// Serif display type for big headings.
+    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .serif) }
+}
+
+/// Black capsule button (white in dark mode).
+struct PillButtonStyle: ButtonStyle {
+    var compact = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(compact ? .subheadline.weight(.semibold) : .headline)
+            .foregroundStyle(Color(.systemBackground))
+            .padding(.horizontal, compact ? 14 : 28)
+            .frame(height: compact ? 34 : 52)
+            .background(Color.primary, in: Capsule())
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// Round icon button used in screen headers.
+struct CircleButton: View {
+    let systemName: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.primary)
+                .frame(width: 44, height: 44)
+                .background(Color.sheet, in: Circle())
+                .overlay(Circle().stroke(Color.primary.opacity(0.08)))
+                .shadow(color: .black.opacity(0.06), radius: 8, y: 2)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Centered title with optional buttons on the right, like a quiet navigation bar.
+struct ScreenHeader<Trailing: View>: View {
+    let title: String
+    @ViewBuilder var trailing: () -> Trailing
+    var body: some View {
+        ZStack {
+            Text(title).font(.system(size: 20, weight: .semibold))
+            HStack(spacing: 10) { Spacer(); trailing() }
+        }
+        .frame(height: 56)
+        .padding(.horizontal, 16)
+    }
+}
+
+// MARK: - Root
+
+enum AppTab: Hashable { case dictation, voice, account }
 
 struct RootView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.scenePhase) private var phase
+    @State private var tab = AppTab.dictation
 
     var body: some View {
-        TabView {
-            HomeView().tabItem { Label(L("Start", "Home"), systemImage: "waveform") }
-            WordsView().tabItem { Label(L("Słownik", "Dictionary"), systemImage: "character.book.closed") }
-            StylesView().tabItem { Label(L("Style", "Styles"), systemImage: "textformat") }
-            SettingsView().tabItem { Label(L("Ustawienia", "Settings"), systemImage: "gearshape") }
+        ZStack {
+            page(.dictation) { HomeView() }
+            page(.voice) { MyVoiceView() }
+            page(.account) { SettingsView() }
         }
+        .safeAreaInset(edge: .bottom) { TabPill(tab: $tab) }
+        .background(Color.paper.ignoresSafeArea())
         .onChange(of: phase) { p in
             if p == .active { model.reload(); if model.signedIn { Task { await model.sync() } } }
         }
     }
+
+    /// Keeps every tab alive so switching is instant and scroll positions stay put.
+    private func page<V: View>(_ t: AppTab, @ViewBuilder _ content: () -> V) -> some View {
+        content()
+            .opacity(tab == t ? 1 : 0)
+            .allowsHitTesting(tab == t)
+            .accessibilityHidden(tab != t)
+    }
 }
 
-// MARK: - Home
+struct TabPill: View {
+    @Binding var tab: AppTab
+    @Namespace private var ns
+
+    var body: some View {
+        HStack(spacing: 4) {
+            item(.dictation, "mic", L("Dyktowanie", "Dictation"))
+            item(.voice, "person.text.rectangle", L("Mój głos", "My Voice"))
+            item(.account, "person.crop.circle", L("Konto", "Account"))
+        }
+        .padding(6)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().stroke(Color.primary.opacity(0.08)))
+        .shadow(color: .black.opacity(0.08), radius: 18, y: 6)
+        .padding(.horizontal, 22)
+        .padding(.bottom, 2)
+    }
+
+    private func item(_ t: AppTab, _ icon: String, _ title: String) -> some View {
+        Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { tab = t }
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: icon).font(.system(size: 18, weight: .medium))
+                Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(tab == t ? Color.primary : Color.primary.opacity(0.75))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background {
+                if tab == t { Capsule().fill(Color.primary.opacity(0.08)).matchedGeometryEffect(id: "tab", in: ns) }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Dictation
 
 struct HomeView: View {
     @EnvironmentObject var session: DictationSession
     @EnvironmentObject var model: AppModel
     @State private var query = ""
+    @State private var searching = false
     @State private var micAllowed = DictationPermission.granted
     @State private var login = false
 
-    private var stats: Stats { StatsCalc.compute(model.history) }
-
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    sessionCard
-                    if model.openedFromKeyboard && session.active { backHint }
-                    if !(model.signedIn || !Shared.code.isEmpty) || !micAllowed { setupCard }
-                    StatsHero(stats: stats)
-                    historySection
+            VStack(spacing: 0) {
+                ScreenHeader(title: L("Dyktowanie", "Dictation")) {
+                    CircleButton(systemName: searching ? "xmark" : "magnifyingglass") {
+                        withAnimation(.easeInOut(duration: 0.2)) { searching.toggle(); if !searching { query = "" } }
+                    }
+                    sessionToggle
                 }
-                .padding(16)
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        if searching { searchField }
+                        sessionCard
+                        if model.openedFromKeyboard && session.active { backHint }
+                        if !(model.signedIn || !Shared.code.isEmpty) || !micAllowed { setupCard }
+                        if !searching { StatsCarousel(stats: StatsCalc.compute(model.history)) }
+                        HistoryList(query: query)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollDismissesKeyboard(.interactively)
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle("Głos")
-            .searchable(text: $query, prompt: L("Szukaj w historii", "Search history"))
+            .background(Color.paper.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
             .onChange(of: session.historyVersion) { _ in model.reload() }
             .sheet(isPresented: $login) { LoginSheet() }
         }
     }
 
-    private var sessionCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Circle().fill(session.active ? Color.glosAccent : Color.secondary.opacity(0.35)).frame(width: 10, height: 10)
-                Text(session.active ? L("Mikrofon gotowy", "Microphone ready") : L("Mikrofon wyłączony", "Microphone off")).font(.headline)
-                Spacer()
+    /// Like Wispr Flow's top-right switch: the dictation session on or off.
+    private var sessionToggle: some View {
+        Toggle("", isOn: Binding(get: { session.active }, set: { $0 ? start() : session.stop() }))
+            .labelsHidden()
+            .tint(.green)
+            .padding(.horizontal, 10)
+            .frame(height: 44)
+            .background(Color.sheet, in: Capsule())
+            .overlay(Capsule().stroke(Color.primary.opacity(0.08)))
+            .shadow(color: .black.opacity(0.06), radius: 8, y: 2)
+            .accessibilityLabel(L("Sesja dyktowania", "Dictation session"))
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField(L("Szukaj w historii", "Search history"), text: $query)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 48)
+        .background(Color.sheet, in: Capsule())
+        .transition(.move(edge: .top).combined(with: .opacity))
+    }
+
+    @ViewBuilder private var sessionCard: some View {
+        if session.active {
+            HStack(spacing: 12) {
+                PulseDot()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("Mikrofon gotowy", "Microphone ready")).font(.headline)
+                    Text(L("Przytrzymaj mikrofon na klawiaturze Głos w dowolnej aplikacji.", "Hold the mic on the Głos keyboard in any app."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
                 if session.busy { ProgressView() }
             }
-            Text(session.active
-                 ? L("Przejdź do dowolnej aplikacji i przytrzymaj mikrofon na klawiaturze Głos.", "Go to any app and hold the microphone on the Głos keyboard.")
-                 : L("iPhone nie pozwala klawiaturom używać mikrofonu, więc słucha aplikacja Głos.", "iPhone doesn’t let keyboards use the microphone, so the Głos app listens."))
-                .font(.subheadline).foregroundStyle(.secondary)
-            if let err = session.lastError { Text(err).font(.subheadline).foregroundStyle(.red) }
-            Button { session.active ? session.stop() : start() } label: {
-                Text(session.active ? L("Zakończ sesję", "End session") : L("Włącz mikrofon", "Start session"))
-                    .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
+            .card()
+        } else {
+            VStack(spacing: 14) {
+                Text(L("Włącz mikrofon", "Start a session")).font(.display(32)).multilineTextAlignment(.center)
+                Text(L("iPhone nie pozwala klawiaturom używać mikrofonu, więc słucha aplikacja Głos. Włącz sesję i dyktuj w dowolnej aplikacji.",
+                       "iPhone doesn’t let keyboards use the microphone, so the Głos app listens. Start a session, then dictate in any app."))
+                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                if let err = session.lastError { Text(err).font(.subheadline).foregroundStyle(.red).multilineTextAlignment(.center) }
+                Button(L("Włącz", "Start"), action: start).buttonStyle(PillButtonStyle())
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-            .tint(session.active ? .primary : .glosBlue)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 28).padding(.horizontal, 22)
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         }
-        .card()
     }
 
     private var backHint: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             Image(systemName: "arrow.uturn.left.circle.fill").font(.title2).foregroundStyle(Color.glosBlue)
             Text(L("Gotowe. Wróć do poprzedniej aplikacji: stuknij „◀” w lewym górnym rogu.", "Ready. Go back to your previous app: tap “◀” in the top-left corner."))
                 .font(.subheadline.weight(.semibold))
@@ -93,8 +254,8 @@ struct HomeView: View {
     }
 
     private var setupCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L("Dokończ konfigurację", "Finish setup")).font(.headline)
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("Dokończ konfigurację", "Finish setup")).font(.display(24))
             SetupRow(n: 1, title: L("Dodaj klawiaturę i pełny dostęp", "Add the keyboard and Full Access"),
                      sub: L("Ustawienia → Głos → Klawiatury", "Settings → Głos → Keyboards"), done: false, action: L("Otwórz", "Open")) {
                 if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
@@ -109,28 +270,22 @@ struct HomeView: View {
         .card()
     }
 
-    private var historySection: some View {
-        let items = model.history.filter { query.isEmpty || $0.text.localizedCaseInsensitiveContains(query) }
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(L("Historia", "History")).font(.title3.bold())
-                Spacer()
-                Text("\(model.history.count)").foregroundStyle(.secondary)
-            }
-            .padding(.top, 8)
-            if items.isEmpty {
-                Text(L("Tu pojawi się wszystko, co podyktujesz. Historia zostaje tylko na tym telefonie.",
-                       "Everything you dictate shows up here. History stays on this phone only."))
-                    .font(.subheadline).foregroundStyle(.secondary).card()
-            }
-            ForEach(items) { h in HistoryRow(item: h) }
-        }
-    }
-
     private func start() {
         if DictationPermission.granted { session.start() } else {
             DictationPermission.request { ok in micAllowed = ok; if ok { session.start() } }
         }
+    }
+}
+
+struct PulseDot: View {
+    @State private var on = false
+    var body: some View {
+        ZStack {
+            Circle().fill(Color.green.opacity(0.25)).frame(width: 26, height: 26).scaleEffect(on ? 1 : 0.5).opacity(on ? 0 : 1)
+            Circle().fill(Color.green).frame(width: 10, height: 10)
+        }
+        .frame(width: 26, height: 26)
+        .onAppear { withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { on = true } }
     }
 }
 
@@ -140,7 +295,7 @@ struct SetupRow: View {
     var body: some View {
         HStack(spacing: 12) {
             ZStack {
-                Circle().fill(done ? Color.glosBlue : Color.primary).frame(width: 28, height: 28)
+                Circle().fill(done ? Color.green : Color.primary).frame(width: 28, height: 28)
                 if done { Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white) }
                 else { Text("\(n)").font(.subheadline.bold()).foregroundStyle(Color(.systemBackground)) }
             }
@@ -149,57 +304,167 @@ struct SetupRow: View {
                 Text(sub).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            if !done { Button(action, action: tap).buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.small) }
+            if !done { Button(action, action: tap).buttonStyle(PillButtonStyle(compact: true)) }
         }
     }
 }
 
-struct StatsHero: View {
+// MARK: Stats
+
+struct StatsCarousel: View {
     let stats: Stats
-    @State private var appeared = false
+    @State private var page = 0
 
     var body: some View {
-        let maxDay = max(stats.days.max() ?? 0, 1)
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("W tym tygodniu", "This week")).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(stats.weekWords)").font(.system(size: 46, weight: .bold)).foregroundStyle(.white)
-                    .contentTransition(.numericText())
-                Text(L("słów", "words")).font(.title3).foregroundStyle(.white.opacity(0.85))
+        VStack(spacing: 12) {
+            TabView(selection: $page) {
+                streak.tag(0)
+                week.tag(1)
+                speed.tag(2)
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                ForEach(0..<7, id: \.self) { i in
-                    let v = stats.days[i]
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(i == 6 ? Color.white : Color.white.opacity(0.45))
-                        .frame(height: appeared ? max(5, 64 * CGFloat(v) / CGFloat(maxDay)) : 5)
-                        .frame(maxWidth: .infinity)
-                        .animation(.spring(response: 0.6, dampingFraction: 0.75).delay(Double(i) * 0.05), value: appeared)
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(height: 238)
+            HStack(spacing: 7) {
+                ForEach(0..<3, id: \.self) { i in
+                    Circle().fill(Color.primary.opacity(i == page ? 0.85 : 0.2)).frame(width: 7, height: 7)
                 }
             }
-            .frame(height: 70, alignment: .bottom)
-            .padding(.top, 6)
-            HStack(spacing: 10) {
-                mini("\(stats.savedMinutes) min", L("zaoszczędzone", "saved"))
-                mini(stats.wpm > 0 ? "\(stats.wpm)" : "–", L("słów/min", "words/min"))
-                mini("\(stats.streak)", L("dni z rzędu", "day streak"))
-            }
-            .padding(.top, 10)
         }
-        .padding(22)
-        .background(LinearGradient(colors: [.glosBlue, .glosDeep], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .onAppear { appeared = true }
     }
 
-    private func mini(_ value: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.headline).foregroundStyle(.white)
-            Text(label).font(.caption).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+    private func panel<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+        VStack(spacing: 14) { content() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 18)
+            .background(Color.sheet, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(Color.primary.opacity(0.06)))
+            .padding(.horizontal, 2)
+    }
+
+    private var streak: some View {
+        panel {
+            Text(L("\(stats.streak) \(stats.streak == 1 ? "dzień" : "dni") z rzędu 🔥", "\(stats.streak) Day Streak 🔥"))
+                .font(.display(34)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(L("Dyktuj codziennie, by utrzymać serię", "Dictate every day to keep it going"))
+                .font(.subheadline.weight(.medium))
+            HStack(spacing: 0) {
+                ForEach(0..<5, id: \.self) { i in
+                    let idx = i + 2 // last five of the seven days
+                    let done = stats.days[idx] > 0
+                    VStack(spacing: 8) {
+                        ZStack {
+                            Circle().fill(done ? Color.ember : Color.primary.opacity(0.05)).frame(width: 42, height: 42)
+                            Image(systemName: "checkmark").font(.system(size: 17, weight: .bold))
+                                .foregroundStyle(done ? Color.white : Color.ember.opacity(0.45))
+                        }
+                        Text(dayLabel(6 - idx)).font(.footnote.weight(.medium)).foregroundStyle(done ? .primary : .secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, 4)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var week: some View {
+        let maxDay = max(stats.days.max() ?? 0, 1)
+        return panel {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("\(stats.weekWords)").font(.display(46)).contentTransition(.numericText())
+                Text(L("słów w tym tygodniu", "words this week")).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            }
+            HStack(alignment: .bottom, spacing: 10) {
+                ForEach(0..<7, id: \.self) { i in
+                    VStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(i == 6 ? Color.primary : Color.primary.opacity(0.18))
+                            .frame(height: max(6, 80 * CGFloat(stats.days[i]) / CGFloat(maxDay)))
+                        Text(dayLabel(6 - i)).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 104, alignment: .bottom)
+        }
+    }
+
+    private var speed: some View {
+        panel {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(stats.wpm > 0 ? "\(stats.wpm)" : "–").font(.display(46))
+                Text(L("słów na minutę", "words per minute")).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 10) {
+                mini("\(stats.savedMinutes) min", L("zaoszczędzone", "saved"), "clock")
+                mini("\(Shared.wordsTotal)", L("słów łącznie", "words total"), "text.word.spacing")
+            }
+        }
+    }
+
+    private func mini(_ value: String, _ label: String, _ icon: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(value).font(.headline)
+                Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    /// Short weekday name, `ago` days before today.
+    private func dayLabel(_ ago: Int) -> String {
+        let d = Calendar.current.date(byAdding: .day, value: -ago, to: Date()) ?? Date()
+        if ago == 0 { return L("Dziś", "Today") }
+        return d.formatted(.dateTime.weekday(.abbreviated))
+    }
+}
+
+// MARK: History
+
+struct HistoryList: View {
+    @EnvironmentObject var model: AppModel
+    let query: String
+
+    var body: some View {
+        let items = model.history.filter { query.isEmpty || $0.text.localizedCaseInsensitiveContains(query) }
+        let cal = Calendar.current
+        let groups = Dictionary(grouping: items) { cal.startOfDay(for: Date(timeIntervalSince1970: $0.ts)) }
+            .sorted { $0.key > $1.key }
+        VStack(alignment: .leading, spacing: 18) {
+            if items.isEmpty {
+                VStack(spacing: 8) {
+                    Text(query.isEmpty ? L("Jeszcze nic", "No dictations yet") : L("Brak wyników", "No results")).font(.display(28))
+                    Text(L("Tu pojawi się wszystko, co podyktujesz. Historia zostaje tylko na tym telefonie.",
+                           "Everything you dictate shows up here. History stays on this phone only."))
+                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 36)
+            }
+            ForEach(groups, id: \.key) { group in
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(title(group.key)).font(.title3.weight(.semibold)).foregroundStyle(.secondary).padding(.leading, 6)
+                    VStack(spacing: 0) {
+                        ForEach(Array(group.value.sorted { $0.ts > $1.ts }.enumerated()), id: \.element.id) { i, h in
+                            if i > 0 { Divider().padding(.horizontal, 22) }
+                            HistoryRow(item: h)
+                        }
+                    }
+                    .background(Color.sheet, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                }
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    private func title(_ day: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(day) { return L("Dziś", "Today") }
+        if cal.isDateInYesterday(day) { return L("Wczoraj", "Yesterday") }
+        return day.formatted(.dateTime.day().month(.abbreviated))
     }
 }
 
@@ -210,74 +475,164 @@ struct HistoryRow: View {
     @State private var copied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(Date(timeIntervalSince1970: item.ts), format: .dateTime.day().month().hour().minute())
-                    .font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(item.text)
+                .font(.body)
+                .lineLimit(open ? nil : 3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                Text(Date(timeIntervalSince1970: item.ts), format: .dateTime.hour().minute())
+                Text("·")
+                Text("\(item.words) " + L("sł.", "words"))
                 Spacer()
-                Text("\(item.words) " + L("sł.", "w")).font(.caption).foregroundStyle(.secondary)
             }
-            Text(item.text).lineLimit(open ? nil : 2)
+            .font(.subheadline).foregroundStyle(.secondary)
             if open {
-                HStack {
-                    Button(copied ? L("Skopiowano", "Copied") : L("Kopiuj", "Copy")) { UIPasteboard.general.string = item.text; copied = true }
-                        .buttonStyle(.bordered).buttonBorderShape(.capsule)
-                    Button(role: .destructive) { Store.shared.deleteHistory(item.ts); model.reload() } label: { Text(L("Usuń", "Delete")) }
+                HStack(spacing: 8) {
+                    Button {
+                        UIPasteboard.general.string = item.text
+                        copied = true
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    } label: { Label(copied ? L("Skopiowano", "Copied") : L("Kopiuj", "Copy"), systemImage: copied ? "checkmark" : "doc.on.doc") }
+                        .buttonStyle(PillButtonStyle(compact: true))
+                    Button(role: .destructive) { Store.shared.deleteHistory(item.ts); model.reload() } label: {
+                        Label(L("Usuń", "Delete"), systemImage: "trash").font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 14).frame(height: 34)
+                            .background(Color.red.opacity(0.1), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.red)
                 }
+                .transition(.opacity)
             }
         }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 18)
         .contentShape(Rectangle())
         .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { open.toggle() } }
-        .card()
     }
 }
 
-// MARK: - Dictionary
+// MARK: - My Voice
 
-struct WordsView: View {
+struct MyVoiceView: View {
     @EnvironmentObject var model: AppModel
-    @State private var kind: Entry.Kind = .word
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ScreenHeader(title: L("Mój głos", "My Voice")) { EmptyView() }
+                ScrollView {
+                    VStack(spacing: 12) {
+                        link(.word, "character.book.closed.fill", L("Słownik", "Dictionary"),
+                             count(.word, L("słów", "words")), L("Naucz Głos swoich słów", "Teach Głos your words"))
+                        link(.replace, "arrow.left.arrow.right", L("Zamiany", "Replacements"),
+                             count(.replace, L("zamian", "replacements")), L("Usłyszy jedno, napisze drugie", "Hear one thing, write another"))
+                        link(.snippet, "scissors", L("Fragmenty", "Snippets"),
+                             count(.snippet, L("fragmentów", "snippets")), L("Powiedz mało. Napisz dużo", "Say a little. Write a lot"))
+                        NavigationLink { StylesView() } label: {
+                            VoiceCard(icon: "text.bubble.fill", title: L("Styl", "Style"), detail: toneName(Shared.tone("chat")),
+                                      sub: L("Wybierz, jak brzmisz", "Choose how you sound"))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .background(Color.paper.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    private func count(_ k: Entry.Kind, _ noun: String) -> String {
+        "\(model.entries.filter { $0.kind == k }.count) \(noun)"
+    }
+
+    private func link(_ k: Entry.Kind, _ icon: String, _ title: String, _ detail: String, _ sub: String) -> some View {
+        NavigationLink { EntriesView(kind: k, title: title) } label: {
+            VoiceCard(icon: icon, title: title, detail: detail, sub: sub)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func toneName(_ t: String) -> String {
+        switch t {
+        case "formal": return L("Formalnie", "Formal")
+        case "very_casual": return L("Luźno", "Very casual")
+        default: return L("Swobodnie", "Casual")
+        }
+    }
+}
+
+struct VoiceCard: View {
+    let icon: String, title: String, detail: String, sub: String
+    var body: some View {
+        HStack(spacing: 18) {
+            Image(systemName: icon)
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(Color.primary)
+                .frame(width: 76, height: 76)
+                .background(Color.lavender, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .rotationEffect(.degrees(-4))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.title3.weight(.semibold))
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(sub).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(.tertiary)
+        }
+        .padding(18)
+        .background(Color.sheet, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
+}
+
+struct EntriesView: View {
+    @EnvironmentObject var model: AppModel
+    let kind: Entry.Kind
+    let title: String
     @State private var adding = false
     @State private var a = ""
     @State private var b = ""
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Picker("", selection: $kind) {
-                        Text(L("Słowa", "Words")).tag(Entry.Kind.word)
-                        Text(L("Zamiany", "Replace")).tag(Entry.Kind.replace)
-                        Text(L("Fragmenty", "Snippets")).tag(Entry.Kind.snippet)
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    Text(hint).font(.subheadline).foregroundStyle(.secondary).listRowBackground(Color.clear)
-                }
-                Section {
-                    let list = model.entries.filter { $0.kind == kind }
-                    if list.isEmpty { Text(L("Nic tu jeszcze nie ma. Dodaj pierwszą pozycję przyciskiem +.", "Nothing here yet. Add your first entry with +.")).foregroundStyle(.secondary) }
-                    ForEach(list) { e in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(e.source).font(.body.weight(.semibold))
-                            if !e.target.isEmpty { Text("→ " + e.target).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
-                        }
-                    }
-                    .onDelete { idx in idx.map { list[$0] }.forEach(model.remove) }
-                }
+        List {
+            Section {
+                Text(hint).font(.subheadline).foregroundStyle(.secondary).listRowBackground(Color.clear)
             }
-            .navigationTitle(L("Słownik", "Dictionary"))
-            .toolbar { Button { a = ""; b = ""; adding = true } label: { Image(systemName: "plus.circle.fill").font(.title2) } }
-            .refreshable { await model.sync() }
-            .alert(L("Dodaj", "Add"), isPresented: $adding) {
-                TextField(kind == .word ? L("Słowo lub nazwa", "Word or name") : kind == .replace ? L("Gdy usłyszysz", "When you hear") : L("Gdy powiem", "When I say"), text: $a)
-                if kind != .word { TextField(kind == .replace ? L("Napisz", "Write") : L("Wstaw tekst", "Insert text"), text: $b) }
-                Button(L("Dodaj", "Add")) {
-                    let s = a.trimmingCharacters(in: .whitespaces), t = b.trimmingCharacters(in: .whitespaces)
-                    if !s.isEmpty && (kind == .word || !t.isEmpty) { model.add(Entry(kind: kind, source: s, target: kind == .word ? "" : t)) }
+            Section {
+                let list = model.entries.filter { $0.kind == kind }
+                if list.isEmpty { Text(L("Nic tu jeszcze nie ma. Dodaj pierwszą pozycję przyciskiem +.", "Nothing here yet. Add your first entry with +.")).foregroundStyle(.secondary) }
+                ForEach(list) { e in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(e.source).font(.body.weight(.semibold))
+                        if !e.target.isEmpty { Text("→ " + e.target).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
+                    }
+                    .listRowBackground(Color.sheet)
                 }
-                Button(L("Anuluj", "Cancel"), role: .cancel) {}
+                .onDelete { idx in idx.map { list[$0] }.forEach(model.remove) }
             }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Color.paper.ignoresSafeArea())
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar { Button { a = ""; b = ""; adding = true } label: { Image(systemName: "plus.circle.fill").font(.title2) } }
+        .refreshable { await model.sync() }
+        .alert(L("Dodaj", "Add"), isPresented: $adding) {
+            TextField(kind == .word ? L("Słowo lub nazwa", "Word or name") : kind == .replace ? L("Gdy usłyszysz", "When you hear") : L("Gdy powiem", "When I say"), text: $a)
+            if kind != .word { TextField(kind == .replace ? L("Napisz", "Write") : L("Wstaw tekst", "Insert text"), text: $b) }
+            Button(L("Dodaj", "Add")) {
+                let s = a.trimmingCharacters(in: .whitespaces), t = b.trimmingCharacters(in: .whitespaces)
+                if !s.isEmpty && (kind == .word || !t.isEmpty) { model.add(Entry(kind: kind, source: s, target: kind == .word ? "" : t)) }
+            }
+            Button(L("Anuluj", "Cancel"), role: .cancel) {}
         }
     }
 
@@ -297,30 +652,31 @@ struct StylesView: View {
     @State private var rewrite = Shared.rewrite
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Toggle(isOn: $rewrite) {
-                        VStack(alignment: .leading) {
-                            Text(L("Dopasuj styl", "Match the style")).font(.headline)
-                            Text(L("Wyłączone: tylko interpunkcja i usuwanie „yyy”.", "Off: punctuation and filler removal only.")).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .card()
-                    .onChange(of: rewrite) { v in Shared.rewrite = v; model.pushSettings() }
-                    if rewrite {
-                        ToneCard(key: "chat", title: L("Wiadomości", "Messages"), apps: L("Pola z przyciskiem „Wyślij”", "Fields with a Send button"))
-                        ToneCard(key: "email", title: L("E-mail", "Email"), apps: "Mail, Gmail, Outlook")
-                        ToneCard(key: "other", title: L("Inne", "Other"), apps: L("Notatki, dokumenty", "Notes, documents"))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Toggle(isOn: $rewrite) {
+                    VStack(alignment: .leading) {
+                        Text(L("Dopasuj styl", "Match the style")).font(.headline)
+                        Text(L("Wyłączone: tylko interpunkcja i usuwanie „yyy”.", "Off: punctuation and filler removal only.")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .padding(16)
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
+                .tint(.green)
+                .card()
+                .onChange(of: rewrite) { v in Shared.rewrite = v; model.pushSettings() }
+                if rewrite {
+                    ToneCard(key: "chat", title: L("Wiadomości", "Messages"), apps: L("Pola z przyciskiem „Wyślij”", "Fields with a Send button"))
+                    ToneCard(key: "email", title: L("E-mail", "Email"), apps: "Mail, Gmail, Outlook")
+                    ToneCard(key: "other", title: L("Inne", "Other"), apps: L("Notatki, dokumenty", "Notes, documents"))
+                }
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle(L("Style", "Styles"))
+            .padding(16)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
         }
+        .background(Color.paper.ignoresSafeArea())
+        .navigationTitle(L("Styl", "Style"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
     }
 }
 
@@ -331,7 +687,7 @@ struct ToneCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
+            Text(title).font(.display(24))
             Text(apps).font(.caption).foregroundStyle(.secondary)
             Picker("", selection: $tone) {
                 Text(L("Formalnie", "Formal")).tag("formal")
@@ -342,7 +698,7 @@ struct ToneCard: View {
             Text(sample)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
-                .background(Color.glosBlue.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Color.lavender.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .animation(.easeInOut, value: tone)
         }
         .card()
@@ -361,7 +717,7 @@ struct ToneCard: View {
     }
 }
 
-// MARK: - Settings
+// MARK: - Account
 
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
@@ -375,49 +731,79 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section(L("Konto", "Account")) {
-                    if model.signedIn {
-                        LabeledContent(L("Zalogowano", "Signed in"), value: model.email)
-                        Button(model.syncing ? L("Synchronizuję…", "Syncing…") : L("Synchronizuj teraz", "Sync now")) { Task { await model.sync() } }
-                        Button(L("Zarządzaj kontem w przeglądarce", "Manage account online")) { if let u = Account.shared.accountPageURL { openURL(u) } }
-                        Button(L("Wyloguj", "Sign out"), role: .destructive) { model.signOut() }
-                    } else {
-                        Button(L("Zaloguj się lub utwórz konto", "Sign in or create an account")) { login = true }
+            VStack(spacing: 0) {
+                ScreenHeader(title: L("Konto", "Account")) { EmptyView() }
+                Form {
+                    Section { profile }.listRowBackground(Color.sheet)
+                    Section(L("Konto", "Account")) {
+                        if model.signedIn {
+                            Button(model.syncing ? L("Synchronizuję…", "Syncing…") : L("Synchronizuj teraz", "Sync now")) { Task { await model.sync() } }
+                            Button(L("Zarządzaj kontem w przeglądarce", "Manage account online")) { if let u = Account.shared.accountPageURL { openURL(u) } }
+                            Button(L("Wyloguj", "Sign out"), role: .destructive) { model.signOut() }
+                        } else {
+                            Button(L("Zaloguj się lub utwórz konto", "Sign in or create an account")) { login = true }
+                        }
                     }
-                }
-                Section(L("Mówię", "I speak")) {
-                    Picker("", selection: $language) {
-                        Text("PL + EN").tag("auto")
-                        Text(L("Polski", "Polish")).tag("pl")
-                        Text(L("Angielski", "English")).tag("en")
+                    .listRowBackground(Color.sheet)
+                    Section(L("Mówię", "I speak")) {
+                        Picker("", selection: $language) {
+                            Text("PL + EN").tag("auto")
+                            Text(L("Polski", "Polish")).tag("pl")
+                            Text(L("Angielski", "English")).tag("en")
+                        }
+                        .pickerStyle(.segmented)
+                        .onChange(of: language) { v in Shared.language = v; model.pushSettings() }
                     }
-                    .pickerStyle(.segmented)
-                    .onChange(of: language) { v in Shared.language = v; model.pushSettings() }
+                    .listRowBackground(Color.sheet)
+                    Section {
+                        Toggle(L("Zapisuj historię na telefonie", "Keep history on this phone"), isOn: $saveHistory)
+                            .tint(.green)
+                            .onChange(of: saveHistory) { Shared.saveHistory = $0 }
+                        Button(L("Wyczyść historię", "Clear history"), role: .destructive) { confirmClear = true }
+                    } header: { Text(L("Prywatność", "Privacy")) } footer: {
+                        Text(L("Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral) i usuwa zaraz potem. Nic nie służy do trenowania modeli.",
+                               "Your voice is processed by Głos Cloud on EU servers (Mistral) and deleted right after. Nothing is used to train models."))
+                    }
+                    .listRowBackground(Color.sheet)
+                    Section(L("Kod bety i serwer", "Beta code and server")) {
+                        TextField(L("Kod dostępu (opcjonalnie)", "Access code (optional)"), text: $code)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .onChange(of: code) { Shared.code = $0 }
+                        TextField("https://…/v1", text: $server)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                            .onChange(of: server) { Shared.server = $0 }
+                    }
+                    .listRowBackground(Color.sheet)
                 }
-                Section {
-                    Toggle(L("Zapisuj historię na telefonie", "Keep history on this phone"), isOn: $saveHistory)
-                        .onChange(of: saveHistory) { Shared.saveHistory = $0 }
-                    Button(L("Wyczyść historię", "Clear history"), role: .destructive) { confirmClear = true }
-                } header: { Text(L("Prywatność", "Privacy")) } footer: {
-                    Text(L("Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral) i usuwa zaraz potem. Nic nie służy do trenowania modeli.",
-                           "Your voice is processed by Głos Cloud on EU servers (Mistral) and deleted right after. Nothing is used to train models."))
-                }
-                Section(L("Kod bety i serwer", "Beta code and server")) {
-                    TextField(L("Kod dostępu (opcjonalnie)", "Access code (optional)"), text: $code)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .onChange(of: code) { Shared.code = $0 }
-                    TextField("https://…/v1", text: $server)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-                        .onChange(of: server) { Shared.server = $0 }
-                }
+                .scrollContentBackground(.hidden)
             }
-            .navigationTitle(L("Ustawienia", "Settings"))
+            .background(Color.paper.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $login) { LoginSheet() }
             .confirmationDialog(L("Wyczyścić historię?", "Clear history?"), isPresented: $confirmClear, titleVisibility: .visible) {
                 Button(L("Wyczyść", "Clear"), role: .destructive) { Store.shared.clearHistory(); model.reload() }
             }
         }
+    }
+
+    private var profile: some View {
+        let stats = StatsCalc.compute(model.history)
+        let name = model.signedIn ? model.email : L("Nie zalogowano", "Not signed in")
+        return VStack(spacing: 10) {
+            Text(String(name.first.map { String($0).uppercased() } ?? "G"))
+                .font(.display(38))
+                .frame(width: 88, height: 88)
+                .background(Color.lavender, in: Circle())
+            Text(name).font(.headline).lineLimit(1).truncationMode(.middle)
+            HStack(spacing: 14) {
+                Label("\(Shared.wordsTotal) " + L("słów", "words"), systemImage: "text.word.spacing")
+                Label(stats.wpm > 0 ? "\(stats.wpm) " + L("sł./min", "WPM") : "– " + L("sł./min", "WPM"), systemImage: "trophy")
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
     }
 }
 
@@ -576,8 +962,8 @@ private struct CardStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .padding(20)
+            .background(Color.sheet, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
 

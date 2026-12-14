@@ -90,7 +90,8 @@ public struct CloudClient: Sendable {
         if let snippet = TextRules.matchSnippet(raw, personal.snippets) { return snippet }
         let base = TextRules.basic(raw)
         var text = base
-        if rewrite, !base.isEmpty {
+        // One or two words ("ok", "thanks") need no AI pass; skipping it saves a full round trip.
+        if rewrite, TextRules.wordCount(base) > 2 {
             do {
                 let prompt = TextRules.systemPrompt(style, tone: tone, words: personal.words)
                 text = TextRules.acceptRewrite(base: base, reply: try await chat(system: prompt, user: base))
@@ -101,6 +102,17 @@ public struct CloudClient: Sendable {
             }
         }
         return TextRules.applyReplacements(text, personal.replacements)
+    }
+
+    /// Opens the connection and wakes the server functions while the person is still speaking,
+    /// so the real requests don't pay for TLS setup or a cold start. Results are ignored.
+    public func warm() async {
+        for path in ["/audio/transcriptions", "/chat/completions"] {
+            guard base.hasPrefix("https://") || base.hasPrefix("http://"), let url = URL(string: base + path) else { return }
+            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+            req.httpMethod = "GET"
+            _ = try? await session.data(for: req)
+        }
     }
 
     public static func error(forStatus status: Int) -> CloudError {
