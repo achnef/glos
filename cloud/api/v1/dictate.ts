@@ -1,4 +1,4 @@
-import { json } from "../../lib/common.js";
+import { json, mistralKey, MISTRAL } from "../../lib/common.js";
 import { addUsage, authorize, overLimit, resetsAt } from "../../lib/auth.js";
 import { rewriteText, speechToText, vocabList } from "../../lib/stt.js";
 
@@ -12,6 +12,10 @@ const REWRITE_MIN_WORDS = Number(process.env.GLOS_REWRITE_MIN_WORDS) || 7;
 export async function GET(req: Request): Promise<Response> {
   const caller = await authorize(req);
   if (caller instanceof Response) return caller;
+  // Also open the encrypted connection to Mistral now, so the recording's request reuses it.
+  await fetch(`${MISTRAL}/models`, { headers: { authorization: `Bearer ${mistralKey()}` }, signal: AbortSignal.timeout(1500) })
+    .then((r) => r.body?.cancel())
+    .catch(() => undefined);
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }
 
