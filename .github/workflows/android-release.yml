@@ -1,9 +1,12 @@
 name: Android release
 
 # Builds the signed Play Store bundle (.aab) and an installable .apk.
-# Runs on version tags (v1.2.3) or by hand from the Actions tab.
+# Runs on every merge to main that touches the Android app, on version tags (v1.2.3),
+# or by hand from the Actions tab.
 on:
   push:
+    branches: [main]
+    paths: ["mobile/android/**", ".github/workflows/android-release.yml"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -15,6 +18,11 @@ on:
 
 permissions:
   contents: write
+
+# A newer merge replaces a build that is still waiting or running.
+concurrency:
+  group: android-release
+  cancel-in-progress: true
 
 jobs:
   release:
