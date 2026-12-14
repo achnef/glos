@@ -77,7 +77,7 @@ fun NotesScreen(a: MainActivity, tick: Int, onEditing: (Boolean) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(t("Notatki", "Scratchpad"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                Text(t("Notatki", "Notes"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                 if (a.account.signedIn) TextButton(onClick = { a.syncInBackground() }) { Text(t("Synchronizuj", "Sync")) }
                 IconButton(onClick = { open = UUID.randomUUID().toString() }) { Text("+", fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface) }
             }
