@@ -26,6 +26,7 @@ targets:
       path: App/Glos.entitlements
       properties:
         com.apple.security.application-groups: [group.app.glos]
+        com.apple.developer.applesignin: [Default]
     info:
       path: App/Info.plist
       properties:

@@ -8,6 +8,7 @@ import { cmd, key, redis } from "../../../lib/redis.js";
 // POST /v1/auth/password {email, password}   sign in
 // POST /v1/auth/signup   {email, password}   create account
 // POST /v1/auth/google  {id_token}         native Google sheet on Android → session
+// POST /v1/auth/apple   {id_token, nonce}  native Sign in with Apple on iPhone → session
 // POST /v1/auth/refresh  {refresh_token}     new access token (no user field)
 // POST /v1/auth/link     {email, lang}       email a sign-in link → {sid}
 // POST /v1/auth/verify   {sid}               after the link was tapped → session, or 404 while waiting
@@ -68,6 +69,19 @@ export async function POST(req: Request): Promise<Response> {
       });
       if (r.status === 200 && r.data.idToken) return json(session(r.data));
       return json({ error: fbError(r.data) || "google sign-in failed" }, r.status >= 500 ? 502 : 401);
+    }
+    case "apple": {
+      const idToken = String(b.id_token || "");
+      const nonce = String(b.nonce || "");
+      if (idToken.split(".").length !== 3 || !nonce) return json({ error: "invalid token" }, 400);
+      const r = await idt(fb, "signInWithIdp", {
+        postBody: new URLSearchParams({ id_token: idToken, providerId: "apple.com", nonce }).toString(),
+        requestUri: site(req),
+        returnSecureToken: true,
+        returnIdpCredential: true,
+      });
+      if (r.status === 200 && r.data.idToken) return json(session(r.data));
+      return json({ error: fbError(r.data) || "apple sign-in failed" }, r.status >= 500 ? 502 : 401);
     }
     case "refresh": {
       const r = await refreshToken(fb, String(b.refresh_token || ""));

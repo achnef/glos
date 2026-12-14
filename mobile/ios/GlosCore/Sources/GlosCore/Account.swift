@@ -57,6 +57,13 @@ public final class Account: @unchecked Sendable {
         store(j)
     }
 
+    /// Native Sign in with Apple: the identity token from Apple plus the raw nonce whose SHA-256 was sent with the request.
+    public func signInWithApple(idToken: String, nonce: String) async throws {
+        let (status, j) = try await auth("apple", ["id_token": idToken, "nonce": nonce])
+        guard (200..<300).contains(status) else { throw AuthError(status == 503 ? .notConfigured : .other) }
+        store(j)
+    }
+
     /// Emails a sign-in link. Once it is tapped (on any device), `verifyCode` finishes signing in here.
     public func sendCode(email: String) async throws {
         let (status, j) = try await auth("link", ["email": email, "lang": Shared.language == "en" ? "en" : "pl"])

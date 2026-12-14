@@ -1,4 +1,6 @@
 import AVFoundation
+import AuthenticationServices
+import CryptoKit
 import GlosCore
 import SwiftUI
 
@@ -432,6 +434,16 @@ struct LoginSheet: View {
     @State private var busy = false
     @State private var message = ""
     @State private var good = false
+    @State private var appleNonce = ""
+    @Environment(\.colorScheme) private var colorScheme
+
+    private static func nonce() -> String {
+        let chars = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
+        return String((0..<32).map { _ in chars[Int.random(in: 0..<chars.count)] })
+    }
+    private static func sha256(_ s: String) -> String {
+        SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
 
     private var emailOK: Bool { email.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"#, options: .regularExpression) != nil }
 
@@ -439,7 +451,24 @@ struct LoginSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Button { web("apple") } label: { Label(L("Kontynuuj z Apple", "Continue with Apple"), systemImage: "apple.logo") }
+                    SignInWithAppleButton(.continue) { req in
+                        let n = Self.nonce()
+                        appleNonce = n
+                        req.requestedScopes = [.email]
+                        req.nonce = Self.sha256(n)
+                    } onCompletion: { result in
+                        guard case .success(let a) = result,
+                              let c = a.credential as? ASAuthorizationAppleIDCredential,
+                              let t = c.identityToken.flatMap({ String(data: $0, encoding: .utf8) }) else {
+                            if case .failure(let e) = result, (e as? ASAuthorizationError)?.code == .canceled { return }
+                            message = L("Logowanie przez Apple nie powiodło się.", "Sign in with Apple failed."); good = false
+                            return
+                        }
+                        let n = appleNonce
+                        run { try await Account.shared.signInWithApple(idToken: t, nonce: n) }
+                    }
+                    .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                    .frame(height: 44)
                     Button { web("google") } label: { Label(L("Kontynuuj z Google", "Continue with Google"), systemImage: "globe") }
                 }
                 Section {
