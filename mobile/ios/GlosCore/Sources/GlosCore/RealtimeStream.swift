@@ -36,7 +36,7 @@ public final class RealtimeStream: @unchecked Sendable {
 
     public static func sessionUpdate(language: String, vocab: [String], delayMs: Int) -> String {
         var session: [String: Any] = [
-            "audio_format": ["encoding": "pcm_s16le", "sample_rate": Wav.rate],
+            "audio_format": ["encoding": "pcm_s16le", "sample_rate": Wav.rate] as [String: Any],
             "target_streaming_delay_ms": delayMs,
         ]
         // "Polish + English" leaves the language open so the model follows the speaker.
