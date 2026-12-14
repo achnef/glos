@@ -1,5 +1,5 @@
 import { json, mistralKey, MISTRAL } from "../../../lib/common.js";
-import { authorize } from "../../../lib/auth.js";
+import { authorize, overAiLimit } from "../../../lib/auth.js";
 
 type Msg = { role: string; content: string };
 const MAX_CHARS = 24_000;
@@ -9,6 +9,7 @@ const MAX_CHARS = 24_000;
 export async function POST(req: Request): Promise<Response> {
   const caller = await authorize(req);
   if (caller instanceof Response) return caller;
+  if (await overAiLimit(caller)) return json({ error: "daily AI limit reached" }, 429);
 
   let body: { messages?: unknown; temperature?: unknown };
   try {

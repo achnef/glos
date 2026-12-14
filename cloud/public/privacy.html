@@ -40,27 +40,34 @@ td{color:var(--ink-2)}
 
 <article lang="pl" data-lang-block="pl">
   <h1>Polityka prywatności</h1>
-  <p class="date">Obowiązuje od 14 grudnia 2026</p>
+  <p class="date">Obowiązuje od 15 grudnia 2026</p>
 
-  <p>Głos zamienia mowę na tekst na komputerze, telefonie i tablecie. Ta strona wyjaśnia, jakie dane przetwarzamy, po co i gdzie. W skrócie: <b>nagrań nie zapisujemy</b>, przetwarzanie odbywa się <b>w Unii Europejskiej</b>, a historia dyktowania zostaje <b>na Twoim urządzeniu</b>.</p>
+  <p>Głos zamienia mowę na tekst na komputerze, telefonie i tablecie. Ta strona wyjaśnia, jakie dane przetwarzamy, po co i gdzie. W skrócie: <b>nagrań nie zapisujemy</b>, przetwarzanie odbywa się <b>w Unii Europejskiej</b>, historia dyktowania zostaje <b>na Twoim urządzeniu</b>, a jeśli masz konto, na naszym serwerze w UE przechowujemy słownik, ustawienia i <b>notatki</b>, aby synchronizować je między urządzeniami.</p>
 
   <h2>Kto odpowiada za dane</h2>
   <p>Administratorem danych jest Achref Nefzi, Warszawa, Polska. Kontakt w sprawach prywatności: <a href="mailto:achref.ye@gmail.com">achref.ye@gmail.com</a>.</p>
 
   <h2>Mikrofon i nagrania</h2>
   <ul>
-    <li>Głos używa mikrofonu tylko wtedy, gdy sam zaczniesz dyktować (skrót klawiszowy, dymek lub przycisk). Nie nasłuchuje w tle.</li>
+    <li>Głos używa mikrofonu tylko wtedy, gdy sam zaczniesz dyktować (skrót klawiszowy, dymek, klawiatura lub przycisk). Dźwięk jest zachowywany tylko podczas dyktowania.</li>
+    <li>Na iPhonie klawiatury nie mogą używać mikrofonu, więc gdy włączysz <b>sesję dyktowania</b>, aplikacja Głos trzyma mikrofon otwarty w tle (widać pomarańczową kropkę), żeby klawiatura reagowała od razu. Dźwięk poza dyktowaniem nie jest nigdzie zapisywany ani wysyłany. Sesja kończy się sama po czasie wybranym w ustawieniach albo gdy ją wyłączysz.</li>
     <li>W trybie <b>Głos Cloud</b> nagranie trafia szyfrowanym połączeniem na nasz serwer we Frankfurcie (Vercel, region UE), a stamtąd do Mistral AI (Francja), który zamienia je na tekst i porządkuje interpunkcję. Wynik wraca do aplikacji.</li>
-    <li>Nie zapisujemy nagrań ani tekstu na naszych serwerach. Mistral przetwarza je wyłącznie, aby zwrócić wynik; korzystanie z tych danych do trenowania modeli jest wyłączone.</li>
+    <li>Nie zapisujemy nagrań ani podyktowanego tekstu na naszych serwerach i nie zapisujemy ich w logach. Mistral przetwarza je, aby zwrócić wynik. Zgodnie z warunkami Mistral dane mogą być przechowywane przez Mistral do 30 dni wyłącznie w celu wykrywania nadużyć, a następnie są usuwane. Nie są używane do trenowania modeli.</li>
     <li>W trybie <b>Prywatnym</b> (komputer) rozpoznawanie mowy działa w całości na Twoim urządzeniu i nic nie jest wysyłane.</li>
   </ul>
 
   <h2>Konto</h2>
   <ul>
     <li>Konto jest opcjonalne. Logowanie obsługuje Firebase Authentication (Google): przechowuje Twój adres e-mail, identyfikator konta i sposób logowania (Google, Apple, e-mail).</li>
-    <li>Słownik (słowa, zamiany, fragmenty), wybrane style pisania i liczba słów w tygodniu są przechowywane w bazie Upstash Redis we Frankfurcie, aby synchronizować je między urządzeniami.</li>
+    <li>Słownik (słowa, zamiany, fragmenty), wybrane style pisania, liczba słów w tygodniu oraz <b>notatki z Notatnika (Scratchpad)</b> są przechowywane w bazie Upstash Redis we Frankfurcie, aby synchronizować je między urządzeniami. Notatki są synchronizowane tylko, gdy jesteś zalogowany.</li>
     <li>Historia dyktowania nie jest synchronizowana. Zostaje tylko na Twoich urządzeniach i możesz ją w każdej chwili wyczyścić lub wyłączyć w ustawieniach.</li>
   </ul>
+
+  <h2>Dymek na Androidzie (usługa ułatwień dostępu)</h2>
+  <p>Jeśli włączysz pływający dymek Głos na Androidzie, aplikacja korzysta z usługi ułatwień dostępu (Accessibility). Używa jej tylko, by wiedzieć, że jesteś w polu tekstowym, i wstawić tam podyktowany tekst. Czyta wyłącznie pole, w którym piszesz, i nazwę aplikacji (żeby dobrać styl), działa tylko na telefonie, nie działa w polach haseł i niczego z ekranu nie wysyła ani nie zapisuje. Możesz zamiast tego używać klawiatury Głos, która tej usługi nie potrzebuje.</p>
+
+  <h2>Komputer</h2>
+  <p>Na Macu i Windows Głos odczytuje nazwę aktywnej aplikacji i tytuł okna lub karty przeglądarki, żeby dobrać styl (np. e-mail lub czat). Nie robi zrzutów ekranu. Te informacje zostają na komputerze.</p>
 
   <h2>Lista oczekujących</h2>
   <p>Jeśli zapiszesz się do bety, przechowujemy Twój adres e-mail i wybrane urządzenia, aby wysłać zaproszenie. Możesz poprosić o usunięcie w każdej chwili.</p>
@@ -69,8 +76,8 @@ td{color:var(--ink-2)}
   <div class="scroll"><table>
     <tr><th>Dostawca</th><th>Do czego</th><th>Gdzie</th></tr>
     <tr><td>Vercel</td><td>Serwer Głos Cloud i strona</td><td>Frankfurt (UE)</td></tr>
-    <tr><td>Mistral AI</td><td>Rozpoznawanie mowy i porządkowanie tekstu</td><td>Francja (UE)</td></tr>
-    <tr><td>Upstash</td><td>Słownik, style, limity, lista oczekujących</td><td>Frankfurt (UE)</td></tr>
+    <tr><td>Mistral AI</td><td>Rozpoznawanie mowy, porządkowanie tekstu, funkcje AI w notatkach</td><td>Francja (UE)</td></tr>
+    <tr><td>Upstash</td><td>Słownik, style, notatki, limity, lista oczekujących</td><td>Frankfurt (UE)</td></tr>
     <tr><td>Google Firebase</td><td>Logowanie i e-maile logowania</td><td>Google, na podstawie standardowych klauzul umownych UE</td></tr>
   </table></div>
 
@@ -79,7 +86,7 @@ td{color:var(--ink-2)}
 
   <h2>Twoje prawa</h2>
   <ul>
-    <li>Konto i wszystkie zsynchronizowane dane usuniesz sam na stronie <a href="/account.html">Twoje konto</a> → „Usuń konto” albo w aplikacji.</li>
+    <li>Konto i wszystkie zsynchronizowane dane (słownik, style, notatki, liczniki) usuniesz sam na stronie <a href="/account.html">Twoje konto</a> → „Usuń konto” albo w aplikacji.</li>
     <li>Masz prawo do dostępu do danych, ich poprawienia, usunięcia, przeniesienia oraz sprzeciwu. Napisz na adres powyżej.</li>
     <li>Możesz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (uodo.gov.pl).</li>
   </ul>
@@ -93,27 +100,34 @@ td{color:var(--ink-2)}
 
 <article lang="en" data-lang-block="en" class="hidden">
   <h1>Privacy policy</h1>
-  <p class="date">Effective 14 December 2026</p>
+  <p class="date">Effective 15 December 2026</p>
 
-  <p>Głos turns speech into text on your computer, phone and tablet. This page explains what data we process, why, and where. In short: <b>we don't store recordings</b>, processing happens <b>in the European Union</b>, and your dictation history stays <b>on your device</b>.</p>
+  <p>Głos turns speech into text on your computer, phone and tablet. This page explains what data we process, why, and where. In short: <b>we don't store recordings</b>, processing happens <b>in the European Union</b>, your dictation history stays <b>on your device</b>, and if you have an account we keep your dictionary, settings and <b>notes</b> on our EU server so they sync between your devices.</p>
 
   <h2>Who is responsible</h2>
   <p>The data controller is Achref Nefzi, Warsaw, Poland. Privacy contact: <a href="mailto:achref.ye@gmail.com">achref.ye@gmail.com</a>.</p>
 
   <h2>Microphone and recordings</h2>
   <ul>
-    <li>Głos uses the microphone only when you start dictating (shortcut, bubble or button). It does not listen in the background.</li>
+    <li>Głos uses the microphone only when you start dictating (shortcut, bubble, keyboard or button). Sound is kept only while you dictate.</li>
+    <li>On iPhone, keyboards cannot use the microphone, so while a <b>dictation session</b> is on, the Głos app keeps the microphone open in the background (you see the orange dot) so the keyboard can respond instantly. Sound outside dictation is never saved or sent. The session ends by itself after the time you choose in settings, or when you turn it off.</li>
     <li>With <b>Głos Cloud</b>, the recording travels over an encrypted connection to our server in Frankfurt (Vercel, EU region) and on to Mistral AI (France), which turns it into text and fixes punctuation. The result goes back to the app.</li>
-    <li>We don't store recordings or text on our servers. Mistral processes them only to return the result; use of this data for model training is switched off.</li>
+    <li>We don't store recordings or dictated text on our servers, and we don't write them to logs. Mistral processes them to return the result. Under Mistral's terms, data may be kept by Mistral for up to 30 days solely for abuse monitoring and is then deleted. It is not used to train models.</li>
     <li>In <b>Private</b> mode (computer), speech recognition runs entirely on your device and nothing is sent.</li>
   </ul>
 
   <h2>Account</h2>
   <ul>
     <li>An account is optional. Sign-in is handled by Firebase Authentication (Google), which stores your email address, account ID and sign-in method (Google, Apple, email).</li>
-    <li>Your dictionary (words, replacements, snippets), chosen writing styles and weekly word count are stored in Upstash Redis in Frankfurt so they sync between your devices.</li>
+    <li>Your dictionary (words, replacements, snippets), chosen writing styles, weekly word count and <b>Scratchpad notes</b> are stored in Upstash Redis in Frankfurt so they sync between your devices. Notes sync only while you are signed in.</li>
     <li>Dictation history is not synced. It stays on your devices, and you can clear it or turn it off in settings at any time.</li>
   </ul>
+
+  <h2>Android bubble (Accessibility service)</h2>
+  <p>If you turn on the floating Głos bubble on Android, the app uses an Accessibility service. It uses it only to know that you are in a text field and to insert your dictated text there. It reads only the field you are typing in and the app's name (to pick the style), works only on the phone, is off in password fields, and never sends or stores anything from your screen. You can use the Głos keyboard instead, which does not need this service.</p>
+
+  <h2>Computer</h2>
+  <p>On Mac and Windows, Głos reads the name of the active app and the window or browser tab title to pick a style (for example email or chat). It does not take screenshots. This information stays on your computer.</p>
 
   <h2>Waitlist</h2>
   <p>If you join the beta, we keep your email address and chosen devices to send you an invite. You can ask us to delete it at any time.</p>
@@ -122,8 +136,8 @@ td{color:var(--ink-2)}
   <div class="scroll"><table>
     <tr><th>Provider</th><th>Used for</th><th>Where</th></tr>
     <tr><td>Vercel</td><td>Głos Cloud server and website</td><td>Frankfurt (EU)</td></tr>
-    <tr><td>Mistral AI</td><td>Speech recognition and text cleanup</td><td>France (EU)</td></tr>
-    <tr><td>Upstash</td><td>Dictionary, styles, limits, waitlist</td><td>Frankfurt (EU)</td></tr>
+    <tr><td>Mistral AI</td><td>Speech recognition, text cleanup, AI actions in notes</td><td>France (EU)</td></tr>
+    <tr><td>Upstash</td><td>Dictionary, styles, notes, limits, waitlist</td><td>Frankfurt (EU)</td></tr>
     <tr><td>Google Firebase</td><td>Sign-in and sign-in emails</td><td>Google, under EU Standard Contractual Clauses</td></tr>
   </table></div>
 
@@ -132,7 +146,7 @@ td{color:var(--ink-2)}
 
   <h2>Your rights</h2>
   <ul>
-    <li>You can delete your account and all synced data yourself on <a href="/account.html">Your account</a> → "Delete account", or in the app.</li>
+    <li>You can delete your account and all synced data (dictionary, styles, notes, counters) yourself on <a href="/account.html">Your account</a> → "Delete account", or in the app.</li>
     <li>You have the right to access, correct, delete and export your data, and to object. Email the address above.</li>
     <li>You can complain to the Polish data protection authority, UODO (uodo.gov.pl).</li>
   </ul>

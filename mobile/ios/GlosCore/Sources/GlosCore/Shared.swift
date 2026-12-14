@@ -44,6 +44,18 @@ public enum Shared {
         return TextRules.Tone(rawValue: tone(key))
     }
 
+    /// How long the iPhone keeps the microphone ready without dictation, in minutes (default 60).
+    public static var sessionMinutes: Int {
+        get { let v = defaults.integer(forKey: "session_minutes"); return v > 0 ? v : 60 }
+        set { defaults.set(newValue, forKey: "session_minutes") }
+    }
+
+    /// Release-to-text time of the last dictation, in milliseconds (shown on the keyboard; 0 = unknown).
+    public static var lastLatencyMs: Int {
+        get { defaults.integer(forKey: "last_latency_ms") }
+        set { defaults.set(newValue, forKey: "last_latency_ms") }
+    }
+
     public static var saveHistory: Bool {
         get { defaults.object(forKey: "save_history") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "save_history") }

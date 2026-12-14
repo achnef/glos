@@ -275,6 +275,8 @@ struct NoteEditor: View {
                     withAnimation { text = out }
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                 }
+            } catch let e as CloudError where e.kind == .limit {
+                show(L("Dzienny limit funkcji AI wykorzystany. Spróbuj jutro.", "Daily AI limit used. Try again tomorrow."))
             } catch {
                 show(L("Nie udało się. Sprawdź internet i spróbuj ponownie.", "That didn’t work. Check the internet and try again."))
             }
@@ -321,7 +323,7 @@ struct NoteEditor: View {
             case "short": show(L("Mów trochę dłużej.", "Speak a little longer."))
             case "silence", "": show(L("Nic nie usłyszałem.", "Didn’t hear anything."))
             case "offline": show(L("Brak połączenia.", "No connection."))
-            case "limit": show(L("Limit wyczerpany.", "Limit reached."))
+            case "limit": show(L("Wykorzystano limit słów na ten tydzień. Odnowi się w poniedziałek.", "Weekly word limit used. It resets on Monday."))
             case "nocode", "badcode": show(L("Zaloguj się ponownie.", "Sign in again."))
             default: show(L("Głos Cloud nie odpowiedział.", "Głos Cloud didn’t respond."))
             }

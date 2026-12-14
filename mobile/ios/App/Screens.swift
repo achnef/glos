@@ -227,7 +227,8 @@ struct HomeView: View {
                 PulseDot()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("Mikrofon gotowy", "Microphone ready")).font(.headline)
-                    Text(L("Przytrzymaj mikrofon na klawiaturze Głos w dowolnej aplikacji.", "Hold the mic on the Głos keyboard in any app."))
+                    Text(L("Przytrzymaj mikrofon na klawiaturze Głos w dowolnej aplikacji. Wyłączy się po \(Shared.sessionMinutes) min bez dyktowania.",
+                           "Hold the mic on the Głos keyboard in any app. Turns off after \(Shared.sessionMinutes) min without dictation."))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -736,6 +737,7 @@ struct SettingsView: View {
     @State private var login = false
     @State private var language = Shared.language
     @State private var saveHistory = Shared.saveHistory
+    @State private var sessionMinutes = Shared.sessionMinutes
     @State private var code = Shared.code
     @State private var server = Shared.server
     @State private var confirmClear = false
@@ -767,13 +769,26 @@ struct SettingsView: View {
                     }
                     .listRowBackground(Color.sheet)
                     Section {
+                        Picker(L("Mikrofon gotowy przez", "Keep the mic ready for"), selection: $sessionMinutes) {
+                            Text("15 min").tag(15)
+                            Text(L("1 godz.", "1 hour")).tag(60)
+                            Text(L("4 godz.", "4 hours")).tag(240)
+                            Text(L("8 godz.", "8 hours")).tag(480)
+                        }
+                        .onChange(of: sessionMinutes) { Shared.sessionMinutes = $0 }
+                    } header: { Text(L("Sesja dyktowania", "Dictation session")) } footer: {
+                        Text(L("Po tym czasie bez dyktowania mikrofon wyłącza się sam, żeby oszczędzać baterię. Dłużej = rzadziej trzeba otwierać aplikację.",
+                               "After this long without dictating, the mic turns off to save battery. Longer means opening the app less often."))
+                    }
+                    .listRowBackground(Color.sheet)
+                    Section {
                         Toggle(L("Zapisuj historię na telefonie", "Keep history on this phone"), isOn: $saveHistory)
                             .tint(.green)
                             .onChange(of: saveHistory) { Shared.saveHistory = $0 }
                         Button(L("Wyczyść historię", "Clear history"), role: .destructive) { confirmClear = true }
                     } header: { Text(L("Prywatność", "Privacy")) } footer: {
-                        Text(L("Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral) i usuwa zaraz potem. Nic nie służy do trenowania modeli.",
-                               "Your voice is processed by Głos Cloud on EU servers (Mistral) and deleted right after. Nothing is used to train models."))
+                        Text(L("Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral). Głos nigdy nie zapisuje nagrań; Mistral może je przechowywać do 30 dni wyłącznie w celu wykrywania nadużyć, nigdy do trenowania. Notatki synchronizują się z kontem, gdy jesteś zalogowany.",
+                               "Your voice is processed by Głos Cloud on EU servers (Mistral). Głos never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account when you are signed in."))
                     }
                     .listRowBackground(Color.sheet)
                     Section(L("Kod bety i serwer", "Beta code and server")) {

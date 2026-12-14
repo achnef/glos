@@ -130,6 +130,15 @@ final class CloudClientTests: XCTestCase {
         XCTAssertTrue(body.contains("name=\"system\""))
     }
 
+    func testDictionarySentAsVocab() async throws {
+        StubProtocol.responses = [(200, #"{"text":"Kowalczyk wysłał PR","rewrite":null}"#)]
+        let personal = Personal(words: ["Kowalczyk", "Kowalczyk", "PR"], replacements: [("glos", "Głos")])
+        XCTAssertEqual(personal.vocab, ["Kowalczyk", "PR", "Głos"])
+        _ = try await client().dictateFast(wav: Wav.data(samples: [0]), language: "pl", style: .chat, rewrite: true, personal: personal)
+        let body = String(decoding: StubProtocol.requests[0].1, as: UTF8.self)
+        XCTAssertTrue(body.contains("name=\"vocab\"\r\n\r\nKowalczyk\nPR\nGłos\r\n"))
+    }
+
     func testDictateFastFallsBackOnOldServer() async throws {
         StubProtocol.responses = [(404, "{}"), (200, #"{"text":"hello there"}"#)]
         let out = try await client().dictateFast(wav: Wav.data(samples: [0]), language: "en", style: .default, rewrite: true)

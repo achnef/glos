@@ -181,7 +181,10 @@ private fun NoteEditor(a: MainActivity, id: String, dictateNow: Boolean, onClose
                         save(text + sep + s)
                         a.prefs.wordsTotal = a.prefs.wordsTotal + TextRules.wordCount(s)
                     }
-                }.onFailure { flash(t("Głos Cloud nie odpowiedział.", "Głos Cloud didn’t respond.")) }
+                }.onFailure { e ->
+                    if ((e as? CloudError)?.kind == CloudError.Kind.LIMIT) flash(t("Wykorzystano limit słów na ten tydzień. Odnowi się w poniedziałek.", "Weekly word limit used. It resets on Monday."))
+                    else flash(t("Głos Cloud nie odpowiedział.", "Głos Cloud didn’t respond."))
+                }
             }
         }.start()
     }
@@ -191,12 +194,14 @@ private fun NoteEditor(a: MainActivity, id: String, dictateNow: Boolean, onClose
         state = NoteState.WORKING
         working = label
         Thread {
+            var limited = false
             val out = try {
                 CloudClient(a.prefs.serverUrl, Account(a).bearer()).chat(prompt, before).substringAfter("</think>").trim()
-            } catch (_: Exception) { null }
+            } catch (e: CloudError) { limited = e.kind == CloudError.Kind.LIMIT; null } catch (_: Exception) { null }
             a.main.post {
                 state = NoteState.IDLE
-                if (out.isNullOrBlank()) flash(t("Nie udało się. Spróbuj ponownie.", "That didn’t work. Try again."))
+                if (limited) flash(t("Dzienny limit funkcji AI wykorzystany. Spróbuj jutro.", "Daily AI limit used. Try again tomorrow."))
+                else if (out.isNullOrBlank()) flash(t("Nie udało się. Spróbuj ponownie.", "That didn’t work. Try again."))
                 else if (text == before) { undo = before; save(out) }
             }
         }.start()

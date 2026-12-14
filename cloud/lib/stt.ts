@@ -1,7 +1,12 @@
 import { mistralKey, MISTRAL } from "./common.js";
 
 /** Speech to text through Mistral. Newest model first (Voxtral 3 supports Polish); falls back if the account can't use it. */
-export async function speechToText(file: Blob, language: string): Promise<{ text: string; model: string } | { status: number }> {
+/** Turns the app's "vocab" field (one term per line) into at most 100 short terms for context biasing. */
+export function vocabList(raw: string): string[] {
+  return raw.split("\n").map((t) => t.trim()).filter((t) => t.length > 0 && t.length <= 80).filter((t, i, all) => all.indexOf(t) === i).slice(0, 100);
+}
+
+export async function speechToText(file: Blob, language: string, vocab: string[] = []): Promise<{ text: string; model: string } | { status: number }> {
   const models = [process.env.MISTRAL_STT_MODEL || "voxtral-mini-transcribe-3-0", "voxtral-mini-transcribe-3-0", "voxtral-small-transcribe-3-0", "voxtral-mini-latest"]
     .filter((m, i, all) => all.indexOf(m) === i);
   let lastStatus = 0;
@@ -10,11 +15,23 @@ export async function speechToText(file: Blob, language: string): Promise<{ text
     out.append("model", model);
     out.append("file", file, "audio.wav");
     if (language === "pl" || language === "en") out.append("language", language);
-    const r = await fetch(`${MISTRAL}/audio/transcriptions`, {
+    // The person's dictionary steers recognition toward their names and terms.
+    for (const term of vocab) out.append("context_bias", term);
+    let r = await fetch(`${MISTRAL}/audio/transcriptions`, {
       method: "POST",
       headers: { authorization: `Bearer ${mistralKey()}` },
       body: out,
     });
+    if (r.status === 400 && vocab.length) {
+      // Too much context for this recording: try once more without the vocabulary.
+      console.error(`transcription retry without context_bias: model=${model}`);
+      out.delete("context_bias");
+      r = await fetch(`${MISTRAL}/audio/transcriptions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${mistralKey()}` },
+        body: out,
+      });
+    }
     if (r.ok) {
       const data = (await r.json()) as { text?: string };
       return { text: data.text ?? "", model };

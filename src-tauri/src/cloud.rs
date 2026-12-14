@@ -87,15 +87,63 @@ fn friendly(status: reqwest::StatusCode) -> String {
     match status.as_u16() {
         401 => "cloud: invalid access code".into(),
         413 => "cloud: recording too long".into(),
-        429 => "cloud: limit reached, try again later".into(),
+        429 => "cloud: weekly limit reached, it resets on Monday".into(),
         _ => format!("cloud: error {status}"),
     }
+}
+
+/// Dictation in one round trip: Głos Cloud transcribes and (when `system` is given) rewrites.
+/// Returns (transcript, rewrite or None, bytes sent), or Ok(None) when the server has no /dictate yet.
+pub fn dictate(
+    samples: &[f32],
+    language: &str,
+    system: Option<&str>,
+    vocab: &[String],
+    settings: &Settings,
+) -> Result<Option<(String, Option<String>, u64)>, String> {
+    if settings.cloud_code.trim().is_empty() {
+        return Err("cloud: no access code".into());
+    }
+    let wav = wav_bytes(samples);
+    let sent = wav.len() as u64;
+    let part = reqwest::blocking::multipart::Part::bytes(wav)
+        .file_name("audio.wav")
+        .mime_str("audio/wav")
+        .map_err(|e| e.to_string())?;
+    let mut form = reqwest::blocking::multipart::Form::new().part("file", part);
+    if language == "pl" || language == "en" {
+        form = form.text("language", language.to_string());
+    }
+    if let Some(s) = system {
+        form = form.text("system", s.to_string());
+    }
+    if !vocab.is_empty() {
+        form = form.text("vocab", vocab.join("\n"));
+    }
+    let resp = client(40)?
+        .post(format!("{}/dictate", base(settings)))
+        .timeout(Duration::from_secs(40))
+        .bearer_auth(settings.cloud_code.trim())
+        .multipart(form)
+        .send()
+        .map_err(|e| format!("cloud: {e}"))?;
+    if resp.status().as_u16() == 404 || resp.status().as_u16() == 405 {
+        return Ok(None);
+    }
+    if !resp.status().is_success() {
+        return Err(friendly(resp.status()));
+    }
+    let v: serde_json::Value = resp.json().map_err(|e| e.to_string())?;
+    let text = v["text"].as_str().unwrap_or("").trim().to_string();
+    let rewrite = v["rewrite"].as_str().map(|s| s.to_string());
+    Ok(Some((text, rewrite, sent)))
 }
 
 /// Returns the transcript and the number of bytes sent.
 pub fn transcribe(
     samples: &[f32],
     language: &str,
+    vocab: &[String],
     settings: &Settings,
 ) -> Result<(String, u64), String> {
     if settings.cloud_code.trim().is_empty() {
@@ -110,6 +158,9 @@ pub fn transcribe(
     let mut form = reqwest::blocking::multipart::Form::new().part("file", part);
     if language == "pl" || language == "en" {
         form = form.text("language", language.to_string());
+    }
+    if !vocab.is_empty() {
+        form = form.text("vocab", vocab.join("\n"));
     }
     let resp = client(30)?
         .post(format!("{}/audio/transcriptions", base(settings)))
