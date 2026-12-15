@@ -35,8 +35,7 @@ import java.util.concurrent.Executors
 
 /**
  * The Głos bubble: floats above whatever keyboard you use (Gboard, Samsung…) whenever a text field is open.
- * Tap it (or hold it) and speak: it turns into the listening pill (✕ · wave · ✓), the same on every Głos device.
- * Audio streams to Głos Cloud while you speak, so the text lands right after ✓.
+ * Hold it and speak, or tap to start and tap to stop. The text goes straight into the field.
  * This runs as an accessibility service so it can see the focused field and insert text.
  */
 class BubbleService : AccessibilityService() {
@@ -52,13 +51,6 @@ class BubbleService : AccessibilityService() {
     private lateinit var bubble: FrameLayout
     private lateinit var icon: LogoBars
     private lateinit var label: TextView
-    private lateinit var pill: LinearLayout
-    private lateinit var wave: PillWave
-    private lateinit var cancelBtn: TextView
-    private lateinit var doneBtn: TextView
-    private var stream: RealtimeStream? = null
-    private var streamSent = 0
-    private var streamGen = 0
     private var shown = false
     private var builtSize = 0
     private var keyboardTopY = 0
@@ -81,13 +73,6 @@ class BubbleService : AccessibilityService() {
     private val dp get() = resources.displayMetrics.density
     private val hideLabel = Runnable { if (state == State.IDLE) label.visibility = View.GONE }
     private val autoStop = Runnable { if (state == State.RECORDING) finish() }
-    private val streamTick = object : Runnable {
-        override fun run() {
-            if (state != State.RECORDING) return
-            sendStreamAudio()
-            main.postDelayed(this, 300)
-        }
-    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -112,8 +97,6 @@ class BubbleService : AccessibilityService() {
     override fun onDestroy() {
         recorder?.stop()
         recorder = null
-        stream?.cancel()
-        stream = null
         main.removeCallbacksAndMessages(null)
         worker.shutdownNow()
         root?.let { try { wm.removeView(it) } catch (_: Exception) {} }
@@ -138,43 +121,9 @@ class BubbleService : AccessibilityService() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             maxWidth = (240 * dp).toInt()
             setPadding((14 * dp).toInt(), (8 * dp).toInt(), (14 * dp).toInt(), (8 * dp).toInt())
-            background = GradientDrawable().apply { cornerRadius = 18 * dp; setColor(0xF0141413.toInt()) }
+            background = GradientDrawable().apply { cornerRadius = 18 * dp; setColor(0xF00B1020.toInt()) }
             visibility = View.GONE
             setOnClickListener { labelAction?.invoke() }
-        }
-
-        // The listening pill: ✕ · wave · ✓ (shown instead of the bubble while you speak).
-        val btn = (36 * dp).toInt()
-        cancelBtn = TextView(this).apply {
-            text = "✕"
-            gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setTextColor(getColor(R.color.ink))
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.line)) }
-            contentDescription = getString(R.string.pill_cancel)
-            setOnClickListener { cancel() }
-        }
-        wave = PillWave(this).apply { color = getColor(R.color.ink) }
-        doneBtn = TextView(this).apply {
-            text = "✓"
-            gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            setTextColor(getColor(R.color.paper))
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.ink)) }
-            contentDescription = getString(R.string.pill_done)
-            setOnClickListener { if (state == State.RECORDING) finish() }
-        }
-        pill = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            val pad = (6 * dp).toInt()
-            setPadding(pad, pad, pad, pad)
-            background = GradientDrawable().apply { cornerRadius = 999 * dp; setColor(getColor(R.color.surface)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
-            elevation = 8 * dp
-            addView(cancelBtn, LinearLayout.LayoutParams(btn, btn))
-            addView(wave, LinearLayout.LayoutParams((104 * dp).toInt(), (28 * dp).toInt()).apply { marginStart = (10 * dp).toInt(); marginEnd = (10 * dp).toInt() })
-            addView(doneBtn, LinearLayout.LayoutParams(btn, btn))
-            visibility = View.GONE
         }
 
         root = LinearLayout(this).apply {
@@ -182,7 +131,6 @@ class BubbleService : AccessibilityService() {
             gravity = Gravity.CENTER_VERTICAL
             addView(label, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = (8 * dp).toInt() })
             addView(bubble, LinearLayout.LayoutParams(size, size))
-            addView(pill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             visibility = View.GONE
         }
 
@@ -274,9 +222,12 @@ class BubbleService : AccessibilityService() {
                 if (state == State.IDLE && e.actionMasked == MotionEvent.ACTION_UP && quick) {
                     // Released before the microphone started: a tap. Start and keep listening until the next tap.
                     start()
-                    if (state == State.RECORDING) tapMode = true
+                    if (state == State.RECORDING) { tapMode = true; say(getString(R.string.kb_tap_to_finish)) }
                 } else if (state == State.RECORDING && !tapMode) {
-                    if (quick && e.actionMasked == MotionEvent.ACTION_UP) tapMode = true else finish()
+                    if (quick && e.actionMasked == MotionEvent.ACTION_UP) {
+                        tapMode = true
+                        say(getString(R.string.kb_tap_to_finish))
+                    } else finish()
                 }
                 if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
             }
@@ -336,101 +287,36 @@ class BubbleService : AccessibilityService() {
         recorder = r
         state = State.RECORDING
         setBubble(recording = true)
-        label.visibility = View.GONE
+        say(getString(R.string.kb_listening))
         if (prefs.haptics) bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         main.postDelayed(autoStop, 110_000L)
-        startStream()
-    }
-
-    // ---------- streaming (same engine as the Głos keyboard) ----------
-
-    private fun startStream() {
-        val gen = ++streamGen
-        stream?.cancel(); stream = null; streamSent = 0
-        val lang = prefs.speechLanguage
-        worker.execute {
-            val ticket = Dictation.realtimeTicket(this, prefs) ?: return@execute
-            val vocab = Dictation.vocab(this)
-            main.post {
-                if (gen != streamGen || state != State.RECORDING) return@post
-                val s = RealtimeStream(ticket, lang, vocab)
-                s.onText = { text ->
-                    main.post {
-                        if (gen == streamGen && state == State.RECORDING && text.isNotBlank()) {
-                            val t = text.trim()
-                            say(if (t.length > 70) "…" + t.takeLast(70) else t)
-                        }
-                    }
-                }
-                s.open()
-                stream = s
-                sendStreamAudio()
-                main.postDelayed(streamTick, 300)
-            }
-        }
-    }
-
-    private fun sendStreamAudio() {
-        val s = stream ?: return
-        val r = recorder ?: return
-        if (s.failed) return
-        val fresh = r.copyFrom(streamSent)
-        streamSent += fresh.size
-        s.append(fresh)
-    }
-
-    /** ✕: stops listening and throws the recording away. */
-    private fun cancel() {
-        if (state != State.RECORDING) return
-        main.removeCallbacks(autoStop)
-        main.removeCallbacks(streamTick)
-        streamGen++
-        stream?.cancel(); stream = null
-        recorder?.stop(); recorder = null
-        leaveForeground()
-        state = State.IDLE
-        setBubble(recording = false)
-        flash(getString(R.string.pill_cancelled))
     }
 
     private fun finish() {
         main.removeCallbacks(autoStop)
-        main.removeCallbacks(streamTick)
         val r = recorder ?: return
         val pcm = r.stop()
         val peak = r.peak
         recorder = null
-        val st = stream
-        val sent = minOf(streamSent, pcm.size)
-        stream = null // keep it open for the final text
-        streamGen++
         leaveForeground()
+        setBubble(recording = false)
         if (prefs.haptics) bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        if (Wav.durationMs(pcm.size) < 350) { st?.cancel(); state = State.IDLE; setBubble(recording = false); flash(getString(R.string.kb_too_short)); return }
-        if (peak < 0.03f) { st?.cancel(); state = State.IDLE; setBubble(recording = false); flash(getString(R.string.kb_nothing_heard)); return }
+        if (Wav.durationMs(pcm.size) < 350) { state = State.IDLE; flash(getString(R.string.kb_too_short)); return }
+        if (peak < 0.03f) { state = State.IDLE; flash(getString(R.string.kb_nothing_heard)); return }
         state = State.WORKING
-        wave.setWorking(true)
-        cancelBtn.alpha = 0.35f
-        doneBtn.alpha = 0.35f
-        label.visibility = View.GONE
+        icon.setMode(LogoBars.Mode.WORKING, 0xFFFFFFFF.toInt())
+        say(getString(R.string.kb_writing))
         val myJob = ++job
         val pkg = targetPackage
         worker.execute {
-            // Streaming: the words are (almost) ready, only the cleanup is left. Otherwise send the recording.
-            var result: Result<String>? = null
-            if (st != null && !st.failed) {
-                st.append(pcm.copyOfRange(sent, pcm.size))
-                val t = st.end(2_500)?.trim()
-                if (!t.isNullOrEmpty()) result = Dictation.run(this, prefs, pcm, pkg, durationMs = Wav.durationMs(pcm.size), streamed = t)
-            } else st?.cancel()
-            val outcome = result ?: Dictation.run(this, prefs, pcm, pkg)
-            main.post { if (myJob == job) deliver(outcome) }
+            val result = Dictation.run(this, prefs, pcm, pkg)
+            main.post { if (myJob == job) deliver(result) }
         }
     }
 
     private fun deliver(result: Result<String>) {
         state = State.IDLE
-        setBubble(recording = false)
+        icon.setMode(LogoBars.Mode.LOGO, 0xFFFFFFFF.toInt())
         result.onSuccess { text ->
             if (text.isBlank()) { flash(getString(R.string.kb_nothing_heard)); return }
             if (insert(text)) {
@@ -502,23 +388,20 @@ class BubbleService : AccessibilityService() {
         main.postDelayed(hideLabel, ms)
     }
 
-    /** Listening: the bubble becomes the pill (✕ · wave · ✓). Idle: back to the Głos mark. */
     private fun setBubble(recording: Boolean) {
-        if (recording) {
-            wave.reset()
-            cancelBtn.alpha = 1f
-            doneBtn.alpha = 1f
-            bubble.visibility = View.GONE
-            pill.visibility = View.VISIBLE
-        } else {
-            wave.setWorking(false)
-            pill.visibility = View.GONE
-            bubble.visibility = View.VISIBLE
-            icon.setMode(LogoBars.Mode.LOGO, 0xFFFFFFFF.toInt())
+        (bubble.background as GradientDrawable).apply {
+            setColor(getColor(if (recording) R.color.mic_rec else R.color.launcher_bg))
+            setStroke(if (recording) (3 * dp).toInt() else 0, getColor(R.color.accent))
         }
+        icon.setMode(if (recording) LogoBars.Mode.LISTENING else LogoBars.Mode.LOGO, if (recording) getColor(R.color.accent) else 0xFFFFFFFF.toInt())
+        if (!recording) { bubble.scaleX = 1f; bubble.scaleY = 1f }
     }
 
-    private fun pulse(level: Float) = wave.push(level.coerceIn(0f, 1f))
+    private fun pulse(level: Float) {
+        icon.level(level.coerceIn(0f, 1f))
+        val s = 1f + level.coerceIn(0f, 1f) * 0.12f
+        bubble.animate().scaleX(s).scaleY(s).setDuration(90).start()
+    }
 
     private fun isPassword(n: AccessibilityNodeInfo): Boolean {
         if (n.isPassword) return true

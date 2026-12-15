@@ -399,7 +399,8 @@ final class DictationSession: ObservableObject {
         self.stream = nil // keep it open for the final text
         stopLive()
         if Wav.durationMs(sampleCount: samples.count) < 350 { stream?.cancel(); deliver("", "short"); return }
-        if buffer.peak < 0.03 { stream?.cancel(); deliver("", "silence"); return }
+        // Too quiet and nothing streamed: nothing was said. (Words from the stream always win.)
+        if buffer.peak < 0.03 && (stream == nil || stream!.failed) { stream?.cancel(); deliver("", "silence"); return }
         busy = true
         job += 1
         let myJob = job
@@ -514,17 +515,6 @@ final class SampleBuffer: @unchecked Sendable {
     func process(_ pcm: AVAudioPCMBuffer, converter: AVAudioConverter, target: AVAudioFormat) {
         guard capturing else { return }
         onBuffer?(pcm)
-        // Level for the keyboard's waveform.
-        if let ch = pcm.floatChannelData?[0], pcm.frameLength > 0 {
-            var sum: Float = 0
-            for i in 0..<Int(pcm.frameLength) { sum += ch[i] * ch[i] }
-            let level = min(1.0, Double(sqrt(sum / Float(pcm.frameLength))) * 7)
-            lock.lock(); peak = max(peak, level); lock.unlock()
-            if Date().timeIntervalSince(lastLevelWrite) > 0.08 {
-                lastLevelWrite = Date()
-                Shared.level = level
-            }
-        }
         let capacity = AVAudioFrameCount(Double(pcm.frameLength) * target.sampleRate / pcm.format.sampleRate + 64)
         guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
         var fed = false
@@ -537,6 +527,14 @@ final class SampleBuffer: @unchecked Sendable {
         }
         guard error == nil, let data = out.int16ChannelData?[0], out.frameLength > 0 else { return }
         let chunk = UnsafeBufferPointer(start: data, count: Int(out.frameLength))
+        // Level for the keyboard's waveform and the silence check, measured on the converted samples,
+        // so it works whatever format the microphone delivers (some routes don't give float audio).
+        let level = Wav.level(chunk)
+        lock.lock(); peak = max(peak, level); lock.unlock()
+        if Date().timeIntervalSince(lastLevelWrite) > 0.08 {
+            lastLevelWrite = Date()
+            Shared.level = level
+        }
         lock.lock()
         if on && samples.count < Wav.rate * 115 { samples.append(contentsOf: chunk) }
         lock.unlock()
