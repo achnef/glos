@@ -10,8 +10,12 @@ use std::path::{Path, PathBuf};
 pub struct Settings {
     /// UI language: "pl" or "en".
     pub ui_language: String,
-    /// Dictation language: "auto" (PL + EN), "pl" or "en".
+    /// Dictation language: "auto" (learns the main language) or one language code to force it.
     pub language: String,
+    /// The languages the person speaks, in order of preference.
+    pub spoken_languages: Vec<String>,
+    /// Languages of the last dictations, so "auto" learns the main one.
+    pub recent_languages: Vec<String>,
     /// Hold to dictate.
     pub hotkey: String,
     /// Hold, speak an instruction, release: rewrites the selected text.
@@ -52,6 +56,8 @@ impl Default for Settings {
         Self {
             ui_language: "pl".into(),
             language: "auto".into(),
+            spoken_languages: vec!["pl".into(), "en".into()],
+            recent_languages: vec![],
             hotkey: "CommandOrControl+Shift+Space".into(),
             command_hotkey: "CommandOrControl+Shift+K".into(),
             compare_hotkey: "Alt+Shift+Space".into(),

@@ -22,7 +22,7 @@ const pl = {
   hello: "Dzień dobry",
   holdHint: "Przytrzymaj {key} w dowolnej aplikacji i mów: w Wiadomościach, Messengerze, WhatsAppie, Slacku, mailu. Po polsku, po angielsku albo w obu naraz.",
   commandHint: "Zaznacz tekst, przytrzymaj {key} i powiedz, co zmienić („skróć to”, „przetłumacz na angielski”).",
-  langBoth: "PL + EN", langPl: "PL", langEn: "EN",
+  langBoth: "Auto", langPl: "PL", langEn: "EN",
   statWords: "Podyktowane słowa", statWordsSub: "w tym tygodniu",
   statSaved: "Zaoszczędzony czas", statSavedSub: "wobec pisania 40 słów/min",
   statCount: "Dyktowania", statCountSub: "w tym tygodniu",
@@ -93,7 +93,7 @@ const pl = {
   pillNoCode: "Wpisz kod w Ustawieniach",
   obEngine: "Jak ma działać Głos?", obEngineLead: "Możesz to zmienić w każdej chwili w Ustawieniach.",
   pillHold: "Przytrzymaj {key}", pillThinking: "Porządkuję tekst", pillLoading: "Ładuję model…", pillInserted: "Wstawiono",
-  pillCompare: "porównaj", pillEmpty: "Nic nie usłyszałem", pillNoModel: "Pobierz model w Ustawieniach", pillCommand: "Polecenie",
+  pillCompare: "porównaj", pillEmpty: "Nic nie usłyszałem", pillNoModel: "Pobierz model w Ustawieniach", pillCommand: "Polecenie", pillCancelled: "Anulowano", pillEsc: "Esc", pillDone: "puść, by wstawić",
   pillCloud: "Chmura",
 };
 
@@ -120,7 +120,7 @@ const en: Record<Key, string> = {
   hello: "Hello",
   holdHint: "Hold {key} in any app and speak: Messages, Messenger, WhatsApp, Slack, email. Polish, English or both at once.",
   commandHint: "Select text, hold {key} and say what to change (\"shorten this\", \"translate to Polish\").",
-  langBoth: "PL + EN", langPl: "PL", langEn: "EN",
+  langBoth: "Auto", langPl: "PL", langEn: "EN",
   statWords: "Words dictated", statWordsSub: "this week",
   statSaved: "Time saved", statSavedSub: "vs typing 40 words/min",
   statCount: "Dictations", statCountSub: "this week",
@@ -191,7 +191,7 @@ const en: Record<Key, string> = {
   pillNoCode: "Enter your code in Settings",
   obEngine: "How should Głos work?", obEngineLead: "You can change this any time in Settings.",
   pillHold: "Hold {key}", pillThinking: "Tidying up", pillLoading: "Loading model…", pillInserted: "Inserted",
-  pillCompare: "compare", pillEmpty: "Didn't catch that", pillNoModel: "Download a model in Settings", pillCommand: "Command",
+  pillCompare: "compare", pillEmpty: "Didn't catch that", pillNoModel: "Download a model in Settings", pillCommand: "Command", pillCancelled: "Cancelled", pillEsc: "Esc", pillDone: "release to insert",
   pillCloud: "Cloud",
 };
 

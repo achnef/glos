@@ -8,7 +8,9 @@ mod cloud;
 mod context;
 mod engine;
 mod insert;
+mod languages;
 mod models;
+mod realtime;
 mod store;
 mod stt;
 
@@ -32,6 +34,32 @@ struct Session {
     app: Arc<Mutex<context::ActiveApp>>,
     selection: Arc<Mutex<Option<String>>>,
     started: Instant,
+    /// Streaming dictation (Głos Cloud): audio goes to Mistral while the person speaks.
+    live: Arc<Mutex<Option<Arc<realtime::Stream>>>>,
+}
+
+/// Dictated messages shorter than this skip the AI rewrite and appear at once (same as the phones).
+const INSTANT_WORDS: usize = 25;
+
+/// What the speech model is told: a forced language, or in "auto" the person's main language.
+fn speech_language(s: &Settings) -> String {
+    languages::hint(&s.language, &s.spoken_languages, &s.recent_languages)
+}
+
+fn escape_key() -> Option<Shortcut> {
+    "Escape".parse::<Shortcut>().ok()
+}
+
+/// Esc cancels, but only while Głos is listening, so it never takes Esc from other apps otherwise.
+fn set_escape(app: &AppHandle, on: bool) {
+    if let Some(esc) = escape_key() {
+        let gs = app.global_shortcut();
+        if on {
+            let _ = gs.register(esc);
+        } else {
+            let _ = gs.unregister(esc);
+        }
+    }
 }
 
 struct Hotkeys {
@@ -213,12 +241,51 @@ fn start_session(app: &AppHandle, command: bool) {
             cloud::warm(&s);
         });
     }
+    let live: Arc<Mutex<Option<Arc<realtime::Stream>>>> = Arc::new(Mutex::new(None));
+    if settings.engine == "cloud" && !command {
+        // Stream to Mistral while the person speaks; if streaming is off or fails, the one-request
+        // dictation at the end is used instead.
+        let live = live.clone();
+        let app4 = app.clone();
+        let base = settings.clone();
+        thread::spawn(move || {
+            let st = app4.state::<AppState>();
+            let s = with_account(&st.store, base);
+            let Some(ticket) = cloud::realtime_ticket(&s) else { return };
+            let vocab = cleanup::vocab(&st.store.dictionary());
+            let stream = realtime::Stream::open(ticket, &speech_language(&s), &vocab);
+            {
+                let st2 = app4.state::<AppState>();
+                if st2.session.lock().unwrap().is_none() {
+                    stream.cancel();
+                    return;
+                }
+            }
+            *live.lock().unwrap() = Some(stream);
+            let mut raw_off = 0usize;
+            loop {
+                {
+                    let guard = live.lock().unwrap();
+                    let Some(stream) = guard.as_ref() else { break };
+                    if stream.failed() {
+                        break;
+                    }
+                    let Some((raw, rate)) = st.recorder.live_since(raw_off) else { break };
+                    raw_off += raw.len();
+                    stream.append(audio::resample(&raw, rate, 16_000));
+                }
+                thread::sleep(Duration::from_millis(200));
+            }
+        });
+    }
     *st.session.lock().unwrap() = Some(Session {
         command,
         app: active,
         selection,
         started: Instant::now(),
+        live,
     });
+    set_escape(app, true);
     pill(
         app,
         if command { "command" } else { "listening" },
@@ -232,8 +299,12 @@ fn finish_session(app: &AppHandle) {
     let Some(session) = st.session.lock().unwrap().take() else {
         return;
     };
+    set_escape(app, false);
     *st.busy.lock().unwrap() = true;
+    // Take the stream first so the feeder stops, then stop the microphone.
+    let stream = session.live.lock().unwrap().take();
     let rec = st.recorder.stop();
+    *session.live.lock().unwrap() = stream;
     let app = app.clone();
     thread::spawn(move || {
         let result = process(&app, session, rec);
@@ -254,6 +325,21 @@ fn finish_session(app: &AppHandle) {
             }
         }
     });
+}
+
+/// Esc (or ✕): stops listening and throws the recording away.
+fn cancel_session(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let Some(session) = st.session.lock().unwrap().take() else {
+        return;
+    };
+    set_escape(app, false);
+    if let Some(stream) = session.live.lock().unwrap().take() {
+        stream.cancel();
+    }
+    let _ = st.recorder.stop();
+    pill(app, "cancelled", "", false);
+    pill_idle_after(app, 1200);
 }
 
 /// Returns Some(cloud_used) when text was inserted, None when nothing was heard.
@@ -284,15 +370,58 @@ fn process(
     // Set when Głos Cloud's one-request dictation answered: (rewrite or None, the mode it used).
     let mut fast: Option<(Option<String>, Mode)> = None;
     let vocab = cleanup::vocab(&dict);
+    let lang = speech_language(&settings);
+    // Streaming: the words are (almost) ready; only the cleanup is left.
+    let mut streamed: Option<String> = None;
+    if let Some(stream) = session.live.lock().unwrap().take() {
+        if !stream.failed() {
+            let sent = (*stream.sent.lock().unwrap()).min(rec.samples.len());
+            stream.append(rec.samples[sent..].to_vec());
+            streamed = stream
+                .end(Duration::from_millis(2500))
+                .map(|t| t.trim().to_string())
+                .filter(|t| !t.is_empty());
+        } else {
+            stream.cancel();
+        }
+    }
     if settings.engine == "cloud" {
         let mut tried = false;
-        if !session.command && settings.llm_enabled {
+        if let Some(text) = streamed.filter(|_| !session.command) {
+            wait_for_app(&session);
+            let mode = pick_mode(&st.store.modes(), &session.app.lock().unwrap().clone());
+            if !settings.llm_enabled || cleanup::word_count(&text) < INSTANT_WORDS {
+                // Short: the safe cleanup here is enough; the server only counts the words, in the background.
+                let (t2, l2, s2) = (text.clone(), lang.clone(), settings.clone());
+                thread::spawn(move || {
+                    let _ = cloud::dictate_text(&t2, &l2, None, &s2);
+                });
+                raw = Some(text);
+                fast = Some((None, mode));
+            } else {
+                let system = cleanup::rewrite_prompt(&dict, &mode);
+                match cloud::dictate_text(&text, &lang, Some(&system), &settings) {
+                    Ok((t, rewrite)) => {
+                        raw = Some(t);
+                        fast = Some((rewrite, mode));
+                    }
+                    Err(e) if e.contains("access code") || e.contains("limit") => return Err(e),
+                    Err(_) => {
+                        raw = Some(text);
+                        fast = Some((None, mode));
+                    }
+                }
+            }
+            speech_cloud = true;
+            tried = true;
+        }
+        if !tried && !session.command && settings.llm_enabled {
             // One round trip: wait for the app lookup started at key-down so the style is known,
             // then transcribe and rewrite in a single request.
             wait_for_app(&session);
             let mode = pick_mode(&st.store.modes(), &session.app.lock().unwrap().clone());
             let system = cleanup::rewrite_prompt(&dict, &mode);
-            match cloud::dictate(&rec.samples, &settings.language, Some(&system), &vocab, &settings) {
+            match cloud::dictate(&rec.samples, &lang, Some(&system), &vocab, &settings) {
                 Ok(Some((text, rewrite, bytes))) => {
                     raw = Some(text);
                     speech_cloud = true;
@@ -309,7 +438,7 @@ fn process(
             }
         }
         if !tried {
-            match cloud::transcribe(&rec.samples, &settings.language, &vocab, &settings) {
+            match cloud::transcribe(&rec.samples, &lang, &vocab, &settings) {
                 Ok((text, bytes)) => {
                     raw = Some(text);
                     speech_cloud = true;
@@ -389,6 +518,13 @@ fn process(
     let bytes = bytes + cloud_bytes;
 
     insert::paste_text(app, &text)?;
+
+    if settings.language == "auto" {
+        let mut s = st.settings.lock().unwrap();
+        let detected = languages::detect(&text, &s.spoken_languages);
+        s.recent_languages = languages::record(detected, &s.recent_languages);
+        st.store.save_settings(&s);
+    }
 
     let item = HistoryItem {
         id: now_ms(),
@@ -506,6 +642,12 @@ fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, pressed: bool) {
             hk.compare.as_ref() == Some(shortcut),
         )
     };
+    if escape_key().as_ref() == Some(shortcut) {
+        if pressed {
+            cancel_session(app);
+        }
+        return;
+    }
     if is_dictate || is_command {
         if pressed {
             start_session(app, is_command);

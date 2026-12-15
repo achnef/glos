@@ -193,7 +193,7 @@ function itemHtml(h: HistoryItem) {
     <div class="body">
       <div class="meta"><strong>${esc(h.app || "—")}</strong>
         <span class="chip brand">${h.command ? t("commandTag") : esc(modeName(h.mode))}</span>
-        <span class="chip">${h.language === "auto" ? "PL+EN" : h.language.toUpperCase()}</span>
+        <span class="chip">${h.language === "auto" ? "Auto" : h.language.toUpperCase()}</span>
         ${h.cloud_used ? `<span class="chip cloud">${t("pillCloud")}</span>` : ""}
         <span>${ago(h.ts)} · ${h.words} ${t("words")} · ${(h.processing_ms / 1000).toFixed(1)} s</span></div>
       ${open ? compare : `<div class="text">${esc(h.cleaned)}</div>`}
