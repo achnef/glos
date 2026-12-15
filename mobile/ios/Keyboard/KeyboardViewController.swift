@@ -2,8 +2,8 @@ import GlosCore
 import UIKit
 
 /// The Głos keyboard for iPhone: a full keyboard with a microphone in the top bar.
-/// Hold the microphone and speak (or tap it to start and tap again to finish). The Głos app does the
-/// listening (iOS keyboards can't use the microphone) and sends the finished text back here.
+/// Hold the microphone and speak (or tap it to start and tap again to finish). The keyboard records in place
+/// (`WebMic`); if that isn't possible on this phone, the Głos app's background session does the listening.
 final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     private enum State { case idle, listening, writing }
     private enum Shift { case off, once, locked }
@@ -28,6 +28,11 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     private let mic = UIButton(type: .custom)
     private let keys = KeysView()
     private let panel = ListeningPanel()
+    private let webMic = WebMic()
+    private let inPlace = InPlaceDictation()
+    private var usingInPlace = false
+    /// In-keyboard recording failed once on this phone: use the app's session until the keyboard reloads.
+    private var webMicBroken = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -35,6 +40,17 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         buildUI()
         DarwinBus.observe(DarwinBus.done) { [weak self] in Task { @MainActor in self?.receiveResult() } }
         DarwinBus.observe(DarwinBus.partial) { [weak self] in Task { @MainActor in self?.showPartial() } }
+        webMic.onSamples = { [weak self] chunk, peak in self?.inPlace.add(chunk, peak: peak) }
+        webMic.onStarted = { [weak self] in
+            guard let self, self.state == .listening else { return }
+            self.panel.setLabel(self.tapMode ? L("Słucham… stuknij ✓, gdy skończysz", "Listening… tap ✓ when you’re done")
+                                             : L("Słucham… puść, by skończyć", "Listening… release to finish"))
+        }
+        webMic.onFailed = { [weak self] _ in self?.inPlaceFailed() }
+        inPlace.onText = { [weak self] text in
+            guard let self, self.state == .listening || self.state == .writing else { return }
+            self.panel.setCaption(text.trimmingCharacters(in: .whitespaces))
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -46,6 +62,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         updateAutoShift()
         showIdle()
         if Shared.sessionAlive { DarwinBus.post(DarwinBus.warm) }
+        if hasFullAccess && !webMicBroken { webMic.prepare(in: view) }
     }
 
     override func viewWillLayoutSubviews() {
@@ -55,7 +72,11 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        if state == .listening { DarwinBus.post(DarwinBus.cancel); state = .idle; showKeys() }
+        if state == .listening {
+            if usingInPlace { webMic.stop(); inPlace.cancel() } else { DarwinBus.post(DarwinBus.cancel) }
+            state = .idle; showKeys()
+        }
+        webMic.stop()
         levelTimer?.invalidate(); timeout?.invalidate()
         keys.cancelTouches()
     }
@@ -197,7 +218,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     @objc private func cancelListening() {
         guard state == .listening else { return }
         levelTimer?.invalidate(); timeout?.invalidate()
-        DarwinBus.post(DarwinBus.cancel)
+        if usingInPlace { webMic.stop(); inPlace.cancel() } else { DarwinBus.post(DarwinBus.cancel) }
         state = .idle
         resetMic()
         showKeys()
@@ -213,27 +234,43 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
             setStatus(L("Zaloguj się w aplikacji Głos (stuknij)", "Sign in in the Głos app (tap)"))
             return
         }
+        if !Shared.sessionAlive && !webMicBroken {
+            // Record right here in the keyboard, like the system dictation.
+            usingInPlace = true
+            Shared.style = styleForField()
+            beginListeningUI(L("Chwileczkę…", "One moment…"))
+            inPlace.begin()
+            webMic.prepare(in: view)
+            webMic.start()
+            return
+        }
         guard Shared.sessionAlive else {
             // The app must be running to listen. Open it; the person comes back with “◀”.
             setStatus(L("Mikrofon był wyłączony. Otwieram Głos: stuknij ◀ w rogu, by wrócić", "The mic was off. Opening Głos: tap ◀ in the corner to come back"))
             openApp()
             return
         }
+        usingInPlace = false
         Shared.style = styleForField()
+        DarwinBus.post(DarwinBus.start)
+        beginListeningUI(L("Słucham… puść, by skończyć", "Listening… release to finish"))
+    }
+
+    private func beginListeningUI(_ label: String) {
         lastResultId = Shared.resultId
         lastInserted = nil
         undoChip.isHidden = true
-        DarwinBus.post(DarwinBus.start)
         state = .listening
         mic.backgroundColor = .systemRed
         mic.tintColor = .white
         mic.setImage(UIImage(systemName: "stop.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .bold)), for: .normal)
         setStatus("")
-        panel.showListening(L("Słucham… puść, by skończyć", "Listening… release to finish"))
+        panel.showListening(label)
         showPanel()
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         levelTimer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
-            self?.panel.push(CGFloat(Shared.level))
+            guard let self else { return }
+            self.panel.push(CGFloat(self.usingInPlace ? min(1, self.inPlace.level * 2.5) : Shared.level))
         }
         timeout = Timer.scheduledTimer(withTimeInterval: 110, repeats: false) { [weak self] _ in self?.finish() }
     }
@@ -241,7 +278,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     private func finish() {
         guard state == .listening else { return }
         levelTimer?.invalidate(); timeout?.invalidate()
-        DarwinBus.post(DarwinBus.stop)
+        if usingInPlace { webMic.stop() } else { DarwinBus.post(DarwinBus.stop) }
         releasedAt = Date()
         state = .writing
         resetMic()
@@ -254,17 +291,45 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
             self.showKeys()
             self.flash(L("Głos nie odpowiedział. Spróbuj ponownie", "Głos didn't respond. Try again"))
         }
+        if usingInPlace {
+            let style = Shared.style
+            Task { @MainActor in
+                let (text, err) = await self.inPlace.finish(style: style)
+                guard self.state == .writing else { return }
+                self.handleResult(text, err)
+            }
+        }
+    }
+
+    /// In-keyboard recording isn't possible on this phone: fall back to the Głos app's background session.
+    private func inPlaceFailed() {
+        webMicBroken = true
+        webMic.tearDown()
+        guard usingInPlace, state == .listening else { return }
+        levelTimer?.invalidate(); timeout?.invalidate()
+        inPlace.cancel()
+        state = .idle
+        resetMic()
+        showKeys()
+        if Shared.sessionAlive {
+            flash(L("Stuknij mikrofon jeszcze raz", "Tap the mic again"))
+        } else {
+            setStatus(L("Otwieram Głos, by włączyć mikrofon: stuknij ◀ w rogu, by wrócić", "Opening Głos to turn on the mic: tap ◀ in the corner to come back"))
+            openApp()
+        }
     }
 
     private func receiveResult() {
         guard Shared.resultId != lastResultId else { return }
         lastResultId = Shared.resultId
-        guard state == .writing else { return }
+        guard state == .writing, !usingInPlace else { return }
+        handleResult(Shared.result, Shared.error)
+    }
+
+    private func handleResult(_ text: String, _ err: String) {
         timeout?.invalidate()
         state = .idle
         showKeys()
-        let text = Shared.result
-        let err = Shared.error
         if !text.isEmpty {
             let toInsert = TextRules.withLeadingSpace(before: textDocumentProxy.documentContextBeforeInput, text: text)
             textDocumentProxy.insertText(toInsert)
