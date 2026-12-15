@@ -1,5 +1,14 @@
-// Every UI string ships in Polish and English.
-export type Lang = "pl" | "en";
+// Every UI string ships in Polish and English here; the other languages come from locales.ts
+// (generated from i18n/strings.json by scripts/i18n.mjs), with English for anything missing.
+import { locales } from "./locales";
+
+export type Lang = "pl" | "en" | "uk" | "cs" | "sk" | "de" | "es" | "fr" | "it" | "pt" | "nl";
+
+/** App languages with their own names, for the language picker. */
+export const UI_LANGS: [Lang, string][] = [
+  ["pl", "Polski"], ["en", "English"], ["uk", "Українська"], ["cs", "Čeština"], ["sk", "Slovenčina"], ["de", "Deutsch"],
+  ["es", "Español"], ["fr", "Français"], ["it", "Italiano"], ["pt", "Português"], ["nl", "Nederlands"],
+];
 
 const pl = {
   accTitle: "Konto Głos", accLead: "Jedno konto na komputerze, telefonie i w przeglądarce. Słownik synchronizuje się sam.",
@@ -22,7 +31,7 @@ const pl = {
   hello: "Dzień dobry",
   holdHint: "Przytrzymaj {key} w dowolnej aplikacji i mów: w Wiadomościach, Messengerze, WhatsAppie, Slacku, mailu. Po polsku, po angielsku albo w obu naraz.",
   commandHint: "Zaznacz tekst, przytrzymaj {key} i powiedz, co zmienić („skróć to”, „przetłumacz na angielski”).",
-  langBoth: "Auto", langPl: "PL", langEn: "EN",
+  langBoth: "Auto", langPl: "PL", langEn: "EN", spokenLangs: "Języki, którymi mówisz", recognition: "Rozpoznawanie", recAuto: "Automatycznie",
   statWords: "Podyktowane słowa", statWordsSub: "w tym tygodniu",
   statSaved: "Zaoszczędzony czas", statSavedSub: "wobec pisania 40 słów/min",
   statCount: "Dyktowania", statCountSub: "w tym tygodniu",
@@ -120,7 +129,7 @@ const en: Record<Key, string> = {
   hello: "Hello",
   holdHint: "Hold {key} in any app and speak: Messages, Messenger, WhatsApp, Slack, email. Polish, English or both at once.",
   commandHint: "Select text, hold {key} and say what to change (\"shorten this\", \"translate to Polish\").",
-  langBoth: "Auto", langPl: "PL", langEn: "EN",
+  langBoth: "Auto", langPl: "PL", langEn: "EN", spokenLangs: "Languages you speak", recognition: "Recognition", recAuto: "Automatic",
   statWords: "Words dictated", statWordsSub: "this week",
   statSaved: "Time saved", statSavedSub: "vs typing 40 words/min",
   statCount: "Dictations", statCountSub: "this week",
@@ -195,13 +204,15 @@ const en: Record<Key, string> = {
   pillCloud: "Cloud",
 };
 
-const tables: Record<Lang, Record<Key, string>> = { pl, en };
+const tables: Record<string, Partial<Record<Key, string>>> = { pl, en, ...locales };
 
 let current: Lang = "pl";
-export function setLang(l: string) { current = l === "en" ? "en" : "pl"; }
+export function setLang(l: string) { current = UI_LANGS.some(([c]) => c === l) ? (l as Lang) : "en"; }
 export function lang(): Lang { return current; }
+/** BCP 47 locale for numbers and dates. */
+export function locale(): string { return current === "en" ? "en-US" : current; }
 export function t(k: Key, vars: Record<string, string | number> = {}): string {
-  let s = tables[current][k] ?? k;
+  let s = tables[current][k] ?? en[k] ?? k;
   for (const [name, v] of Object.entries(vars)) s = s.replace(`{${name}}`, String(v));
   return s;
 }

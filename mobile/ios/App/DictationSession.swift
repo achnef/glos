@@ -323,7 +323,9 @@ final class DictationSession: ObservableObject {
     /// the final text still comes from Głos Cloud. Skipped when on-device recognition isn't available.
     private func startCaption() {
         guard SFSpeechRecognizer.authorizationStatus() == .authorized else { return }
-        let locale = Locale(identifier: Shared.speechLanguage == "en" ? "en-US" : "pl-PL")
+        let regions = ["pl": "pl-PL", "en": "en-US", "uk": "uk-UA", "cs": "cs-CZ", "sk": "sk-SK", "de": "de-DE",
+                       "es": "es-ES", "fr": "fr-FR", "it": "it-IT", "pt": "pt-PT", "nl": "nl-NL"]
+        let locale = Locale(identifier: regions[Shared.speechLanguage] ?? "pl-PL")
         guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable,
               recognizer.supportsOnDeviceRecognition else { return }
         let request = SFSpeechAudioBufferRecognitionRequest()

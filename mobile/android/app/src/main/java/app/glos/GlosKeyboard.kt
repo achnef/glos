@@ -500,13 +500,12 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         val noAction = (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0
         val multiLine = (info?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0
         val action = (info?.imeOptions ?: 0) and EditorInfo.IME_MASK_ACTION
-        val pl = resources.configuration.locales[0].language == "pl"
         val label = if (noAction || multiLine) null else when (action) {
-            EditorInfo.IME_ACTION_SEND -> if (pl) "Wyślij" else "Send"
-            EditorInfo.IME_ACTION_GO -> if (pl) "Idź" else "Go"
-            EditorInfo.IME_ACTION_SEARCH -> if (pl) "Szukaj" else "Search"
-            EditorInfo.IME_ACTION_DONE -> if (pl) "Gotowe" else "Done"
-            EditorInfo.IME_ACTION_NEXT -> if (pl) "Dalej" else "Next"
+            EditorInfo.IME_ACTION_SEND -> UIText.pick(this, "Wyślij", "Send")
+            EditorInfo.IME_ACTION_GO -> UIText.pick(this, "Idź", "Go")
+            EditorInfo.IME_ACTION_SEARCH -> UIText.pick(this, "Szukaj", "Search")
+            EditorInfo.IME_ACTION_DONE -> UIText.pick(this, "Gotowe", "Done")
+            EditorInfo.IME_ACTION_NEXT -> UIText.pick(this, "Dalej", "Next")
             else -> null
         }
         keys.returnLabel = label

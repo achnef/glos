@@ -95,6 +95,5 @@ class MainActivity : ComponentActivity() {
         } else openAppSettings() // denied for good: only system settings can turn it back on
     }
 
-    fun t(pl: String, en: String): String =
-        if (resources.configuration.locales[0].language == "pl") pl else en
+    fun t(pl: String, en: String): String = UIText.pick(this, pl, en)
 }

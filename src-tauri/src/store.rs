@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    /// UI language: "pl" or "en".
+    /// UI language: "pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt" or "nl".
     pub ui_language: String,
     /// Dictation language: "auto" (learns the main language) or one language code to force it.
     pub language: String,

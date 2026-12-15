@@ -85,7 +85,7 @@ enum PlanText {
     static func date(_ d: Date?) -> String {
         guard let d else { return "" }
         let f = DateFormatter()
-        f.locale = Locale(identifier: isPolishUI ? "pl_PL" : "en_GB")
+        f.locale = Locale(identifier: uiLanguage == "en" ? "en_GB" : uiLanguage)
         f.setLocalizedDateFormatFromTemplate("d MMMM")
         return f.string(from: d)
     }

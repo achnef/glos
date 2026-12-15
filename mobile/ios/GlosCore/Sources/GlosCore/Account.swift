@@ -66,7 +66,7 @@ public final class Account: @unchecked Sendable {
 
     /// Emails a sign-in link. Once it is tapped (on any device), `verifyCode` finishes signing in here.
     public func sendCode(email: String) async throws {
-        let (status, j) = try await auth("link", ["email": email, "lang": Shared.language == "en" ? "en" : "pl"])
+        let (status, j) = try await auth("link", ["email": email, "lang": uiLanguage])
         guard (200..<300).contains(status), let sid = j["sid"] as? String else { throw AuthError(.other) }
         d.set(sid, forKey: "acc_link")
     }

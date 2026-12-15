@@ -17,6 +17,7 @@ a{color:var(--ink)}
 .lang{display:inline-flex;background:#ebebe6;border-radius:999px;padding:3px}
 .lang button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--ink-2);padding:5px 11px;border-radius:999px;cursor:pointer}
 .lang button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,20,19,.12)}
+.lang-pick{font:inherit;font-size:13px;font-weight:600;border:0;background:#ebebe6;color:var(--ink);padding:6px 10px;border-radius:999px;cursor:pointer;max-width:9.5em}
 .card{background:var(--card);border-radius:24px;box-shadow:0 0 0 1px var(--line),0 30px 60px -36px rgba(20,20,19,.35)}
 h1{font:400 34px/1.08 var(--display);letter-spacing:-.02em;margin:0 0 8px}
 h2{font:400 22px/1.2 var(--display);letter-spacing:-.01em;margin:0 0 6px}

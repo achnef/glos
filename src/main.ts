@@ -1,12 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { t, setLang, keyParts, lang, type Key } from "./i18n";
+import { t, setLang, keyParts, lang, locale, UI_LANGS, type Key } from "./i18n";
 import { diffWords } from "./diff";
 import "./styles.css";
 
 // ---------- types (mirror src-tauri/src/store.rs) ----------
 type Settings = {
-  ui_language: string; language: string; hotkey: string; command_hotkey: string; compare_hotkey: string;
+  ui_language: string; language: string; spoken_languages: string[]; recent_languages: string[]; hotkey: string; command_hotkey: string; compare_hotkey: string;
   engine: string; cloud_url: string; cloud_code: string; speech_model: string; llm_enabled: boolean; rewrite_provider: string; rewrite_model: string; llm_endpoint: string; llm_model: string; llm_api_key: string;
   cloud_boost: boolean; remove_fillers: boolean; autostart: boolean; play_sounds: boolean; onboarded: boolean; bytes_sent: number;
 };
@@ -49,12 +49,18 @@ const app = document.getElementById("app")!;
 // ---------- helpers ----------
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const keys = (accel: string) => keyParts(accel, snap.platform).map((k) => `<kbd>${esc(k)}</kbd>`).join(" ");
-const fmt = (n: number) => n.toLocaleString(lang() === "pl" ? "pl-PL" : "en-US");
+const fmt = (n: number) => n.toLocaleString(locale());
 const weekAgo = () => Date.now() - 7 * 24 * 3600 * 1000;
 
 function ago(ts: number) {
   const s = Math.max(0, (Date.now() - ts) / 1000);
   if (s < 60) return t("now");
+  if (lang() !== "pl" && lang() !== "en") {
+    const rel = new Intl.RelativeTimeFormat(locale(), { numeric: "auto", style: "short" });
+    if (s < 3600) return rel.format(-Math.floor(s / 60), "minute");
+    if (s < 86400) return rel.format(-Math.floor(s / 3600), "hour");
+    return rel.format(-Math.floor(s / 86400), "day");
+  }
   if (s < 3600) return `${Math.floor(s / 60)} ${t("min")} ${t("ago")}`;
   if (s < 86400) return `${Math.floor(s / 3600)} ${t("h")} ${t("ago")}`;
   return `${Math.floor(s / 86400)} ${t("d")} ${t("ago")}`;
@@ -141,13 +147,38 @@ function renderPage(): string {
   }
 }
 
-function langSwitch() {
-  const l = snap.settings.language;
-  return `<div class="seg" role="group" aria-label="${t("dictLang")}">
-    <button data-lang="auto" aria-pressed="${l === "auto"}">${t("langBoth")}</button>
-    <button data-lang="pl" aria-pressed="${l === "pl"}">${t("langPl")}</button>
-    <button data-lang="en" aria-pressed="${l === "en"}">${t("langEn")}</button></div>`;
+/** Languages the speech side understands (same list as src-tauri/src/languages.rs). */
+const SPEECH_LANGS = ["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"];
+
+/** A language's name in the app's language ("Ukrainian", "Ukraiński", "Ukrainisch"…). */
+function langName(code: string) {
+  try {
+    const n = new Intl.DisplayNames([locale()], { type: "language" }).of(code) ?? code;
+    return n.charAt(0).toLocaleUpperCase(locale()) + n.slice(1);
+  } catch { return code.toUpperCase(); }
 }
+
+/** The languages the person speaks (toggles) and what the speech model is told (automatic or one language). */
+function langSwitch() {
+  const s = snap.settings;
+  const toggles = SPEECH_LANGS.map((c) => `<button class="choice" data-spoken="${c}" aria-pressed="${s.spoken_languages.includes(c)}">${esc(langName(c))}</button>`).join("");
+  const rec = [`<option value="auto"${s.language === "auto" ? " selected" : ""}>${t("recAuto")}</option>`]
+    .concat(s.spoken_languages.map((c) => `<option value="${c}"${s.language === c ? " selected" : ""}>${esc(langName(c))}</option>`)).join("");
+  return `<div class="stack" style="gap:10px">
+    <div class="row" style="flex-wrap:wrap;gap:8px" role="group" aria-label="${t("spokenLangs")}">${toggles}</div>
+    <label class="field"><span>${t("recognition")}</span><select id="speech-lang">${rec}</select></label></div>`;
+}
+
+/** Turns one spoken language on or off (at least one stays on); a forced language that is turned off goes back to automatic. */
+async function toggleSpoken(code: string) {
+  const s = snap.settings;
+  const on = !s.spoken_languages.includes(code);
+  const next = SPEECH_LANGS.filter((c) => (c === code ? on : s.spoken_languages.includes(c)));
+  if (!next.length) return;
+  await saveSettings({ spoken_languages: next, language: next.includes(s.language) || s.language === "auto" ? s.language : "auto" });
+}
+
+const uiLangOptions = (current: string) => UI_LANGS.map(([c, n]) => `<option value="${c}"${c === current ? " selected" : ""}>${n}</option>`).join("");
 
 function renderStart() {
   const s = snap.settings;
@@ -482,7 +513,6 @@ async function accountAction(kind: string, el: HTMLElement) {
 
 function renderSettings() {
   const s = snap.settings;
-  const opt = (v: string, label: string, cur: string) => `<option value="${v}" ${v === cur ? "selected" : ""}>${label}</option>`;
   return `
   <div class="head"><h1>${t("settingsTitle")}</h1></div>
   <section class="card stack"><h2>${t("accTitle")}</h2>${accountBlock()}</section>
@@ -490,7 +520,7 @@ function renderSettings() {
 
   <section class="card stack"><h2>${t("sGeneral")}</h2>
     <div class="row" style="gap:24px">
-      <label class="field"><span>${t("uiLang")}</span><select id="ui-lang">${opt("pl", "Polski", s.ui_language)}${opt("en", "English", s.ui_language)}</select></label>
+      <label class="field"><span>${t("uiLang")}</span><select id="ui-lang">${uiLangOptions(s.ui_language)}</select></label>
       <div class="field"><span style="font-weight:600">${t("dictLang")}</span>${langSwitch()}</div>
     </div>
   </section>
@@ -555,8 +585,8 @@ function renderOnboarding() {
   if (obStep === 0) {
     body = `<h1 class="display">${t("obWelcome")}</h1><p class="muted" style="font-size:15px;line-height:22px">${t("obWelcomeLead")}</p>
       <strong>${t("obLangQ")}</strong>
-      <div class="row">${[["auto", "obBoth"], ["pl", "obPl"], ["en", "obEn"]].map(([v, k]) => `<button class="choice" data-lang="${v}" aria-pressed="${s.language === v}">${t(k as Key)}</button>`).join("")}</div>
-      <div class="row"><span class="small muted">${t("uiLang")}:</span><div class="seg"><button data-ui-lang="pl" aria-pressed="${s.ui_language === "pl"}">Polski</button><button data-ui-lang="en" aria-pressed="${s.ui_language === "en"}">English</button></div></div>`;
+      ${langSwitch()}
+      <label class="row"><span class="small muted">${t("uiLang")}:</span><select id="ui-lang">${uiLangOptions(s.ui_language)}</select></label>`;
   } else if (obStep === 1) {
     const rewrite = snap.models.filter((m) => m.kind === "rewrite");
     const rw = rewrite.find((m) => m.id === s.rewrite_model) ?? rewrite[0];
@@ -626,7 +656,7 @@ app.addEventListener("click", async (e) => {
   if (d.noteCopy !== undefined) { await navigator.clipboard.writeText(currentNote()?.text ?? ""); el.textContent = t("copied"); return; }
   if (d.noteUndo !== undefined && openNote && noteUndo !== null) { setNoteText(noteUndo); noteUndo = null; render(); return; }
   if (d.noteAi && openNote) { await noteAi(d.noteAi); return; }
-  if (d.lang) { await saveSettings({ language: d.lang }); return; }
+  if (d.spoken) { await toggleSpoken(d.spoken); return; }
   if (d.uiLang) { await saveSettings({ ui_language: d.uiLang }); return; }
   if (d.compare) { const id = Number(d.compare); openCompare.has(id) ? openCompare.delete(id) : openCompare.add(id); render(); return; }
   if (d.copy) {
@@ -664,7 +694,7 @@ app.addEventListener("click", async (e) => {
       break;
     case "new-mode": {
       const id = "custom-" + Date.now();
-      snap.modes.push({ id, name: lang() === "pl" ? "Nowy tryb" : "New mode", apps: [], prompt: "", formality: "keep", shorten: false, builtin: false });
+      snap.modes.push({ id, name: t("newMode"), apps: [], prompt: "", formality: "keep", shorten: false, builtin: false });
       selectedMode = id;
       await invoke("save_modes", { modes: snap.modes }); render();
       break;
@@ -726,6 +756,7 @@ function readLlmFields(): Settings {
 app.addEventListener("change", async (e) => {
   const el = e.target as HTMLInputElement;
   if (el.id === "ui-lang") return saveSettings({ ui_language: el.value });
+  if (el.id === "speech-lang") return saveSettings({ language: el.value });
   if (["llm-enabled", "llm-endpoint", "llm-model", "llm-key", "cloud-boost"].includes(el.id)) {
     const f = readLlmFields();
     return saveSettings({ llm_enabled: f.llm_enabled, llm_endpoint: f.llm_endpoint, llm_model: f.llm_model, llm_api_key: f.llm_api_key, cloud_boost: f.cloud_boost });

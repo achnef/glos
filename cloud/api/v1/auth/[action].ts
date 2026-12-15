@@ -1,4 +1,4 @@
-import { json } from "../../../lib/common.js";
+import { UI_LANGS, json } from "../../../lib/common.js";
 import { fbError, firebase, idt, refreshToken } from "../../../lib/firebase.js";
 import { cmd, key, redis } from "../../../lib/redis.js";
 
@@ -94,7 +94,7 @@ export async function POST(req: Request): Promise<Response> {
       if (!db) return json({ error: "accounts not configured" }, 503);
       const sid = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
       await cmd(db, ["SET", key.link(sid), "waiting", "EX", 900]);
-      const lang = b.lang === "en" ? "en" : "pl";
+      const lang = UI_LANGS.has(String(b.lang)) ? String(b.lang) : "pl";
       const continueUrl = `${site(req)}/login.html?sid=${sid}&email=${encodeURIComponent(email)}&lang=${lang}`;
       const r = await idt(fb, "sendOobCode", { requestType: "EMAIL_SIGNIN", email, continueUrl, canHandleCodeInApp: true });
       if (r.status !== 200) return json({ error: fbError(r.data) || "could not send email" }, r.status >= 500 ? 502 : 400);

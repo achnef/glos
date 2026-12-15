@@ -1,0 +1,24 @@
+{
+  "kb_done_words": {
+    "uk": {"one": "Готово · %d слово", "few": "Готово · %d слова", "many": "Готово · %d слів", "other": "Готово · %d слова"},
+    "cs": {"one": "Hotovo · %d slovo", "few": "Hotovo · %d slova", "many": "Hotovo · %d slova", "other": "Hotovo · %d slov"},
+    "sk": {"one": "Hotovo · %d slovo", "few": "Hotovo · %d slová", "many": "Hotovo · %d slova", "other": "Hotovo · %d slov"},
+    "de": {"one": "Fertig · %d Wort", "other": "Fertig · %d Wörter"},
+    "es": {"one": "Listo · %d palabra", "many": "Listo · %d palabras", "other": "Listo · %d palabras"},
+    "fr": {"one": "Terminé · %d mot", "many": "Terminé · %d mots", "other": "Terminé · %d mots"},
+    "it": {"one": "Fatto · %d parola", "many": "Fatto · %d parole", "other": "Fatto · %d parole"},
+    "pt": {"one": "Concluído · %d palavra", "many": "Concluído · %d palavras", "other": "Concluído · %d palavras"},
+    "nl": {"one": "Klaar · %d woord", "other": "Klaar · %d woorden"}
+  },
+  "words_total": {
+    "uk": {"one": "Надиктовано слів: %d", "few": "Надиктовано слів: %d", "many": "Надиктовано слів: %d", "other": "Надиктовано слів: %d"},
+    "cs": {"one": "Dosud nadiktovaná slova: %d", "few": "Dosud nadiktovaná slova: %d", "many": "Dosud nadiktovaná slova: %d", "other": "Dosud nadiktovaná slova: %d"},
+    "sk": {"one": "Doteraz nadiktované slová: %d", "few": "Doteraz nadiktované slová: %d", "many": "Doteraz nadiktované slová: %d", "other": "Doteraz nadiktované slová: %d"},
+    "de": {"one": "%d Wort bisher diktiert", "other": "%d Wörter bisher diktiert"},
+    "es": {"one": "%d palabra dictada hasta ahora", "many": "%d palabras dictadas hasta ahora", "other": "%d palabras dictadas hasta ahora"},
+    "fr": {"one": "%d mot dicté jusqu’ici", "many": "%d mots dictés jusqu’ici", "other": "%d mots dictés jusqu’ici"},
+    "it": {"one": "%d parola dettata finora", "many": "%d parole dettate finora", "other": "%d parole dettate finora"},
+    "pt": {"one": "%d palavra ditada até agora", "many": "%d palavras ditadas até agora", "other": "%d palavras ditadas até agora"},
+    "nl": {"one": "%d woord gedicteerd tot nu toe", "other": "%d woorden gedicteerd tot nu toe"}
+  }
+}
