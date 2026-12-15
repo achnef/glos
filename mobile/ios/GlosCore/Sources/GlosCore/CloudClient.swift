@@ -61,7 +61,7 @@ public struct CloudClient: Sendable {
         line("")
         body.append(wav)
         line("")
-        if language == "pl" || language == "en" {
+        if Languages.known.contains(language) {
             line("--\(boundary)")
             line("Content-Disposition: form-data; name=\"language\"")
             line("")
@@ -195,7 +195,7 @@ public struct CloudClient: Sendable {
             body.append(wav)
             line("")
         }
-        if language == "pl" || language == "en" { field("language", language) }
+        if Languages.known.contains(language) { field("language", language) }
         if let system { field("system", system) }
         if !vocab.isEmpty { field("vocab", vocab.joined(separator: "\n")) }
         if !prefix.isEmpty { field("prefix", prefix) }

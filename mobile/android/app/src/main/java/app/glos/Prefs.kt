@@ -14,10 +14,29 @@ class Prefs(context: Context) {
         get() = p.getString("code", "") ?: ""
         set(v) = p.edit().putString("code", v.trim()).apply()
 
-    /** "auto", "pl" or "en". */
+    /** "auto" (recommended: learns the main language) or one language code to force it. */
     var language: String
         get() = p.getString("lang", "auto") ?: "auto"
         set(v) = p.edit().putString("lang", v).apply()
+
+    /** The languages the person speaks, in order of preference. */
+    var spokenLanguages: List<String>
+        get() = (p.getString("spoken_langs", null) ?: "pl,en").split(",").filter { it in Languages.KNOWN }.ifEmpty { listOf("pl") }
+        set(v) = p.edit().putString("spoken_langs", v.joinToString(",")).apply()
+
+    /** Languages of the last dictations, so "auto" learns the main one. */
+    var recentLanguages: List<String>
+        get() = (p.getString("recent_langs", "") ?: "").split(",").filter { it.isNotEmpty() }
+        set(v) = p.edit().putString("recent_langs", v.joinToString(",")).apply()
+
+    /** What the speech model is told: a forced language, or in "auto" the person's main language. */
+    val speechLanguage: String get() = Languages.hint(language, spokenLanguages, recentLanguages)
+
+    /** Call with every finished dictation so "auto" keeps learning. */
+    fun noteDictated(text: String) {
+        if (language != "auto") return
+        recentLanguages = Languages.record(Languages.detect(text, spokenLanguages), recentLanguages)
+    }
 
     /** Rewrite with AI in the style of the current app (on by default). */
     var rewrite: Boolean

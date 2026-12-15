@@ -321,3 +321,32 @@ final class RealtimeStreamTests: XCTestCase {
         XCTAssertEqual(RealtimeStream.parse(#"{"type":"session.created"}"#), .other)
     }
 }
+
+final class LanguagesTests: XCTestCase {
+    func testDetect() {
+        let both = ["pl", "en"]
+        XCTAssertEqual(Languages.detect("Cześć, jestem w Bydgoszczy i mam dużo pracy, dziękuję bardzo", among: both), "pl")
+        XCTAssertEqual(Languages.detect("Hi, how are you? I will be there at five, thanks", among: both), "en")
+        XCTAssertNil(Languages.detect("OK", among: both))
+        XCTAssertEqual(Languages.detect("anything", among: ["pl"]), "pl")
+    }
+
+    func testHintLearnsMainLanguage() {
+        let both = ["pl", "en"]
+        // Starts with the first spoken language.
+        XCTAssertEqual(Languages.hint(setting: "auto", spoken: both, recent: []), "pl")
+        // Mostly English lately → English.
+        XCTAssertEqual(Languages.hint(setting: "auto", spoken: both, recent: ["en", "en", "pl", "en"]), "en")
+        // Forced language wins.
+        XCTAssertEqual(Languages.hint(setting: "en", spoken: both, recent: ["pl", "pl", "pl"]), "en")
+        // Only one spoken language.
+        XCTAssertEqual(Languages.hint(setting: "auto", spoken: ["en"], recent: ["pl", "pl", "pl"]), "en")
+    }
+
+    func testRecordKeepsLast20() {
+        var r: [String] = []
+        for _ in 0..<25 { r = Languages.record("pl", into: r) }
+        XCTAssertEqual(r.count, 20)
+        XCTAssertEqual(Languages.record(nil, into: ["en"]), ["en"])
+    }
+}

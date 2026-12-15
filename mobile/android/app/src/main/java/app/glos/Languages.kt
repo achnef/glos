@@ -1,0 +1,67 @@
+package app.glos
+
+/**
+ * Automatic language: people say once which languages they speak, and Głos learns which one they use most.
+ * The speech model gets that main language as a hint ("expect Polish"), which keeps names like
+ * "Bydgoszcz" Polish, while the other spoken languages still come through when clearly spoken.
+ * Same rules as the iPhone app (GlosCore/Languages.swift).
+ */
+object Languages {
+    /** Languages people can choose today. French, Dutch, Spanish and Italian are added once their cleanup is tested. */
+    val AVAILABLE = listOf("pl", "en")
+
+    /** Every language the speech side understands, so a setting from a newer app version still works. */
+    val KNOWN = setOf("pl", "en", "fr", "nl", "es", "it")
+
+    fun name(code: String, polish: Boolean): String = (if (polish) mapOf(
+        "pl" to "Polski", "en" to "Angielski", "fr" to "Francuski", "nl" to "Niderlandzki", "es" to "Hiszpański", "it" to "Włoski",
+    ) else mapOf(
+        "pl" to "Polish", "en" to "English", "fr" to "French", "nl" to "Dutch", "es" to "Spanish", "it" to "Italian",
+    ))[code] ?: code.uppercase()
+
+    private val STOPWORDS = mapOf(
+        "pl" to setOf("i", "w", "z", "na", "nie", "się", "to", "że", "jest", "do", "jak", "ale", "co", "tak", "już", "jestem", "mam", "czy", "jeszcze", "bardzo", "dzięki", "dziękuję", "być", "był", "była", "ten", "ta", "tego", "mnie", "ci", "go", "od", "po", "za", "o", "dla", "który", "może", "wszystko", "też", "teraz"),
+        "en" to setOf("the", "and", "is", "are", "to", "of", "a", "in", "that", "it", "you", "i", "for", "on", "with", "this", "be", "have", "was", "will", "not", "but", "what", "can", "we", "do", "my", "your", "at", "so", "just", "thanks", "please", "hi", "hello", "how"),
+        "fr" to setOf("le", "la", "les", "et", "est", "un", "une", "des", "je", "tu", "il", "nous", "vous", "pas", "que", "qui", "pour", "dans", "avec", "sur", "merci", "oui", "bonjour", "c'est"),
+        "nl" to setOf("de", "het", "een", "en", "is", "ik", "je", "niet", "van", "dat", "op", "met", "voor", "zijn", "maar", "wat", "ook", "dank", "hoe", "ja", "nee", "we"),
+        "es" to setOf("el", "la", "los", "las", "y", "es", "un", "una", "que", "de", "en", "no", "por", "para", "con", "pero", "gracias", "hola", "sí", "yo", "tú", "muy", "está"),
+        "it" to setOf("il", "lo", "la", "gli", "le", "e", "è", "un", "una", "che", "di", "non", "per", "con", "ma", "grazie", "ciao", "sono", "sì", "io", "tu", "molto", "anche"),
+    )
+
+    private val LETTERS = mapOf(
+        "pl" to "ąćęłńśźż".toSet(),
+        "fr" to "çœêèàùâîôû".toSet(),
+        "es" to "ñ¿¡".toSet(),
+        "it" to "òì".toSet(),
+    )
+
+    /** The language a finished dictation was in, among the person's languages. Null when unclear. */
+    fun detect(text: String, spoken: List<String>): String? {
+        if (spoken.size <= 1) return spoken.firstOrNull()
+        val lower = text.lowercase()
+        val words = lower.split(Regex("[^\\p{L}']+")).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return null
+        val scores = spoken.map { lang ->
+            val stop = STOPWORDS[lang] ?: emptySet()
+            val letters = LETTERS[lang] ?: emptySet()
+            lang to (words.count { it in stop } + lower.count { it in letters } * 2)
+        }.sortedByDescending { it.second }
+        val (best, score) = scores[0]
+        return if (score >= 2 && score > scores[1].second) best else null
+    }
+
+    /** The hint for the speech model: a forced language, or in "auto" the main language learned from recent dictations. */
+    fun hint(setting: String, spoken: List<String>, recent: List<String>): String {
+        if (setting != "auto" && setting in KNOWN) return setting
+        val langs = spoken.filter { it in KNOWN }
+        val first = langs.firstOrNull() ?: return "pl"
+        if (langs.size == 1) return first
+        val counts = recent.filter { it in langs }.groupingBy { it }.eachCount()
+        if (counts.values.sum() < 3) return first
+        // Ties go to the earlier language in the person's list.
+        return langs.maxWithOrNull(compareBy<String> { counts[it] ?: 0 }.thenByDescending { langs.indexOf(it) }) ?: first
+    }
+
+    /** Adds a dictation's language to the history (the last 20 count). */
+    fun record(lang: String?, recent: List<String>): List<String> = if (lang == null) recent else (recent + lang).takeLast(20)
+}

@@ -32,11 +32,11 @@ object Dictation {
         // already have punctuation: the safe cleanup here is enough, and the server only counts the words
         // (in the background), so nothing waits for the AI.
         val instant = streamed != null && TextRules.wordCount(streamed) < TextRules.INSTANT_WORDS
-        if (instant) countPool.execute { try { client.dictate(ByteArray(0), prefs.language, null, text = streamed) } catch (_: Exception) {} }
+        if (instant) countPool.execute { try { client.dictate(ByteArray(0), prefs.speechLanguage, null, text = streamed) } catch (_: Exception) {} }
         val fast = if (instant) null
-                   else if (streamed != null) client.dictate(ByteArray(0), prefs.language, system, text = streamed)
-                   else client.dictate(wav, prefs.language, system, vocab, prefix)
-        val raw = fast?.first ?: streamed ?: listOf(prefix, client.transcribe(wav, prefs.language, vocab)).filter { it.isNotBlank() }.joinToString(" ")
+                   else if (streamed != null) client.dictate(ByteArray(0), prefs.speechLanguage, system, text = streamed)
+                   else client.dictate(wav, prefs.speechLanguage, system, vocab, prefix)
+        val raw = fast?.first ?: streamed ?: listOf(prefix, client.transcribe(wav, prefs.speechLanguage, vocab)).filter { it.isNotBlank() }.joinToString(" ")
         val snippet = TextRules.matchSnippet(raw, data.snippets().map { it.trigger to it.text })
         val text = snippet ?: run {
             val base = TextRules.basic(raw)
@@ -56,6 +56,7 @@ object Dictation {
         if (keepHistory && text.isNotBlank() && prefs.saveHistory) {
             data.addHistory(HistoryItem(System.currentTimeMillis(), appLabel(context, packageName), text, TextRules.wordCount(text), durationMs ?: Wav.durationMs(pcm.size)))
         }
+        prefs.noteDictated(text)
         Result.success(text)
     } catch (e: CloudError) {
         Result.failure(e)
@@ -69,7 +70,7 @@ object Dictation {
         val client = CloudClient(prefs.serverUrl, Account(context).bearer())
         val vocab = vocab(context)
         val wav = Wav.fromPcm16(Wav.trimSilence(pcm))
-        client.dictate(wav, prefs.language, null, vocab)?.first ?: client.transcribe(wav, prefs.language, vocab)
+        client.dictate(wav, prefs.speechLanguage, null, vocab)?.first ?: client.transcribe(wav, prefs.speechLanguage, vocab)
     } catch (_: Exception) { null }
 
     /** Called when recording starts: refreshes the sign-in and warms the connection. Call off the main thread. */

@@ -39,8 +39,8 @@ public final class RealtimeStream: @unchecked Sendable {
             "audio_format": ["encoding": "pcm_s16le", "sample_rate": Wav.rate] as [String: Any],
             "target_streaming_delay_ms": delayMs,
         ]
-        // "Polish + English" leaves the language open so the model follows the speaker.
-        if language == "pl" || language == "en" { session["language"] = language }
+        // The person's main (or forced) language as the hint; "auto" without one leaves it open.
+        if Languages.known.contains(language) { session["language"] = language }
         if !vocab.isEmpty { session["context_bias"] = Array(vocab.prefix(100)) }
         return json(["type": "session.update", "session": session])
     }

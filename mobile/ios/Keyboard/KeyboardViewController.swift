@@ -499,7 +499,10 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     }
 
     @objc private func cycleLanguage() {
-        Shared.language = ["auto": "pl", "pl": "en"][Shared.language] ?? "auto"
+        // Automatic → each spoken language (forced) → automatic.
+        let order = ["auto"] + Shared.spokenLanguages
+        let i = order.firstIndex(of: Shared.language) ?? 0
+        Shared.language = order[(i + 1) % order.count]
         updateLanguageChip()
     }
 
@@ -514,7 +517,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     }
 
     private func updateLanguageChip() {
-        langChip.setTitle(["pl": "PL", "en": "EN"][Shared.language] ?? "PL+EN", for: .normal)
+        langChip.setTitle(Shared.language == "auto" ? "Auto" : Shared.language.uppercased(), for: .normal)
     }
 
     private func resetMic() {

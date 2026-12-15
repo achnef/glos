@@ -45,8 +45,8 @@ class RealtimeStream(private val ticket: Ticket, private val language: String, p
             val session = JSONObject()
                 .put("audio_format", JSONObject().put("encoding", "pcm_s16le").put("sample_rate", Wav.RATE))
                 .put("target_streaming_delay_ms", delayMs)
-            // "Polish + English" leaves the language open so the model follows the speaker.
-            if (language == "pl" || language == "en") session.put("language", language)
+            // The person's main (or forced) language as the hint; "auto" without one leaves it open.
+            if (language in Languages.KNOWN) session.put("language", language)
             if (vocab.isNotEmpty()) session.put("context_bias", JSONArray(vocab.take(100)))
             return JSONObject().put("type", "session.update").put("session", session).toString()
         }

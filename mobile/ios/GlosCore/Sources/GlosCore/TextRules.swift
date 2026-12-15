@@ -138,7 +138,8 @@ public enum TextRules {
     }
 }
 
+/// Whether the phone's language is Polish (the app's text is Polish or English).
+public var isPolishUI: Bool { (Locale.preferredLanguages.first ?? "en").hasPrefix("pl") }
+
 /// Picks Polish or English UI text from the phone's language.
-public func L(_ pl: String, _ en: String) -> String {
-    (Locale.preferredLanguages.first ?? "en").hasPrefix("pl") ? pl : en
-}
+public func L(_ pl: String, _ en: String) -> String { isPolishUI ? pl : en }
