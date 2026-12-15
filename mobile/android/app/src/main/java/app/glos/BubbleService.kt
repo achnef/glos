@@ -453,9 +453,16 @@ class BubbleService : AccessibilityService() {
         val node = (target ?: findFocus(AccessibilityNodeInfo.FOCUS_INPUT)) ?: return false
         try { node.refresh() } catch (_: Exception) {}
         if (!node.isEditable) return false
-        val current = if (Build.VERSION.SDK_INT >= 26 && node.isShowingHintText) "" else node.text?.toString() ?: ""
+        val raw = node.text?.toString() ?: ""
+        // An empty field often reports its placeholder (e.g. WhatsApp's "Wiadomość") as its text.
+        val hint = if (Build.VERSION.SDK_INT >= 26) node.hintText?.toString() else null
+        val showingHint = (Build.VERSION.SDK_INT >= 26 && node.isShowingHintText) || (hint != null && raw == hint)
+        val current = if (showingHint) "" else raw
         var s = node.textSelectionStart
         var e = node.textSelectionEnd
+        // Text with the cursor at the very start and no hint info: it may be a placeholder we can't
+        // recognise, so paste at the cursor instead of rewriting the field.
+        if (!showingHint && current.isNotEmpty() && s == 0 && e == 0) return paste(node, text)
         if (s < 0 || e < 0 || s > current.length || e > current.length) { s = current.length; e = current.length }
         if (s > e) { val t = s; s = e; e = t }
         val before = current.substring(0, s)
@@ -474,8 +481,17 @@ class BubbleService : AccessibilityService() {
             return true
         }
         // Some apps refuse SET_TEXT: paste instead.
-        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Głos", piece))
-        return node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+        return paste(node, piece)
+    }
+
+    /** Pastes at the cursor, then puts back whatever was on the clipboard before. */
+    private fun paste(node: AccessibilityNodeInfo, text: String): Boolean {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        val previous = try { cm.primaryClip } catch (_: Exception) { null }
+        cm.setPrimaryClip(ClipData.newPlainText("Głos", text))
+        val ok = node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+        main.postDelayed({ try { if (previous != null) cm.setPrimaryClip(previous) } catch (_: Exception) {} }, 600)
+        return ok
     }
 
     // ---------- helpers ----------
