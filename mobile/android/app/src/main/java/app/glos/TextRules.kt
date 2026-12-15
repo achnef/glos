@@ -120,6 +120,9 @@ Rules:
         return s.substring(0, 1).uppercase() + s.substring(1)
     }
 
+    /** Streamed dictations shorter than this skip the AI rewrite and appear at once. */
+    const val INSTANT_WORDS = 25
+
     fun wordCount(s: String): Int = s.split(Regex("""\s+""")).count { it.isNotBlank() }
 
     /** Tidies the model's reply and falls back to the safe text if the model rambled or dropped most words. */

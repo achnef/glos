@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 
 /** Speech → clean text through Głos Cloud. Shared by the floating bubble and the keyboard. Call off the main thread. */
 object Dictation {
+    private val countPool = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     fun run(
         context: Context, prefs: Prefs, pcm: ByteArray, packageName: String?,
         styleOverride: TextRules.Style? = null, keepHistory: Boolean = true,
@@ -26,8 +28,13 @@ object Dictation {
         // One round trip when the server supports it; otherwise transcribe, then rewrite.
         // Dictionary words and replacement targets steer the speech model toward the person's names and terms.
         val vocab = vocab(context)
-        // Streaming dictation: the words are already known, so only the cleanup is left.
-        val fast = if (streamed != null) client.dictate(ByteArray(0), prefs.language, system, text = streamed)
+        // Streaming dictation: the words are already known, so only the cleanup is left. Short messages
+        // already have punctuation: the safe cleanup here is enough, and the server only counts the words
+        // (in the background), so nothing waits for the AI.
+        val instant = streamed != null && TextRules.wordCount(streamed) < TextRules.INSTANT_WORDS
+        if (instant) countPool.execute { try { client.dictate(ByteArray(0), prefs.language, null, text = streamed) } catch (_: Exception) {} }
+        val fast = if (instant) null
+                   else if (streamed != null) client.dictate(ByteArray(0), prefs.language, system, text = streamed)
                    else client.dictate(wav, prefs.language, system, vocab, prefix)
         val raw = fast?.first ?: streamed ?: listOf(prefix, client.transcribe(wav, prefs.language, vocab)).filter { it.isNotBlank() }.joinToString(" ")
         val snippet = TextRules.matchSnippet(raw, data.snippets().map { it.trigger to it.text })
@@ -35,7 +42,7 @@ object Dictation {
             val base = TextRules.basic(raw)
             val rewritten = if (fast != null) {
                 fast.second?.let { if (base.isNotEmpty()) TextRules.acceptRewrite(base, it) else base } ?: base
-            } else if (prefs.rewrite && TextRules.wordCount(base) > 2) {
+            } else if (!instant && prefs.rewrite && TextRules.wordCount(base) > 2) {
                 try {
                     val prompt = TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word })
                     TextRules.acceptRewrite(base, client.chat(prompt, base))
