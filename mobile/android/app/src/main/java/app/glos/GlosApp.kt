@@ -211,7 +211,7 @@ private fun HomeScreen(a: MainActivity, tick: Int) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Header("Głos", if (ready) t("Przytrzymaj mikrofon na klawiaturze Głos albo dymek i mów.", "Hold the mic on the Głos keyboard, or the bubble, and speak.") else null) }
-        item { AnimatedVisibility(!ready) { SetupCard(a, bubble || kb, mic, code) } }
+        item { AnimatedVisibility(!ready) { SetupCard(a, bubble, kb, mic, code) } }
         item { StatsHero(a, stats) }
         item { TryCard(a) }
         item {
@@ -261,39 +261,67 @@ private fun dayLabel(a: MainActivity, ts: Long): String {
 }
 
 @Composable
-private fun SetupCard(a: MainActivity, bubble: Boolean, mic: Boolean, code: Boolean) {
+private fun SetupCard(a: MainActivity, bubble: Boolean, kb: Boolean, mic: Boolean, code: Boolean) {
     val t = a::t
-    // Switched on in Settings but another keyboard (e.g. Samsung) is still the one in use: show the picker.
-    val keyboardOn = a.keyboardEnabled()
-    val done = listOf(bubble, mic, code).count { it }
+    val way = bubble || kb
+    // Switched on in Settings but another keyboard (e.g. Samsung) is still the one in use.
+    val kbEnabled = a.keyboardEnabled()
+    val done = listOf(way, mic, code).count { it }
     val progress by animateFloatAsState(done / 3f, tween(600), label = "setup")
     var disclosure by remember { mutableStateOf(false) }
     var login by remember { mutableStateOf(false) }
     Section {
         Text(t("Jeszcze $done z 3 kroków", "$done of 3 steps done"), style = MaterialTheme.typography.titleMedium)
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(6.dp).clip(CircleShape))
-        // The keyboard comes first: it needs no Accessibility permission, which Android 13+ blocks
-        // for apps installed outside Google Play.
-        if (keyboardOn) SetupStep(1, t("Wybierz klawiaturę Głos", "Choose the Głos keyboard"),
-            t("Jest włączona, ale nadal piszesz inną klawiaturą. Dotknij Wybierz i zaznacz Głos.", "It's switched on, but another keyboard is still in use. Tap Choose and pick Głos."),
-            bubble, t("Wybierz", "Choose")) { a.pickKeyboard() }
-        else SetupStep(1, t("Włącz klawiaturę Głos", "Turn on the Głos keyboard"),
-            t("Ustawienia → Klawiatury → Głos, potem wybierz ją jako klawiaturę.", "Settings → Keyboards → Głos, then pick it as your keyboard."),
-            bubble, t("Włącz", "Turn on")) { a.openKeyboardSettings() }
+        // Step 1: either way works; both can be on. The bubble needs Accessibility, which Android 13+
+        // marks as a restricted setting for apps installed outside Google Play.
+        SetupStep(1, t("Wybierz, jak dyktować", "Choose how to dictate"),
+            t("Dymek, klawiatura Głos albo oba. Zmienisz to w Ustawieniach.", "The bubble, the Głos keyboard, or both. You can change this in Settings."), way, null) {}
+        if (!way) {
+            SetupOption(
+                t("Pływający dymek", "Floating bubble"),
+                t("Nad Twoją klawiaturą (np. Samsung). Dotknij i mów.", "Over your own keyboard (e.g. Samsung). Tap and speak."),
+                t("Włącz", "Turn on"),
+            ) { disclosure = true }
+            SetupOption(
+                t("Klawiatura Głos", "Głos keyboard"),
+                if (kbEnabled) t("Jest włączona, ale piszesz inną klawiaturą. Wybierz Głos.", "It's on, but another keyboard is in use. Pick Głos.")
+                else t("Zamiast Twojej klawiatury, z mikrofonem.", "Replaces your keyboard, with a mic key."),
+                if (kbEnabled) t("Wybierz", "Choose") else t("Włącz", "Turn on"),
+            ) { if (kbEnabled) a.pickKeyboard() else a.openKeyboardSettings() }
+        }
         SetupStep(2, t("Zezwól na mikrofon", "Allow the microphone"), t("Głos słucha tylko, gdy trzymasz mikrofon.", "Głos only listens while you hold the mic."), mic, t("Zezwól", "Allow")) { a.askMic() }
         SetupStep(3, t("Zaloguj się", "Sign in"), t("Jedno konto na telefonie i komputerze.", "One account on your phone and computer."), code, t("Zaloguj", "Sign in")) { login = true }
-        if (!bubble) TextButton(onClick = { disclosure = true }, contentPadding = PaddingValues(0.dp)) {
-            Text(t("Wolisz pływający dymek nad swoją klawiaturą? (wymaga ułatwień dostępu)", "Prefer a floating bubble over your own keyboard? (needs Accessibility)"))
-        }
     }
     if (login) LoginDialog(a) { login = false }
     if (disclosure) AlertDialog(
         onDismissRequest = { disclosure = false },
         title = { Text(a.getString(R.string.disclosure_title)) },
-        text = { Text(a.getString(R.string.disclosure_text)) },
+        text = {
+            Column {
+                Text(a.getString(R.string.disclosure_text))
+                Text(
+                    t("Jeśli przełącznik Głos jest szary („Ustawienie ograniczone”): Ustawienia → Aplikacje → Głos → ⋮ → Zezwól na ograniczone ustawienia.",
+                      "If the Głos switch is grey (\"Restricted setting\"): Settings → Apps → Głos → ⋮ → Allow restricted settings."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        },
         confirmButton = { Button(onClick = { disclosure = false; a.openAccessibility() }) { Text(a.getString(R.string.disclosure_ok)) } },
-        dismissButton = { TextButton(onClick = { disclosure = false }) { Text(a.getString(R.string.disclosure_cancel)) } },
+        dismissButton = { TextButton(onClick = { disclosure = false; a.openAppSettings() }) { Text(t("Ustawienia aplikacji", "App settings")) } },
     )
+}
+
+/** One way to dictate inside step 1, indented under it. */
+@Composable
+private fun SetupOption(title: String, sub: String, action: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 42.dp, top = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        OutlinedButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(action) }
+    }
 }
 
 @Composable
@@ -668,6 +696,26 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
                 if (!bubbleAllowed) OutlinedButton(onClick = { a.openAccessibility() }, modifier = Modifier.padding(top = 10.dp)) {
                     Text(t("Włącz dymek w Ułatwieniach dostępu", "Turn on the bubble in Accessibility"))
+                }
+            }
+        }
+        // The Głos keyboard: the other way to dictate. Both can be on at the same time.
+        item {
+            val kbOn = remember(tick) { a.keyboardEnabled() }
+            val kbUsed = remember(tick) { a.keyboardActive() }
+            Section {
+                Text(t("Klawiatura Głos", "Głos keyboard"), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    when {
+                        kbUsed -> t("W użyciu. Mikrofon jest na klawiaturze.", "In use. The mic is on the keyboard.")
+                        kbOn -> t("Włączona, ale teraz piszesz inną klawiaturą.", "Switched on, but another keyboard is in use now.")
+                        else -> t("Wyłączona. Możesz używać tylko dymka albo obu naraz.", "Off. You can use just the bubble, or both.")
+                    },
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
+                )
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (kbOn) OutlinedButton(onClick = { a.pickKeyboard() }) { Text(t("Zmień klawiaturę", "Switch keyboard")) }
+                    OutlinedButton(onClick = { a.openKeyboardSettings() }) { Text(if (kbOn) t("Ustawienia klawiatur", "Keyboard settings") else t("Włącz klawiaturę Głos", "Turn on the Głos keyboard")) }
                 }
             }
         }
