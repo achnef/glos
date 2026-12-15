@@ -597,10 +597,6 @@ final class ListeningPanel: UIView {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
-        // The bottom row is the Głos listening pill: ✕ · wave · ✓, the same on every Głos device.
-        // Above it: a hint, then the live caption.
-        wave.isHidden = true
-        label.numberOfLines = 2
         NSLayoutConstraint.activate([
             wave.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
             wave.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
@@ -614,8 +610,8 @@ final class ListeningPanel: UIView {
             miniWave.trailingAnchor.constraint(equalTo: done.leadingAnchor, constant: -12),
             miniWave.centerYAnchor.constraint(equalTo: cancel.centerYAnchor),
             miniWave.heightAnchor.constraint(equalToConstant: 36),
-            spinner.centerXAnchor.constraint(equalTo: centerXAnchor),
-            spinner.centerYAnchor.constraint(equalTo: cancel.centerYAnchor),
+            spinner.centerXAnchor.constraint(equalTo: wave.centerXAnchor),
+            spinner.centerYAnchor.constraint(equalTo: wave.centerYAnchor),
             cancel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
             cancel.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -18),
             cancel.widthAnchor.constraint(equalToConstant: 52),
@@ -624,9 +620,9 @@ final class ListeningPanel: UIView {
             done.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -18),
             done.widthAnchor.constraint(equalToConstant: 52),
             done.heightAnchor.constraint(equalToConstant: 52),
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
-            label.topAnchor.constraint(equalTo: topAnchor, constant: 22),
+            label.leadingAnchor.constraint(equalTo: cancel.trailingAnchor, constant: 8),
+            label.trailingAnchor.constraint(equalTo: done.leadingAnchor, constant: -8),
+            label.centerYAnchor.constraint(equalTo: cancel.centerYAnchor),
         ])
     }
 
@@ -634,45 +630,55 @@ final class ListeningPanel: UIView {
 
     func setLabel(_ text: String) { label.text = text }
 
-    /// Shows the live caption in place of the hint.
+    /// Shows the live caption; the waveform shrinks into the bottom bar.
     func setCaption(_ text: String) {
         guard !text.isEmpty else { return }
         caption.text = text
         caption.isHidden = false
-        label.isHidden = true
+        wave.isHidden = true
+        if !spinner.isAnimating {
+            miniWave.isHidden = false
+            miniWave.active = true
+            label.isHidden = true
+        }
     }
 
-    func push(_ level: CGFloat) { miniWave.push(level) }
+    /// The level meter that is currently visible.
+    func push(_ level: CGFloat) {
+        if miniWave.isHidden { wave.push(level) } else { miniWave.push(level) }
+    }
 
     private func resetCaption() {
         caption.text = nil
         caption.isHidden = true
+        miniWave.isHidden = true
+        miniWave.active = false
         label.isHidden = false
     }
 
-    /// Głos ink: near-black in light mode, warm paper in dark mode.
-    private var ink: UIColor { traitCollection.userInterfaceStyle == .dark ? UIColor(red: 0.953, green: 0.953, blue: 0.937, alpha: 1) : UIColor(red: 0.078, green: 0.078, blue: 0.075, alpha: 1) }
-    private var paper: UIColor { traitCollection.userInterfaceStyle == .dark ? UIColor(red: 0.078, green: 0.078, blue: 0.075, alpha: 1) : UIColor(red: 0.953, green: 0.953, blue: 0.937, alpha: 1) }
-
     func showListening(_ text: String) {
-        done.backgroundColor = ink
-        done.tintColor = paper
+        let dark = traitCollection.userInterfaceStyle == .dark
+        done.backgroundColor = dark ? .white : .black
+        done.tintColor = dark ? .black : .white
         resetCaption()
         label.text = text
-        miniWave.isHidden = false
-        miniWave.active = true
+        wave.isHidden = false
+        wave.active = true
         spinner.stopAnimating()
-        for b in [cancel, done] { b.isHidden = false; b.alpha = 1; b.isEnabled = true }
+        cancel.isHidden = false
+        done.isHidden = false
     }
 
-    /// Writing: the pill stays, its buttons dim and a spinner replaces the wave.
-    /// The live caption stays visible while the final text is written.
     func showWriting(_ text: String) {
-        if caption.isHidden { label.text = text; label.isHidden = false }
+        label.text = text
+        label.isHidden = false
         miniWave.isHidden = true
-        miniWave.active = false
-        spinner.startAnimating()
-        for b in [cancel, done] { b.alpha = 0.35; b.isEnabled = false }
+        wave.active = false
+        wave.isHidden = true
+        // Keep the live caption visible while the final text is written.
+        if caption.isHidden { spinner.startAnimating() } else { spinner.stopAnimating() }
+        cancel.isHidden = true
+        done.isHidden = true
     }
 }
 
