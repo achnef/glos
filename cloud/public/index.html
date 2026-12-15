@@ -8,15 +8,17 @@
 <meta property="og:title" content="Głos: mów, a Głos pisze">
 <meta property="og:description" content="Dyktowanie po polsku i angielsku w każdej aplikacji. Serwery w UE albo tryb w pełni prywatny.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#3355ff">
+<meta name="theme-color" content="#f3f3ef">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
 <style>
 :root{
-  --bg:#ffffff; --bg-2:#f5f7fc; --ink:#0b1020; --ink-2:#555e72; --ink-3:#8a92a6; --line:#e3e7f0;
-  --cobalt:#3355ff; --cobalt-deep:#1f33b8; --cobalt-soft:#eef1ff; --cobalt-ink:#1a2a8f;
-  --night:#0b1020; --night-2:#141b33; --strike:#e5484d; --strike-soft:#fde8e8; --ok:#12a26b;
+  /* Same tokens as the apps: warm paper, ink, serif headings; cobalt only as a small accent. */
+  --bg:#f3f3ef; --bg-2:#ebebe6; --card:#ffffff; --ink:#141413; --ink-2:#5e5d59; --ink-3:#8a8984; --line:#e6e5df;
+  --cobalt:#3355ff; --cobalt-deep:#1f33b8; --cobalt-soft:#e6ebff; --cobalt-ink:#1f33b8;
+  --night:#141413; --night-2:#262624;
+  --display:ui-serif,"New York","Iowan Old Style",Georgia,"Times New Roman",serif; --strike:#e5484d; --strike-soft:#fde8e8; --ok:#12a26b;
   --sans:"Geist Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --mono:ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
   --wrap:1180px;
@@ -263,6 +265,43 @@ footer .brand{font-size:17px}
   .top .btn.small{padding:0 12px;font-size:14px}.lang{margin:0 2px}.brand{font-size:19px}
   .pill{gap:8px;padding:0 6px 0 12px}.pill .state{min-width:0}
 }
+
+/* ---- Głos design system (same as the iPhone, Android and desktop apps) ---- */
+a{color:var(--ink)}
+:focus-visible{outline-color:var(--ink)}
+h1,h2,.final-card h2{font-family:var(--display);font-weight:400;letter-spacing:-.02em}
+h1{line-height:1.02}
+h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:-.01em}
+.plan .price,.lane .lbl b{font-family:var(--display);font-weight:400}
+.top{background:rgba(243,243,239,.85)}
+.brand{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+.mark{background:var(--ink)}
+.mark i{background:var(--bg)}
+.btn.primary{background:var(--ink);color:var(--bg);box-shadow:none}
+.btn.primary:hover{background:#2b2b29}
+.btn.ghost{background:var(--card)}
+.hero::before{background:radial-gradient(closest-side,rgba(51,85,255,.07),rgba(51,85,255,0))}
+.form:focus-within{box-shadow:0 0 0 2px var(--ink),0 10px 30px -12px rgba(20,20,19,.25)}
+.side{background:#fafaf7}
+.wave i{background:#8ea0ff}
+.privacy{color:#d9d8d2}
+.privacy::before{background:radial-gradient(closest-side,rgba(51,85,255,.14),rgba(51,85,255,0))}
+.privacy .sub,.promise{color:#a9a8a2}
+.steps li::before{background:var(--ink);color:var(--bg);font-family:var(--display);font-weight:400}
+.track2{background:#e0dfd8}
+.lane.type .fill{background:#c9c8c1}
+.compare thead th.us{background:var(--ink);color:var(--bg)}
+.compare td.us{background:#f8f8f5;color:var(--ink)}
+.plan.main{box-shadow:0 0 0 2px var(--ink),0 24px 50px -24px rgba(20,20,19,.35)}
+.plan .pop{background:var(--ink);color:var(--bg)}
+.faq summary::after{color:var(--ink)}
+.final-card{background:var(--ink);color:var(--bg)}
+.final-card::before{background:radial-gradient(closest-side,rgba(51,85,255,.22),rgba(51,85,255,0))}
+.final-card h2{color:var(--bg)}
+.final-card .sub,.final-card .note{color:#c9c8c1}
+.final-card .note.ok{color:var(--bg)}
+.final-card .btn.primary{background:var(--bg);color:var(--ink)}
+.final-card .btn.primary:hover{background:#ffffff}
 </style>
 </head>
 <body>

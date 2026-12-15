@@ -294,7 +294,7 @@ private fun SetupCard(a: MainActivity, bubble: Boolean, mic: Boolean, code: Bool
 private fun SetupStep(n: Int, title: String, sub: String, done: Boolean, action: String?, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(30.dp).clip(CircleShape).background(if (done) Glos.Cobalt else MaterialTheme.colorScheme.onSurface),
+            Modifier.size(30.dp).clip(CircleShape).background(if (done) Glos.Ok else MaterialTheme.colorScheme.onSurface),
             contentAlignment = Alignment.Center,
         ) {
             if (done) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
@@ -452,7 +452,7 @@ private fun WordsScreen(a: MainActivity, tick: Int) {
             }
         }
         FloatingActionButton(
-            onClick = { adding = true }, containerColor = Glos.Cobalt, contentColor = Color.White,
+            onClick = { adding = true }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
         ) { Icon(Icons.Default.Add, t("Dodaj", "Add")) }
     }
@@ -693,8 +693,8 @@ private fun AccountSection(a: MainActivity, tick: Int) {
         Text(t("Konto", "Account"), style = MaterialTheme.typography.titleMedium)
         if (signedIn) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Glos.Cobalt), contentAlignment = Alignment.Center) {
-                    Text(a.account.email.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    Text(a.account.email.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(a.account.email, style = MaterialTheme.typography.titleSmall)
