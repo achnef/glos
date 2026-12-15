@@ -14,7 +14,7 @@
     <string name="kb_too_short">Przytrzymaj trochę dłużej, gdy mówisz</string>
     <string name="kb_nothing_heard">Nic nie usłyszałem. Spróbuj bliżej telefonu</string>
     <string name="kb_too_long">Za długie nagranie. Mów krócej niż 2 minuty</string>
-    <string name="kb_limit">Wykorzystano limit słów na ten tydzień. Odnowi się w poniedziałek</string>
+    <string name="kb_limit">Limit słów wykorzystany. Szczegóły: Głos → Ustawienia → Twój plan</string>
     <string name="kb_offline">Brak połączenia. Sprawdź internet i spróbuj ponownie</string>
     <string name="kb_server_error">Głos Cloud nie odpowiedział. Spróbuj ponownie</string>
     <string name="kb_copied">Skopiowano. Wklej tam, gdzie chcesz</string>

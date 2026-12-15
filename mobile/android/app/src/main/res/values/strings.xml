@@ -17,7 +17,7 @@
     <string name="kb_too_short">Hold a little longer while you speak</string>
     <string name="kb_nothing_heard">Didn\'t hear anything. Try again closer to the phone</string>
     <string name="kb_too_long">Recording too long. Keep it under 2 minutes</string>
-    <string name="kb_limit">Weekly word limit used. It resets on Monday</string>
+    <string name="kb_limit">Word limit reached. See the Głos app → Settings → Your plan</string>
     <string name="kb_offline">No connection. Check the internet and try again</string>
     <string name="kb_server_error">Głos Cloud didn\'t respond. Try again</string>
     <string name="kb_copied">Copied. Paste it where you want</string>

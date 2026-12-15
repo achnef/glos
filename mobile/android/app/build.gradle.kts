@@ -71,6 +71,8 @@ dependencies {
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     // Streaming dictation (WebSocket to Mistral's realtime model).
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Plus subscriptions in Google Play (one subscription for Android, iPhone, Mac and Windows).
+    implementation("com.revenuecat.purchases:purchases:8.10.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
