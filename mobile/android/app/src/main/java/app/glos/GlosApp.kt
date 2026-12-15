@@ -263,7 +263,8 @@ private fun dayLabel(a: MainActivity, ts: Long): String {
 @Composable
 private fun SetupCard(a: MainActivity, bubble: Boolean, mic: Boolean, code: Boolean) {
     val t = a::t
-    val keyboardOn = a.keyboardActive()
+    // Switched on in Settings but another keyboard (e.g. Samsung) is still the one in use: show the picker.
+    val keyboardOn = a.keyboardEnabled()
     val done = listOf(bubble, mic, code).count { it }
     val progress by animateFloatAsState(done / 3f, tween(600), label = "setup")
     var disclosure by remember { mutableStateOf(false) }
@@ -273,9 +274,12 @@ private fun SetupCard(a: MainActivity, bubble: Boolean, mic: Boolean, code: Bool
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(6.dp).clip(CircleShape))
         // The keyboard comes first: it needs no Accessibility permission, which Android 13+ blocks
         // for apps installed outside Google Play.
-        SetupStep(1, t("Włącz klawiaturę Głos", "Turn on the Głos keyboard"),
+        if (keyboardOn) SetupStep(1, t("Wybierz klawiaturę Głos", "Choose the Głos keyboard"),
+            t("Jest włączona, ale nadal piszesz inną klawiaturą. Dotknij Wybierz i zaznacz Głos.", "It's switched on, but another keyboard is still in use. Tap Choose and pick Głos."),
+            bubble, t("Wybierz", "Choose")) { a.pickKeyboard() }
+        else SetupStep(1, t("Włącz klawiaturę Głos", "Turn on the Głos keyboard"),
             t("Ustawienia → Klawiatury → Głos, potem wybierz ją jako klawiaturę.", "Settings → Keyboards → Głos, then pick it as your keyboard."),
-            bubble, t("Włącz", "Turn on")) { if (keyboardOn) a.pickKeyboard() else a.openKeyboardSettings() }
+            bubble, t("Włącz", "Turn on")) { a.openKeyboardSettings() }
         SetupStep(2, t("Zezwól na mikrofon", "Allow the microphone"), t("Głos słucha tylko, gdy trzymasz mikrofon.", "Głos only listens while you hold the mic."), mic, t("Zezwól", "Allow")) { a.askMic() }
         SetupStep(3, t("Zaloguj się", "Sign in"), t("Jedno konto na telefonie i komputerze.", "One account on your phone and computer."), code, t("Zaloguj", "Sign in")) { login = true }
         if (!bubble) TextButton(onClick = { disclosure = true }, contentPadding = PaddingValues(0.dp)) {
