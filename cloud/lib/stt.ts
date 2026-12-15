@@ -1,5 +1,8 @@
 import { mistralKey, MISTRAL } from "./common.js";
 
+/** Languages the apps may send as the speech hint (their main or forced language). */
+const KNOWN_LANGUAGES = new Set(["pl", "en", "fr", "nl", "es", "it"]);
+
 /** Speech to text through Mistral. Newest model first (Voxtral 3 supports Polish); falls back if the account can't use it. */
 /** Turns the app's "vocab" field (one term per line) into at most 100 short terms for context biasing. */
 export function vocabList(raw: string): string[] {
@@ -14,7 +17,7 @@ export async function speechToText(file: Blob, language: string, vocab: string[]
     const out = new FormData();
     out.append("model", model);
     out.append("file", file, "audio.wav");
-    if (language === "pl" || language === "en") out.append("language", language);
+    if (KNOWN_LANGUAGES.has(language)) out.append("language", language);
     // The person's dictionary steers recognition toward their names and terms.
     for (const term of vocab) out.append("context_bias", term);
     let r = await fetch(`${MISTRAL}/audio/transcriptions`, {

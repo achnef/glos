@@ -19,10 +19,29 @@ public enum Shared {
         get { defaults.string(forKey: Key.code) ?? "" }
         set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Key.code) }
     }
-    /// "auto", "pl" or "en".
+    /// "auto" (recommended: learns the main language) or one language code to force it.
     public static var language: String {
         get { defaults.string(forKey: Key.language) ?? "auto" }
         set { defaults.set(newValue, forKey: Key.language) }
+    }
+    /// The languages the person speaks, in order of preference (chosen once, at setup).
+    public static var spokenLanguages: [String] {
+        get { (defaults.stringArray(forKey: "spokenLangs") ?? ["pl", "en"]).filter { Languages.known.contains($0) } }
+        set { defaults.set(newValue, forKey: "spokenLangs") }
+    }
+    /// Languages of the last dictations, so "auto" learns the main one.
+    public static var recentLanguages: [String] {
+        get { defaults.stringArray(forKey: "recentLangs") ?? [] }
+        set { defaults.set(newValue, forKey: "recentLangs") }
+    }
+    /// What the speech model is told: a forced language, or in "auto" the person's main language.
+    public static var speechLanguage: String {
+        Languages.hint(setting: language, spoken: spokenLanguages, recent: recentLanguages)
+    }
+    /// Call with every finished dictation so "auto" keeps learning.
+    public static func noteDictated(_ text: String) {
+        guard language == "auto" else { return }
+        recentLanguages = Languages.record(Languages.detect(text, among: spokenLanguages), into: recentLanguages)
     }
     public static var rewrite: Bool {
         get { defaults.object(forKey: Key.rewrite) as? Bool ?? true }

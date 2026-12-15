@@ -29,7 +29,7 @@ class CloudClient(baseUrl: String, private val code: String) {
 
     fun transcribe(wav: ByteArray, language: String, vocab: List<String> = emptyList()): String {
         val form = Multipart().file("file", "audio.wav", "audio/wav", wav)
-        if (language == "pl" || language == "en") form.field("language", language)
+        if (language in Languages.KNOWN) form.field("language", language)
         if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
         val ct = form.contentType
         return parseTranscript(call("POST", "/audio/transcriptions", ct, form.build(), 30_000))
@@ -56,7 +56,7 @@ class CloudClient(baseUrl: String, private val code: String) {
     fun dictate(wav: ByteArray, language: String, system: String?, vocab: List<String> = emptyList(), prefix: String = "", text: String? = null): Pair<String, String?>? {
         // Streaming dictation sends the finished words instead of audio: only the rewrite and the count are left.
         val form = if (text != null) Multipart().field("text", text) else Multipart().file("file", "audio.wav", "audio/wav", wav)
-        if (language == "pl" || language == "en") form.field("language", language)
+        if (language in Languages.KNOWN) form.field("language", language)
         if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
         if (prefix.isNotBlank()) form.field("prefix", prefix)
         if (!system.isNullOrBlank()) form.field("system", system)

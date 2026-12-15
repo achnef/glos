@@ -566,6 +566,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
     var server by remember { mutableStateOf(a.prefs.serverUrl) }
     var check by remember { mutableStateOf("") }
     var lang by remember { mutableStateOf(a.prefs.language) }
+    var spoken by remember { mutableStateOf(a.prefs.spokenLanguages) }
     var size by remember { mutableIntStateOf(a.prefs.bubbleSize) }
     var haptics by remember { mutableStateOf(a.prefs.haptics) }
     var bubbleOn by remember { mutableStateOf(a.prefs.bubbleEnabled) }
@@ -611,13 +612,27 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
         }
         item {
             Section {
-                Text(t("Mówię", "I speak"), style = MaterialTheme.typography.titleMedium)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    val opts = listOf("auto" to "PL + EN", "pl" to t("Polski", "Polish"), "en" to t("Angielski", "English"))
+                Text(t("Języki, którymi mówisz", "Languages you speak"), style = MaterialTheme.typography.titleMedium)
+                val polish = t("pl", "en") == "pl"
+                Languages.AVAILABLE.forEach { code ->
+                    ToggleRow(Languages.name(code, polish), code in spoken) { on ->
+                        val next = Languages.AVAILABLE.filter { (it in spoken && it != code) || (on && it == code) }
+                        if (next.isNotEmpty()) {
+                            spoken = next; a.prefs.spokenLanguages = next
+                            if (lang != "auto" && lang !in next) { lang = "auto"; a.prefs.language = "auto" }
+                        }
+                    }
+                }
+                Text(t("Rozpoznawanie", "Recognition"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    val opts = listOf("auto" to t("Auto", "Auto")) + spoken.map { it to it.uppercase() }
                     opts.forEachIndexed { i, (id, label) ->
                         SegmentedButton(selected = lang == id, onClick = { lang = id; a.prefs.language = id; a.background { a.account.pushSettings() } }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
                     }
                 }
+                Text(t("Głos sam rozpoznaje, w którym języku mówisz, i uczy się, którego używasz najczęściej. Nie musisz niczego przełączać.",
+                       "Głos detects which language you speak and learns which one you use most. You don't need to switch anything."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
         }
         item {

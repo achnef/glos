@@ -71,7 +71,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     private fun startStream() {
         val gen = liveGen
         val p = prefs
-        val lang = p.language
+        val lang = p.speechLanguage
         livePool.execute {
             val ticket = Dictation.realtimeTicket(this, p) ?: return@execute
             val vocab = Dictation.vocab(this)
@@ -180,7 +180,9 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         status.setOnClickListener { statusAction?.invoke() }
         langChip.setOnClickListener {
             tap(it)
-            prefs.language = when (prefs.language) { "auto" -> "pl"; "pl" -> "en"; else -> "auto" }
+            // Automatic → each spoken language (forced) → automatic.
+            val order = listOf("auto") + prefs.spokenLanguages
+            prefs.language = order[(order.indexOf(prefs.language).coerceAtLeast(0) + 1) % order.size]
             updateChips()
         }
         undoChip.setOnClickListener { tap(it); undo() }
@@ -577,7 +579,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     }
 
     private fun updateChips() {
-        langChip.text = when (prefs.language) { "pl" -> "PL"; "en" -> "EN"; else -> "PL+EN" }
+        langChip.text = if (prefs.language == "auto") "Auto" else prefs.language.uppercase()
         val style = TextRules.styleFor(currentInputEditorInfo?.packageName)
         styleChip.text = getString(
             when (style) {

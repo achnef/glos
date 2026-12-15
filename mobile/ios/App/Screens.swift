@@ -744,6 +744,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var login = false
     @State private var language = Shared.language
+    @State private var spoken = Shared.spokenLanguages
     @State private var saveHistory = Shared.saveHistory
     @State private var sessionMinutes = Shared.sessionMinutes
     @State private var code = Shared.code
@@ -766,14 +767,27 @@ struct SettingsView: View {
                         }
                     }
                     .listRowBackground(Color.sheet)
-                    Section(L("Mówię", "I speak")) {
-                        Picker("", selection: $language) {
-                            Text("PL + EN").tag("auto")
-                            Text(L("Polski", "Polish")).tag("pl")
-                            Text(L("Angielski", "English")).tag("en")
+                    Section {
+                        ForEach(Languages.available, id: \.self) { code in
+                            Toggle(Languages.name(code, polish: isPolishUI), isOn: Binding(
+                                get: { spoken.contains(code) },
+                                set: { on in
+                                    var next = spoken.filter { $0 != code }
+                                    if on { next.append(code) }
+                                    guard !next.isEmpty else { return } // at least one language
+                                    spoken = Languages.available.filter { next.contains($0) }
+                                    Shared.spokenLanguages = spoken
+                                    if !spoken.contains(language) { language = "auto" }
+                                }))
                         }
-                        .pickerStyle(.segmented)
+                        Picker(L("Rozpoznawanie", "Recognition"), selection: $language) {
+                            Text(L("Automatycznie", "Automatic")).tag("auto")
+                            ForEach(spoken, id: \.self) { Text(Languages.name($0, polish: isPolishUI)).tag($0) }
+                        }
                         .onChange(of: language) { v in Shared.language = v; model.pushSettings() }
+                    } header: { Text(L("Języki, którymi mówisz", "Languages you speak")) } footer: {
+                        Text(L("Głos sam rozpoznaje, w którym języku mówisz, i uczy się, którego używasz najczęściej. Nie musisz niczego przełączać.",
+                               "Głos detects which language you speak and learns which one you use most. You don't need to switch anything."))
                     }
                     .listRowBackground(Color.sheet)
                     Section {

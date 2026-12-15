@@ -224,7 +224,7 @@ final class DictationSession: ObservableObject {
 
     private func startStream() {
         let gen = liveGen
-        let server = Shared.server, language = Shared.language
+        let server = Shared.server, language = Shared.speechLanguage
         let vocab = Store.shared.personal.vocab
         Task.detached(priority: .userInitiated) {
             guard let token = try? await Account.shared.bearer(),
@@ -294,7 +294,7 @@ final class DictationSession: ObservableObject {
         let index = liveParts.count
         let gen = liveGen
         liveParts.append(nil)
-        let server = Shared.server, language = Shared.language
+        let server = Shared.server, language = Shared.speechLanguage
         let personal = Store.shared.personal
         let task = Task.detached(priority: .userInitiated) { () -> String? in
             guard let token = try? await Account.shared.bearer() else { return nil }
@@ -323,7 +323,7 @@ final class DictationSession: ObservableObject {
     /// the final text still comes from Głos Cloud. Skipped when on-device recognition isn't available.
     private func startCaption() {
         guard SFSpeechRecognizer.authorizationStatus() == .authorized else { return }
-        let locale = Locale(identifier: Shared.language == "en" ? "en-US" : "pl-PL")
+        let locale = Locale(identifier: Shared.speechLanguage == "en" ? "en-US" : "pl-PL")
         guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable,
               recognizer.supportsOnDeviceRecognition else { return }
         let request = SFSpeechAudioBufferRecognitionRequest()
@@ -404,7 +404,7 @@ final class DictationSession: ObservableObject {
         job += 1
         let myJob = job
         let server = Shared.server
-        let language = Shared.language, rewrite = Shared.rewrite
+        let language = Shared.speechLanguage, rewrite = Shared.rewrite
         let tone = Shared.toneFor(style)
         let personal = Store.shared.personal
         let durationMs = Wav.durationMs(sampleCount: samples.count)
@@ -456,7 +456,7 @@ final class DictationSession: ObservableObject {
             await MainActor.run {
                 guard myJob == self.job else { return }
                 self.busy = false
-                if !text.isEmpty { Shared.wordsTotal += TextRules.wordCount(text) }
+                if !text.isEmpty { Shared.wordsTotal += TextRules.wordCount(text); Shared.noteDictated(text) }
                 deliver(text, err)
                 self.historyVersion += 1
             }

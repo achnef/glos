@@ -24,7 +24,7 @@ final class InPlaceDictation {
         stream = nil
         streamSent = 0
         let g = gen
-        let server = Shared.server, language = Shared.language
+        let server = Shared.server, language = Shared.speechLanguage
         let vocab = Store.shared.personal.vocab
         Task.detached(priority: .userInitiated) {
             guard let token = try? await Account.shared.bearer() else { return }
@@ -72,7 +72,7 @@ final class InPlaceDictation {
         if Wav.durationMs(sampleCount: all.count) < 350 { stream?.cancel(); return ("", "short") }
         if peak < 0.03 { stream?.cancel(); return ("", "silence") }
         let server = Shared.server
-        let language = Shared.language, rewrite = Shared.rewrite
+        let language = Shared.speechLanguage, rewrite = Shared.rewrite
         let tone = Shared.toneFor(style)
         let personal = Store.shared.personal
         let durationMs = Wav.durationMs(sampleCount: all.count)
@@ -116,7 +116,7 @@ final class InPlaceDictation {
                 Store.shared.addHistory(HistoryItem(ts: Date().timeIntervalSince1970, app: style == .chat ? "Czat" : "",
                                                     text: text, words: TextRules.wordCount(text), ms: durationMs))
             }
-            if !text.isEmpty { Shared.wordsTotal += TextRules.wordCount(text) }
+            if !text.isEmpty { Shared.wordsTotal += TextRules.wordCount(text); Shared.noteDictated(text) }
             return (text, err)
         }.value
     }
