@@ -462,7 +462,11 @@ class BubbleService : AccessibilityService() {
         var e = node.textSelectionEnd
         // Text with the cursor at the very start and no hint info: it may be a placeholder we can't
         // recognise, so paste at the cursor instead of rewriting the field.
-        if (!showingHint && current.isNotEmpty() && s == 0 && e == 0) return paste(node, text)
+        // WhatsApp (and some others) report the placeholder as text with no hint info at all, so there
+        // we always paste at the cursor; the app then places the text correctly.
+        val pkg = node.packageName?.toString() ?: ""
+        val uncertain = current.isNotEmpty() && (s < 0 || e < 0 || (s == 0 && e == 0))
+        if (!showingHint && (uncertain || pkg in PASTE_APPS)) return paste(node, text)
         if (s < 0 || e < 0 || s > current.length || e > current.length) { s = current.length; e = current.length }
         if (s > e) { val t = s; s = e; e = t }
         val before = current.substring(0, s)
@@ -488,7 +492,10 @@ class BubbleService : AccessibilityService() {
     private fun paste(node: AccessibilityNodeInfo, text: String): Boolean {
         val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         val previous = try { cm.primaryClip } catch (_: Exception) { null }
-        cm.setPrimaryClip(ClipData.newPlainText("Głos", text))
+        val clip = ClipData.newPlainText("Głos", text)
+        // Keeps the dictated text out of the clipboard preview on Android 13+.
+        if (Build.VERSION.SDK_INT >= 24) clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        cm.setPrimaryClip(clip)
         val ok = node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
         main.postDelayed({ try { if (previous != null) cm.setPrimaryClip(previous) } catch (_: Exception) {} }, 600)
         return ok
@@ -568,3 +575,6 @@ class BubbleService : AccessibilityService() {
 
 /** How see-through the idle bubble is, so the text behind it stays readable. Full opacity while touched or recording. */
 private const val IDLE_ALPHA = 0.55f
+
+/** Apps whose message field reports its placeholder as real text: the bubble pastes there. */
+private val PASTE_APPS = setOf("com.whatsapp", "com.whatsapp.w4b")
