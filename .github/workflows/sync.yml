@@ -1,0 +1,19 @@
+name: Tokens and translations in sync
+
+# Fails when a generated file was edited by hand, or design/tokens.json / i18n/strings.json changed
+# without running the generators. Fix: node scripts/tokens.mjs && node scripts/i18n.mjs
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/tokens.mjs && node scripts/i18n.mjs
+      - run: git diff --exit-code

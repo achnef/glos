@@ -127,7 +127,7 @@ class BubbleService : AccessibilityService() {
         val size = (prefs.bubbleSize * dp).toInt()
         bubble = FrameLayout(this).apply {
             // Soft, light bubble with the Głos mark (like the rest of the app), not a loud coloured button.
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.surface)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.surface_raised)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
             elevation = 4 * dp
             alpha = IDLE_ALPHA
             contentDescription = getString(R.string.bubble_desc)
@@ -140,7 +140,7 @@ class BubbleService : AccessibilityService() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             maxWidth = minOf((260 * dp).toInt(), resources.displayMetrics.widthPixels - (32 * dp).toInt())
             setPadding((14 * dp).toInt(), (8 * dp).toInt(), (14 * dp).toInt(), (8 * dp).toInt())
-            background = GradientDrawable().apply { cornerRadius = 18 * dp; setColor(getColor(R.color.surface)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
+            background = GradientDrawable().apply { cornerRadius = 18 * dp; setColor(getColor(R.color.surface_raised)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
             elevation = 4 * dp
             visibility = View.GONE
             setOnClickListener { labelAction?.invoke() }
@@ -162,7 +162,7 @@ class BubbleService : AccessibilityService() {
             text = "✓"
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            setTextColor(getColor(R.color.paper))
+            setTextColor(getColor(R.color.surface))
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.ink)) }
             contentDescription = getString(R.string.pill_done)
             setOnClickListener { if (state == State.RECORDING) finish() }
@@ -172,7 +172,7 @@ class BubbleService : AccessibilityService() {
             gravity = Gravity.CENTER_VERTICAL
             val pad = (6 * dp).toInt()
             setPadding(pad, pad, pad, pad)
-            background = GradientDrawable().apply { cornerRadius = 999 * dp; setColor(getColor(R.color.surface)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
+            background = GradientDrawable().apply { cornerRadius = 999 * dp; setColor(getColor(R.color.surface_raised)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
             elevation = 4 * dp
             addView(cancelBtn, LinearLayout.LayoutParams(btn, btn))
             addView(wave, LinearLayout.LayoutParams((84 * dp).toInt(), (24 * dp).toInt()).apply { marginStart = (8 * dp).toInt(); marginEnd = (8 * dp).toInt() })

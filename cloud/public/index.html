@@ -12,15 +12,10 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
+<link rel="stylesheet" href="/tokens.css">
 <style>
 :root{
-  /* Same tokens as the apps: warm paper, ink, serif headings; cobalt only as a small accent. */
-  --bg:#f3f3ef; --bg-2:#ebebe6; --card:#ffffff; --ink:#141413; --ink-2:#5e5d59; --ink-3:#8a8984; --line:#e6e5df;
-  --cobalt:#3355ff; --cobalt-deep:#1f33b8; --cobalt-soft:#e6ebff; --cobalt-ink:#1f33b8;
-  --night:#141413; --night-2:#262624;
-  --display:ui-serif,"New York","Iowan Old Style",Georgia,"Times New Roman",serif; --strike:#e5484d; --strike-soft:#fde8e8; --ok:#12a26b;
-  --sans:"Geist Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --mono:ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  /* Colours, radius and fonts come from /tokens.css (design/tokens.json → scripts/tokens.mjs). */
   --wrap:1180px;
 }
 *{box-sizing:border-box}
@@ -36,8 +31,8 @@ a{color:var(--cobalt)}
 .top.scrolled{border-bottom-color:var(--line)}
 .top .wrap{display:flex;align-items:center;gap:16px;height:66px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
-.mark{width:30px;height:30px;border-radius:9px;background:var(--cobalt);display:flex;align-items:center;justify-content:center;gap:2.5px}
-.mark i{display:block;width:3px;border-radius:2px;background:#fff}
+.mark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:flex;align-items:center;justify-content:center;gap:2.5px}
+.mark i{display:block;width:3px;border-radius:2px;background:var(--bg)}
 .top nav{margin-left:auto;display:flex;align-items:center;gap:4px}
 .top nav a.link{color:var(--ink-2);text-decoration:none;padding:8px 12px;border-radius:10px;font-size:15px;font-weight:500}
 .top nav a.link:hover{color:var(--ink);background:var(--bg-2)}
@@ -104,7 +99,7 @@ h1{position:relative;font-size:clamp(44px,7.4vw,96px);line-height:.98;letter-spa
 .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cobalt)}
 .pill{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:48px;padding:0 8px 0 16px;border-radius:999px;background:var(--night);color:#e9ecf7;box-shadow:0 16px 36px -10px rgba(11,16,32,.55);font-size:13px;white-space:nowrap;z-index:2}
 .wave{display:flex;align-items:center;gap:3px;height:28px}
-.wave i{display:block;width:3px;border-radius:2px;background:#7d93ff;height:4px;transition:height .09s}
+.wave i{display:block;width:3px;border-radius:2px;background:var(--night-listen);height:4px;transition:height .09s}
 .pill .state{font-weight:600;min-width:6.5em}
 .pill .chip{background:var(--cobalt);color:#fff;padding:6px 12px;border-radius:999px;font-weight:600}
 @media (max-width:760px){.chat{grid-template-columns:1fr}.side{display:none}.main{padding:14px}.raw{font-size:13px}.msg{max-width:88%}}
@@ -157,14 +152,14 @@ kbd{font:600 13px/1 var(--mono);padding:4px 8px;border-radius:7px;background:#ff
 
 .privacy{background:var(--night);color:#d7dcec;position:relative;overflow:hidden}
 .privacy::before{content:"";position:absolute;right:-200px;top:-200px;width:700px;height:700px;background:radial-gradient(closest-side,rgba(51,85,255,.35),rgba(51,85,255,0));pointer-events:none}
-.privacy h2{color:#fff}.privacy .sub{color:#9aa3bd}.privacy .eyebrow{color:#8ea0ff}
+.privacy h2{color:#fff}.privacy .sub{color:#9aa3bd}.privacy .eyebrow{color:var(--night-listen)}
 .modes{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .mode{border-radius:22px;padding:32px;background:var(--night-2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .mode h3{font-size:26px;letter-spacing:-.025em;margin:0 0 6px;color:#fff}
-.mode .what{color:#8ea0ff;font-weight:600;margin:0 0 20px}
+.mode .what{color:var(--night-listen);font-weight:600;margin:0 0 20px}
 .mode ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
 .mode li{padding-left:30px;position:relative}
-.mode li::before{content:"";position:absolute;left:2px;top:.42em;width:13px;height:7px;border-left:2.5px solid #8ea0ff;border-bottom:2.5px solid #8ea0ff;transform:rotate(-45deg)}
+.mode li::before{content:"";position:absolute;left:2px;top:.42em;width:13px;height:7px;border-left:2.5px solid var(--night-listen);border-bottom:2.5px solid var(--night-listen);transform:rotate(-45deg)}
 .promise{position:relative;margin-top:28px;color:#9aa3bd;max-width:46em}
 @media (max-width:820px){.modes{grid-template-columns:1fr}}
 
@@ -283,13 +278,13 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
 .hero::before{background:radial-gradient(closest-side,rgba(51,85,255,.07),rgba(51,85,255,0))}
 .form:focus-within{box-shadow:0 0 0 2px var(--ink),0 10px 30px -12px rgba(20,20,19,.25)}
 .side{background:#fafaf7}
-.wave i{background:#8ea0ff}
+.wave i{background:var(--night-listen)}
 .privacy{color:#d9d8d2}
 .privacy::before{background:radial-gradient(closest-side,rgba(51,85,255,.14),rgba(51,85,255,0))}
 .privacy .sub,.promise{color:#a9a8a2}
 .steps li::before{background:var(--ink);color:var(--bg);font-family:var(--display);font-weight:400}
 .track2{background:#e0dfd8}
-.lane.type .fill{background:#c9c8c1}
+.lane.type .fill{background:var(--line-strong)}
 .compare thead th.us{background:var(--ink);color:var(--bg)}
 .compare td.us{background:#f8f8f5;color:var(--ink)}
 .plan.main{box-shadow:0 0 0 2px var(--ink),0 24px 50px -24px rgba(20,20,19,.35)}
@@ -298,7 +293,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
 .final-card{background:var(--ink);color:var(--bg)}
 .final-card::before{background:radial-gradient(closest-side,rgba(51,85,255,.22),rgba(51,85,255,0))}
 .final-card h2{color:var(--bg)}
-.final-card .sub,.final-card .note{color:#c9c8c1}
+.final-card .sub,.final-card .note{color:var(--line-strong)}
 .final-card .note.ok{color:var(--bg)}
 /* Phone menu: the links hide below 820 px, so a menu button opens them (with sign-in). */
 .menu-btn{display:none;width:44px;height:44px;border:0;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0}

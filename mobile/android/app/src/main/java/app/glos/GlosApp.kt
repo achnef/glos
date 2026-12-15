@@ -694,7 +694,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
         onDismissRequest = { confirmClear = false },
         title = { Text(t("Wyczyścić historię?", "Clear history?")) },
         text = { Text(t("Usuniemy wszystkie zapisane dyktowania z tego telefonu. Tego nie da się cofnąć.", "All saved dictations will be removed from this phone. This can't be undone.")) },
-        confirmButton = { Button(onClick = { a.data.clearHistory(); confirmClear = false; a.refresh() }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5484D))) { Text(t("Wyczyść", "Clear")) } },
+        confirmButton = { Button(onClick = { a.data.clearHistory(); confirmClear = false; a.refresh() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text(t("Wyczyść", "Clear")) } },
         dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(t("Anuluj", "Cancel")) } },
     )
 }
@@ -832,7 +832,7 @@ fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
                         }
                     }
                 }
-                if (msg.isNotEmpty()) Text(msg, color = if (ok) Glos.Ok else Color(0xFFE5484D), style = MaterialTheme.typography.bodySmall)
+                if (msg.isNotEmpty()) Text(msg, color = if (ok) Glos.Ok else Glos.Record, style = MaterialTheme.typography.bodySmall)
                 if (mode == 0) TextButton(enabled = !busy && emailOk && password.length >= 8, onClick = { run({ a.account.signUp(email.trim(), password) }) }, contentPadding = PaddingValues(0.dp)) {
                     Text(t("Nie masz konta? Utwórz je", "No account? Create one"))
                 }

@@ -1,10 +1,4 @@
-:root{
-  /* Same tokens as the apps and the home page. */
-  --bg:#f3f3ef; --card:#fff; --ink:#141413; --ink-2:#5e5d59; --ink-3:#8a8984; --line:#e6e5df;
-  --cobalt:#3355ff; --cobalt-deep:#1f33b8; --cobalt-soft:#e6ebff; --cobalt-ink:#1f33b8;
-  --display:ui-serif,"New York","Iowan Old Style",Georgia,"Times New Roman",serif; --red:#e5484d; --ok:#12a26b;
-  --sans:"Geist Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-}
+@import url("/tokens.css");
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:var(--ink)}

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
@@ -187,10 +188,11 @@ class KeysView(context: Context, attrs: AttributeSet? = null) : View(context, at
 
     // ---------------------------------------------------------------- drawing
 
-    private fun colors(): IntArray = if (dark)
-        intArrayOf(Color.rgb(107, 107, 107), Color.rgb(66, 66, 66), Color.WHITE, Color.argb(140, 0, 0, 0))
-    else
-        intArrayOf(Color.WHITE, Color.rgb(173, 179, 188), Color.rgb(20, 20, 20), Color.argb(70, 0, 0, 0))
+    /** Key, special key, ink and shadow colours, from the Głos design tokens. */
+    private fun colors(): IntArray = intArrayOf(
+        Tokens.Keyboard.key.pick(dark).toArgb(), Tokens.Keyboard.keyAlt.pick(dark).toArgb(), Tokens.Keyboard.keyInk.pick(dark).toArgb(),
+        if (dark) Color.argb(140, 0, 0, 0) else Color.argb(70, 0, 0, 0),
+    )
 
     private fun isSpecial(k: Key) = k.kind !is Kind.Ch && k.kind != Kind.Space
 
@@ -207,7 +209,7 @@ class KeysView(context: Context, attrs: AttributeSet? = null) : View(context, at
 
     override fun onDraw(canvas: Canvas) {
         val (normal, alt, ink, shadow) = colors().let { listOf(it[0], it[1], it[2], it[3]) }
-        val blue = Color.rgb(0, 122, 255)
+        val blue = Tokens.Keyboard.action.pick(dark).toArgb()
         shadowPaint.color = shadow
         for (row in rows) for (k in row) {
             val pressed = active === k

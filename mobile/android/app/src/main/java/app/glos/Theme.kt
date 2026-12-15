@@ -12,41 +12,31 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/** Colours outside the Material scheme, for the current light or dark mode. All come from [Tokens]. */
 object Glos {
-    val Paper = Color(0xFFF3F3EF)
-    val PaperNight = Color(0xFF141413)
-    val Card = Color(0xFFFFFFFF)
-    val CardNight = Color(0xFF262624)
-    val Ink = Color(0xFF141413)
-    val InkNight = Color(0xFFF3F3EF)
-    /// Głos cobalt, soft.
-    val Lavender = Color(0xFFE6EBFF)
-    val LavenderNight = Color(0xFF262F5C)
-    val Ember = Color(0xFF3355FF)
-    val Cobalt = Color(0xFF3355FF)
-    val CobaltDeep = Color(0xFF1F33B8)
-    val CobaltSoft = Color(0xFFEEF1FF)
-    val Night = Color(0xFF0B1020)
-    val Night2 = Color(0xFF141B33)
-    val Accent = Color(0xFF8EA0FF)
-    val Ok = Color(0xFF12A26B)
+    val Ok: Color @Composable get() = Tokens.success.pick(isSystemInDarkTheme())
+    val Record: Color @Composable get() = Tokens.record.pick(isSystemInDarkTheme())
+    val Listen: Color @Composable get() = Tokens.listen.pick(isSystemInDarkTheme())
+    val Warning: Color @Composable get() = Tokens.warning.pick(isSystemInDarkTheme())
 }
 
 @Composable
 fun GlosTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val colors = if (dark) darkColorScheme(
-        primary = Glos.InkNight, onPrimary = Glos.PaperNight, primaryContainer = Glos.LavenderNight, onPrimaryContainer = Glos.InkNight,
-        background = Glos.PaperNight, onBackground = Glos.InkNight, surface = Glos.PaperNight, onSurface = Glos.InkNight,
-        surfaceVariant = Glos.CardNight, onSurfaceVariant = Color(0xFFB5B4AE), surfaceContainer = Glos.CardNight,
-        surfaceContainerHigh = Color(0xFF302F2C), outline = Color(0xFF4A4945), outlineVariant = Color(0xFF33322F),
-        secondaryContainer = Glos.LavenderNight, onSecondaryContainer = Glos.InkNight,
-    ) else lightColorScheme(
-        primary = Glos.Ink, onPrimary = Color.White, primaryContainer = Glos.Lavender, onPrimaryContainer = Glos.Ink,
-        background = Glos.Paper, onBackground = Glos.Ink, surface = Glos.Paper, onSurface = Glos.Ink,
-        surfaceVariant = Glos.Card, onSurfaceVariant = Color(0xFF5E5D59), surfaceContainer = Glos.Card,
-        surfaceContainerHigh = Color.White, outline = Color(0xFFD5D4CE), outlineVariant = Color(0xFFE6E5DF),
-        secondaryContainer = Glos.Lavender, onSecondaryContainer = Glos.Ink,
+    fun c(p: Tokens.Pair) = p.pick(dark)
+    val scheme = if (dark) darkColorScheme() else lightColorScheme()
+    val colors = scheme.copy(
+        // Actions are ink, like the other Głos apps; cobalt is for listening.
+        primary = c(Tokens.brand), onPrimary = c(Tokens.onBrand),
+        primaryContainer = c(Tokens.brandSoft), onPrimaryContainer = c(Tokens.ink),
+        secondaryContainer = c(Tokens.brandSoft), onSecondaryContainer = c(Tokens.ink),
+        tertiary = c(Tokens.listen),
+        background = c(Tokens.surface), onBackground = c(Tokens.ink),
+        surface = c(Tokens.surface), onSurface = c(Tokens.ink),
+        surfaceVariant = c(Tokens.surfaceRaised), onSurfaceVariant = c(Tokens.inkMuted),
+        surfaceContainer = c(Tokens.surfaceRaised), surfaceContainerHigh = c(Tokens.surfaceHigh),
+        outline = c(Tokens.lineStrong), outlineVariant = c(Tokens.line),
+        error = c(Tokens.record), errorContainer = c(Tokens.recordSoft), onError = Color.White,
     )
     val base = Typography()
     val type = base.copy(

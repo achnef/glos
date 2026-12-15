@@ -10,7 +10,7 @@ struct GlosWidgets: WidgetBundle {
     }
 }
 
-private let cobalt = Color(red: 0.20, green: 0.33, blue: 1.0)
+private let cobalt = Color(DesignTokens.Colors.listen)
 
 /// "Głos is ready" on the Lock Screen and in the Dynamic Island, with an End button.
 struct SessionLiveActivity: Widget {
