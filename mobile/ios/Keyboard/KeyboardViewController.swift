@@ -1115,9 +1115,10 @@ final class KeyCap: UIView {
 
     private func refresh() {
         let dark = traitCollection.userInterfaceStyle == .dark
-        let normal = dark ? UIColor(white: 0.42, alpha: 1) : .white
-        let alt = dark ? UIColor(white: 0.26, alpha: 1) : UIColor(red: 0.68, green: 0.70, blue: 0.74, alpha: 1)
-        let blue = UIColor(red: 0, green: 0.48, blue: 1, alpha: 1)
+        let k = DesignTokens.Keyboard.self
+        let normal = UIColor(rgb: dark ? k.key.dark : k.key.light)
+        let alt = UIColor(rgb: dark ? k.keyAlt.dark : k.keyAlt.light)
+        let blue = UIColor(rgb: dark ? k.action.dark : k.action.light)
         if prominent {
             backgroundColor = pressed ? (dark ? normal : alt) : blue
             label.textColor = .white
@@ -1151,7 +1152,7 @@ final class KeyPreview: UIView {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func show(_ text: String, over key: CGRect) {
-        backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.42, alpha: 1) : .white }
+        backgroundColor = UIColor(DesignTokens.Keyboard.key)
         label.text = text
         label.textColor = .label
         frame = CGRect(x: key.minX - 6, y: key.minY - key.height - 8, width: key.width + 12, height: key.height + 4)
@@ -1187,7 +1188,7 @@ final class AltsView: UIView {
         var x = key.midX - cellW / 2 - 4
         x = min(max(2, x), bounds.width - w - 2)
         frame = CGRect(x: x, y: key.minY - key.height - 10, width: w, height: key.height + 6)
-        backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.42, alpha: 1) : .white }
+        backgroundColor = UIColor(DesignTokens.Keyboard.key)
         labels = opts.enumerated().map { i, s in
             let l = UILabel(frame: CGRect(x: 4 + CGFloat(i) * cellW, y: 3, width: cellW, height: key.height))
             l.text = s
@@ -1213,7 +1214,7 @@ final class AltsView: UIView {
         index = i
         selected = options.indices.contains(i) ? options[i] : nil
         for (j, l) in labels.enumerated() {
-            l.backgroundColor = j == i ? UIColor(red: 0, green: 0.48, blue: 1, alpha: 1) : .clear
+            l.backgroundColor = j == i ? UIColor(DesignTokens.Keyboard.action) : .clear
             l.textColor = j == i ? .white : .label
         }
     }

@@ -119,7 +119,7 @@ struct PlusView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(PlanText.name(i.plan)).font(.display(30))
                         if let limit = i.limit, limit > 0 {
-                            ProgressView(value: min(1, Double(i.words) / Double(limit))).tint(i.phase == "full" ? .primary : .orange)
+                            ProgressView(value: min(1, Double(i.words) / Double(limit))).tint(i.phase == "full" ? .primary : Color.warning)
                         }
                         Text(PlanText.usage(i)).font(.subheadline).foregroundStyle(.secondary)
                     }

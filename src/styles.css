@@ -1,37 +1,9 @@
-/* Głos design tokens: warm paper, ink and serif headings. Light first, dark follows the OS. */
-:root {
-  --surface: #f3f3ef;
-  --surface-raised: #ffffff;
-  --surface-sunken: #ebebe6;
-  --line: #e6e5df;
-  --line-strong: #c9c8c1;
-  --ink: #141413;
-  --ink-muted: #5e5d59;
-  --brand: #141413;
-  --brand-soft: #e6ebff;
-  --on-brand: #ffffff;
-  --listen: #3355ff;
-  --listen-soft: #eef1ff;
-  --record: #e5484d;
-  --record-soft: #fde8e8;
-  --success: #2f7d4a;
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
-  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 24px; --radius-pill: 999px;
-  --shadow-popover: 0 8px 28px rgba(20, 20, 19, 0.10);
-  --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #141413; --surface-raised: #262624; --surface-sunken: #1c1c1a;
-    --line: #33322f; --line-strong: #4a4945; --ink: #f3f3ef; --ink-muted: #b5b4ae;
-    --brand: #f3f3ef; --brand-soft: #262f5c; --on-brand: #141413;
-    --listen: #8ea0ff; --listen-soft: #1a2450; --record: #f06a6a; --record-soft: #3d1a1a; --success: #5cc27f;
-    --shadow-popover: 0 8px 28px rgba(0, 0, 0, 0.45);
-  }
-}
+/* Głos desktop styles. Colours, radius, spacing and fonts come from tokens.css
+   (generated from design/tokens.json by scripts/tokens.mjs). */
+@import "./tokens.css";
+
+/* Older names kept for the rules below. */
+:root { --sans: var(--font-sans); --display: var(--font-display); --mono: var(--font-mono); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -47,7 +19,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav { width: 220px; flex: 0 0 220px; background: var(--surface-sunken); border-right: 0; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; gap: var(--space-6); }
 .brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); font: 700 20px/1 var(--font-display); }
 .mark { width: 28px; height: 28px; border-radius: 8px; background: var(--brand); display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
-.mark i { width: 3px; border-radius: 2px; background: var(--brand-soft); display: block; }
+.mark i { width: 3px; border-radius: 2px; background: var(--surface); display: block; }
 .navlist { display: flex; flex-direction: column; gap: 2px; }
 .navlist button { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-md); background: transparent; text-align: left; cursor: pointer; }
 .navlist button:hover { background: var(--surface-raised); }

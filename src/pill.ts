@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { t, setLang, keyParts } from "./i18n";
+import "./tokens.css";
 
 // The pill window is always on screen and click-through; when idle it draws nothing.
 type PillState = { state: string; text: string; cloud: boolean };
@@ -66,11 +67,11 @@ function render() {
       break;
     case "empty":
       msg = true;
-      inner = `<span class="dot" style="background:#8a8984"></span><span class="label">${t("pillEmpty")}</span>`;
+      inner = `<span class="dot" style="background:var(--night-ink-faint)"></span><span class="label">${t("pillEmpty")}</span>`;
       break;
     case "error":
       msg = true;
-      inner = `<span class="dot" style="background:#f06a6a"></span><span class="label strong">${s.text === "no-model" ? t("pillNoModel") : s.text === "no-code" ? t("pillNoCode") : escapeHtml(s.text).slice(0, 80)}</span>`;
+      inner = `<span class="dot" style="background:var(--night-record)"></span><span class="label strong">${s.text === "no-model" ? t("pillNoModel") : s.text === "no-code" ? t("pillNoCode") : escapeHtml(s.text).slice(0, 80)}</span>`;
       break;
     default:
       root.className = "pill hidden";

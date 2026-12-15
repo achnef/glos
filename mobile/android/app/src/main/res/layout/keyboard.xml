@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/kb_bg"
+    android:background="@color/kb_background"
     android:clipChildren="false"
     android:clipToPadding="false"
     android:orientation="vertical"
@@ -30,7 +30,7 @@
             android:background="@drawable/key_alt_bg"
             android:clickable="false"
             android:focusable="false"
-            android:textColor="@color/ink_soft" />
+            android:textColor="@color/ink_muted" />
 
         <TextView
             android:id="@+id/status"
@@ -43,7 +43,7 @@
             android:maxLines="1"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
-            android:textColor="@color/ink_soft"
+            android:textColor="@color/ink_muted"
             android:textSize="13sp" />
 
         <TextView
@@ -69,7 +69,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_mic"
-                android:tint="@color/kb_bg" />
+                android:tint="@color/kb_background" />
         </FrameLayout>
     </LinearLayout>
 
@@ -89,7 +89,7 @@
             android:id="@+id/panel"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@color/kb_bg"
+            android:background="@color/kb_background"
             android:clickable="true"
             android:visibility="gone">
 
@@ -132,7 +132,7 @@
                 android:layout_marginBottom="20dp"
                 android:gravity="center"
                 android:maxLines="2"
-                android:textColor="@color/ink_soft"
+                android:textColor="@color/ink_muted"
                 android:textSize="14sp" />
 
             <FrameLayout
@@ -150,7 +150,7 @@
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_check"
-                    android:tint="@color/kb_bg" />
+                    android:tint="@color/kb_background" />
             </FrameLayout>
         </FrameLayout>
     </FrameLayout>

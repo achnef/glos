@@ -7,25 +7,20 @@ import SwiftUI
 // MARK: - Look
 
 extension Color {
-    static let glosBlue = Color(red: 51 / 255, green: 85 / 255, blue: 255 / 255)
-    static let glosDeep = Color(red: 31 / 255, green: 51 / 255, blue: 184 / 255)
-    static let glosAccent = Color(red: 142 / 255, green: 160 / 255, blue: 255 / 255)
+    // All colours come from the Głos design tokens (design/tokens.json → GlosCore/DesignTokens.swift).
+    static let glosBlue = Color(DesignTokens.Colors.listen)
+    static let glosDeep = Color(DesignTokens.Colors.listenDeep)
     /// Warm off-white page (near-black in dark mode).
-    static let paper = Color(UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 0.08, green: 0.08, blue: 0.075, alpha: 1)
-        : UIColor(red: 0.953, green: 0.953, blue: 0.937, alpha: 1) })
+    static let paper = Color(DesignTokens.Colors.surface)
     /// Cards on the page.
-    static let sheet = Color(UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 0.15, green: 0.15, blue: 0.14, alpha: 1)
-        : .white })
+    static let sheet = Color(DesignTokens.Colors.surfaceRaised)
     /// Głos cobalt, soft: tiles, avatars and sample boxes.
-    static let accentSoft = Color(UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 0.15, green: 0.18, blue: 0.36, alpha: 1)
-        : UIColor(red: 0.90, green: 0.92, blue: 1.0, alpha: 1) })
+    static let accentSoft = Color(DesignTokens.Colors.brandSoft)
     /// Głos cobalt for active days.
-    static let accentSoftStrong = Color(UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 0.36, green: 0.47, blue: 1.0, alpha: 1)
-        : UIColor(red: 0.20, green: 0.33, blue: 1.0, alpha: 1) })
+    static let accentSoftStrong = Color(DesignTokens.Colors.listen)
+    static let success = Color(DesignTokens.Colors.success)
+    static let record = Color(DesignTokens.Colors.record)
+    static let warning = Color(DesignTokens.Colors.warning)
 }
 
 extension Font {
@@ -203,7 +198,7 @@ struct HomeView: View {
     private var sessionToggle: some View {
         Toggle("", isOn: Binding(get: { session.active }, set: { $0 ? start() : session.stop() }))
             .labelsHidden()
-            .tint(.green)
+            .tint(.success)
             .padding(.horizontal, 10)
             .frame(height: 44)
             .background(Color.sheet, in: Capsule())
@@ -294,8 +289,8 @@ struct PulseDot: View {
     @State private var on = false
     var body: some View {
         ZStack {
-            Circle().fill(Color.green.opacity(0.25)).frame(width: 26, height: 26).scaleEffect(on ? 1 : 0.5).opacity(on ? 0 : 1)
-            Circle().fill(Color.green).frame(width: 10, height: 10)
+            Circle().fill(Color.success.opacity(0.25)).frame(width: 26, height: 26).scaleEffect(on ? 1 : 0.5).opacity(on ? 0 : 1)
+            Circle().fill(Color.success).frame(width: 10, height: 10)
         }
         .frame(width: 26, height: 26)
         .onAppear { withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { on = true } }
@@ -308,7 +303,7 @@ struct SetupRow: View {
     var body: some View {
         HStack(spacing: 12) {
             ZStack {
-                Circle().fill(done ? Color.green : Color.primary).frame(width: 28, height: 28)
+                Circle().fill(done ? Color.success : Color.primary).frame(width: 28, height: 28)
                 if done { Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white) }
                 else { Text("\(n)").font(.subheadline.bold()).foregroundStyle(Color(.systemBackground)) }
             }
@@ -529,7 +524,7 @@ struct HistoryRow: View {
                     Button(role: .destructive) { Store.shared.deleteHistory(item.ts); model.reload() } label: {
                         Label(L("Usuń", "Delete"), systemImage: "trash").font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 14).frame(height: 34)
-                            .background(Color.red.opacity(0.1), in: Capsule())
+                            .background(Color.record.opacity(0.1), in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.red)
@@ -690,7 +685,7 @@ struct StylesView: View {
                         Text(L("Wyłączone: tylko interpunkcja i usuwanie „yyy”.", "Off: punctuation and filler removal only.")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .tint(.green)
+                .tint(.success)
                 .card()
                 .onChange(of: rewrite) { v in Shared.rewrite = v; model.pushSettings() }
                 if rewrite {
@@ -817,7 +812,7 @@ struct SettingsView: View {
                     .listRowBackground(Color.sheet)
                     Section {
                         Toggle(L("Zapisuj historię na telefonie", "Keep history on this phone"), isOn: $saveHistory)
-                            .tint(.green)
+                            .tint(.success)
                             .onChange(of: saveHistory) { Shared.saveHistory = $0 }
                         Button(L("Wyczyść historię", "Clear history"), role: .destructive) { confirmClear = true }
                     } header: { Text(L("Prywatność", "Privacy")) } footer: {
