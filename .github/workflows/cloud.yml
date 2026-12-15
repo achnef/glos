@@ -18,6 +18,6 @@ jobs:
       - name: Type check
         run: npx -y -p typescript@5 tsc -p cloud
       - name: Plan and billing rules
-        run: node --experimental-strip-types --no-warnings --test cloud/test/plans.test.ts
+        run: node --experimental-strip-types --no-warnings --test cloud/test/*.test.ts
       - name: At most 12 functions (Vercel Hobby limit; a 13th fails every deployment)
         run: test "$(find cloud/api -name '*.ts' | wc -l)" -le 12

@@ -82,7 +82,7 @@ Rules:
         sb.append(tone?.rule ?: formalityRule(style.formality))
         if (speaksOtherLanguages(languages)) sb.append("\n").append(OTHER_LANGUAGES_RULE)
         val w = words.map { it.trim() }.filter { it.isNotEmpty() }.take(80)
-        if (w.isNotEmpty()) sb.append("\nSpell these names and terms exactly like this (inflect them when grammar needs it): ").append(w.joinToString(", ")).append(".")
+        if (w.isNotEmpty()) sb.append("\nWhen the speaker says one of these names or terms, spell it exactly like this (inflect it when grammar needs it). Never put one of them in place of a different word the speaker said, and never add digits or symbols to a spoken word: ").append(w.joinToString(", ")).append(".")
         return sb.toString()
     }
 

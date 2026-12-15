@@ -195,7 +195,7 @@ fn dictionary_hint(dict: &[DictEntry]) -> String {
     if words.is_empty() {
         String::new()
     } else {
-        format!("Spell these names and terms exactly like this (inflect them when grammar needs it): {}.", words.join(", "))
+        format!("When the speaker says one of these names or terms, spell it exactly like this (inflect it when grammar needs it). Never put one of them in place of a different word the speaker said, and never add digits or symbols to a spoken word: {}.", words.join(", "))
     }
 }
 

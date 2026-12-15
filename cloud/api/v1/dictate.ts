@@ -2,6 +2,7 @@ import { json, mistralKey, MISTRAL } from "../../lib/common.js";
 import { addUsage, authorize, standing } from "../../lib/auth.js";
 import { pausedBody } from "../../lib/plans.js";
 import { rewriteText, speechToText, vocabList } from "../../lib/stt.js";
+import { dictionaryWords, restoreUnspoken } from "../../lib/dictionary-guard.js";
 
 const MAX_BYTES = 4_000_000;
 const MAX_SYSTEM = 12_000;
@@ -66,7 +67,9 @@ export async function POST(req: Request): Promise<Response> {
   // Usage is written while the rewrite runs, so it adds no waiting.
   const usage = addUsage(caller, words, plan).catch(() => undefined);
   // Short dictations need no AI pass.
-  const rewrite = system && fullWords >= REWRITE_MIN_WORDS ? await rewriteText(system, full).catch(() => null) : null;
+  const rewritten = system && fullWords >= REWRITE_MIN_WORDS ? await rewriteText(system, full).catch(() => null) : null;
+  // A dictionary entry like "Achref05" must not replace a plain spoken "Achref".
+  const rewrite = rewritten ? restoreUnspoken(full, rewritten, dictionaryWords(vocabList(String(form.get("vocab") || "")), system)) : null;
   await usage;
   const rewriteMs = Date.now() - t0 - sttMs;
   // Timing only (never the audio or text), so latency shows up in the Vercel logs.
