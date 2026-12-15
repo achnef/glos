@@ -350,3 +350,12 @@ final class LanguagesTests: XCTestCase {
         XCTAssertEqual(Languages.record(nil, into: ["en"]), ["en"])
     }
 }
+
+final class LevelTests: XCTestCase {
+    func testLevel() {
+        let silence = [Int16](repeating: 0, count: 1600)
+        let speech = (0..<1600).map { Int16(sin(Double($0) / 5) * 6000) }
+        XCTAssertEqual(silence.withUnsafeBufferPointer { Wav.level($0) }, 0)
+        XCTAssertGreaterThan(speech.withUnsafeBufferPointer { Wav.level($0) }, 0.3)
+    }
+}

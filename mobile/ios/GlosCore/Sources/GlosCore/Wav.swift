@@ -37,4 +37,12 @@ public enum Wav {
         let lo = max(0, first - margin), hi = min(s.count, last + win + margin)
         return Array(s[lo..<hi])
     }
+
+    /// Loudness of a chunk of 16-bit samples, 0…1 (RMS scaled so normal speech fills the meter).
+    public static func level(_ chunk: UnsafeBufferPointer<Int16>) -> Double {
+        guard !chunk.isEmpty else { return 0 }
+        var sum: Double = 0
+        for v in chunk { let f = Double(v) / 32768; sum += f * f }
+        return min(1, (sum / Double(chunk.count)).squareRoot() * 7)
+    }
 }

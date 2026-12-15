@@ -43,8 +43,10 @@ final class InPlaceDictation {
 
     func add(_ chunk: [Int16], peak p: Double) {
         samples += chunk
-        level = p
-        peak = max(peak, p)
+        // Measured on the samples themselves, the same way as the app's session.
+        let l = chunk.withUnsafeBufferPointer { Wav.level($0) }
+        level = max(l, p)
+        peak = max(peak, level)
         flush()
     }
 
@@ -70,7 +72,7 @@ final class InPlaceDictation {
         self.stream = nil
         samples = []
         if Wav.durationMs(sampleCount: all.count) < 350 { stream?.cancel(); return ("", "short") }
-        if peak < 0.03 { stream?.cancel(); return ("", "silence") }
+        if peak < 0.03 && (stream == nil || stream!.failed) { stream?.cancel(); return ("", "silence") }
         let server = Shared.server
         let language = Shared.speechLanguage, rewrite = Shared.rewrite
         let tone = Shared.toneFor(style)
