@@ -12,5 +12,10 @@ export async function GET(): Promise<Response> {
     // OAuth web client id Firebase made for Google sign-in; the Android app uses it for the native Google sheet.
     googleClientId: process.env.GOOGLE_WEB_CLIENT_ID || (fb?.projectId === "glos-9eccc" ? GLOS_GOOGLE_CLIENT : null),
     firebase: fb ? { apiKey: fb.apiKey, authDomain: fb.authDomain, projectId: fb.projectId } : null,
+    // Paid plans. Off during the free beta. The website links to the payment page with the account
+    // id ({uid}) and e-mail ({email}) filled in, e.g. a RevenueCat Web Purchase Link.
+    billing: process.env.GLOS_BILLING === "1",
+    webCheckout: process.env.GLOS_WEB_CHECKOUT_URL || null,
+    webManage: process.env.GLOS_WEB_MANAGE_URL || null,
   });
 }

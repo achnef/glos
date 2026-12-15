@@ -2,14 +2,14 @@
 import { json, mistralKey } from "./common.js";
 import { firebase, idt } from "./firebase.js";
 import { cmd, key, redis } from "./redis.js";
+import { decide, monthKey, weekStart, type Standing } from "./plans.js";
+
+export type { Standing } from "./plans.js";
 
 export type Caller =
   | { kind: "code"; id: string }
   | { kind: "user"; id: string; email: string; plan: string };
 
-const FREE_WEEKLY_WORDS = 2000;
-/** Beta access codes: a generous cap that is always on, so a leaked code can't run up costs. */
-const CODE_WEEKLY_WORDS = Number(process.env.GLOS_CODE_WEEKLY_WORDS) || 20_000;
 /** AI actions and command mode (chat requests) per caller per day, always on. */
 const AI_DAILY_REQUESTS = Number(process.env.GLOS_AI_DAILY_REQUESTS) || 200;
 
@@ -63,36 +63,31 @@ export async function authorize(req: Request): Promise<Caller | Response> {
   return json({ error: "invalid access code" }, 401);
 }
 
-/** Monday of the current week (UTC), as YYYY-MM-DD. */
-export function weekStart(now = new Date()): string {
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const day = (d.getUTCDay() + 6) % 7;
-  d.setUTCDate(d.getUTCDate() - day);
-  return d.toISOString().slice(0, 10);
-}
-
-export function weeklyLimit(caller: Caller): number | null {
-  if (caller.kind === "code") return CODE_WEEKLY_WORDS;
-  if (caller.plan !== "free") return null;
-  return FREE_WEEKLY_WORDS;
-}
-
-export async function usedThisWeek(caller: Caller): Promise<number> {
-  const db = redis();
-  if (!db) return 0;
-  const v = await cmd(db, ["GET", key.usage(caller.id, weekStart())]).catch(() => null);
-  return Number(v) || 0;
-}
-
 /**
- * Stop when the weekly allowance is used. Access codes are always capped. The free plan is capped
- * when GLOS_ENFORCE_LIMITS=1 (set it in Vercel when the beta ends).
+ * Where this caller stands: plan, words used, and whether dictation runs at full speed, slow
+ * (uploads only) or is paused. One Redis round trip. With GLOS_BILLING unset (the free beta) nobody
+ * is limited except beta access codes.
  */
-export async function overLimit(caller: Caller): Promise<boolean> {
-  const limit = weeklyLimit(caller);
-  if (limit === null) return false;
-  if (caller.kind === "user" && process.env.GLOS_ENFORCE_LIMITS !== "1") return false;
-  return (await usedThisWeek(caller)) >= limit;
+export async function standing(caller: Caller, now = new Date()): Promise<Standing> {
+  const billing = process.env.GLOS_BILLING === "1";
+  const db = redis();
+  let plan = caller.kind === "user" ? caller.plan : "";
+  let since = now.getTime();
+  let trialWords = 0, weekWords = 0, monthWords = 0;
+  if (db) {
+    try {
+      const v = (await cmd(db, ["MGET", key.plan(caller.id), key.since(caller.id), key.trial(caller.id), key.usage(caller.id, weekStart(now)), key.month(caller.id, monthKey(now))])) as (string | null)[];
+      if (caller.kind === "user") plan = v[0] || "free";
+      trialWords = Number(v[2]) || 0;
+      weekWords = Number(v[3]) || 0;
+      monthWords = Number(v[4]) || 0;
+      if (v[1]) since = Number(v[1]) || since;
+      else if (billing && caller.kind === "user") await cmd(db, ["SET", key.since(caller.id), String(since), "NX"]);
+    } catch {
+      // Redis down: let people dictate rather than block them.
+    }
+  }
+  return decide({ kind: caller.kind, plan, billing, now, since, trialWords, weekWords, monthWords });
 }
 
 /** Counts one AI request (chat) and says whether the daily allowance is used up. Fails open if Redis is down. */
@@ -110,18 +105,15 @@ export async function overAiLimit(caller: Caller): Promise<boolean> {
   }
 }
 
-/** Next Monday 00:00 UTC, when the weekly allowance resets. */
-export function resetsAt(now = new Date()): string {
-  const d = new Date(weekStart(now) + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + 7);
-  return d.toISOString();
-}
-
-export async function addUsage(caller: Caller, words: number): Promise<void> {
+/** Counts dictated words in the week, the month and (during the trial) the trial. Never the words themselves. */
+export async function addUsage(caller: Caller, words: number, s?: Standing, now = new Date()): Promise<void> {
   const db = redis();
   if (!db || words <= 0) return;
-  const k = key.usage(caller.id, weekStart());
-  await cmd(db, ["INCRBY", k, words]).then(() => cmd(db, ["EXPIRE", k, 60 * 86400])).catch(() => {});
+  const wk = key.usage(caller.id, weekStart(now));
+  const mo = key.month(caller.id, monthKey(now));
+  const cmds: (string | number)[][] = [["INCRBY", wk, words], ["EXPIRE", wk, 60 * 86400], ["INCRBY", mo, words], ["EXPIRE", mo, 70 * 86400]];
+  if (s?.plan === "trial") cmds.push(["INCRBY", key.trial(caller.id), words]);
+  await Promise.all(cmds.map((c) => cmd(db, c))).catch(() => {});
 }
 
 /** For endpoints that need a signed-in person (not a beta code). */
