@@ -48,13 +48,66 @@ fn client(secs: u64) -> Result<reqwest::blocking::Client, String> {
     Ok(SHARED.get_or_init(|| c).clone())
 }
 
-/// Opens the connection and wakes the server while the person is still speaking. Errors are ignored.
+/// Opens the connection and wakes the server (and its sign-in check and Mistral connection) while the
+/// person is still speaking. Errors are ignored.
 pub fn warm(settings: &Settings) {
     if let Ok(c) = client(5) {
-        for path in ["/audio/transcriptions", "/chat/completions"] {
-            let _ = c.get(format!("{}{path}", base(settings))).timeout(Duration::from_secs(5)).send();
-        }
+        let _ = c
+            .get(format!("{}/dictate", base(settings)))
+            .timeout(Duration::from_secs(5))
+            .bearer_auth(settings.cloud_code.trim())
+            .send();
     }
+}
+
+/// A key for streaming straight to Mistral while the person speaks, or None when streaming is off.
+pub fn realtime_ticket(settings: &Settings) -> Option<crate::realtime::Ticket> {
+    if settings.cloud_code.trim().is_empty() {
+        return None;
+    }
+    let resp = client(5)
+        .ok()?
+        .get(format!("{}/realtime", base(settings)))
+        .timeout(Duration::from_secs(4))
+        .bearer_auth(settings.cloud_code.trim())
+        .send()
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    crate::realtime::Ticket::parse(&resp.json::<serde_json::Value>().ok()?)
+}
+
+/// Streaming dictation: the words are known already, so Głos Cloud only rewrites them (when `system`
+/// is given) and counts them. Returns (text, rewrite or None).
+pub fn dictate_text(
+    text: &str,
+    language: &str,
+    system: Option<&str>,
+    settings: &Settings,
+) -> Result<(String, Option<String>), String> {
+    let mut form = reqwest::blocking::multipart::Form::new().text("text", text.to_string());
+    if crate::languages::is_known(language) {
+        form = form.text("language", language.to_string());
+    }
+    if let Some(s) = system {
+        form = form.text("system", s.to_string());
+    }
+    let resp = client(30)?
+        .post(format!("{}/dictate", base(settings)))
+        .timeout(Duration::from_secs(30))
+        .bearer_auth(settings.cloud_code.trim())
+        .multipart(form)
+        .send()
+        .map_err(|e| format!("cloud: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(friendly(resp.status()));
+    }
+    let v: serde_json::Value = resp.json().map_err(|e| e.to_string())?;
+    Ok((
+        v["text"].as_str().unwrap_or(text).trim().to_string(),
+        v["rewrite"].as_str().map(|s| s.to_string()),
+    ))
 }
 
 /// One chat completion through Głos Cloud (used by the Scratchpad's AI actions).
@@ -111,7 +164,7 @@ pub fn dictate(
         .mime_str("audio/wav")
         .map_err(|e| e.to_string())?;
     let mut form = reqwest::blocking::multipart::Form::new().part("file", part);
-    if language == "pl" || language == "en" {
+    if crate::languages::is_known(language) {
         form = form.text("language", language.to_string());
     }
     if let Some(s) = system {
@@ -156,7 +209,7 @@ pub fn transcribe(
         .mime_str("audio/wav")
         .map_err(|e| e.to_string())?;
     let mut form = reqwest::blocking::multipart::Form::new().part("file", part);
-    if language == "pl" || language == "en" {
+    if crate::languages::is_known(language) {
         form = form.text("language", language.to_string());
     }
     if !vocab.is_empty() {

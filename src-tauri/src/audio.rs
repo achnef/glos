@@ -34,16 +34,29 @@ enum Cmd {
 
 pub struct Recorder {
     tx: mpsc::Sender<Cmd>,
+    /// The buffer being recorded right now (and its sample rate), for streaming while the person speaks.
+    live: Arc<Mutex<Option<(Arc<Mutex<Vec<f32>>>, u32)>>>,
 }
 
 impl Recorder {
     pub fn spawn(level: LevelFn) -> Self {
         let (tx, rx) = mpsc::channel::<Cmd>();
+        let live = Arc::new(Mutex::new(None));
+        let live2 = live.clone();
         thread::Builder::new()
             .name("glos-audio".into())
-            .spawn(move || run(rx, level))
+            .spawn(move || run(rx, level, live2))
             .expect("audio thread");
-        Self { tx }
+        Self { tx, live }
+    }
+
+    /// Microphone samples recorded since `from` (in the device's own rate), with that rate.
+    /// None when not recording.
+    pub fn live_since(&self, from: usize) -> Option<(Vec<f32>, u32)> {
+        let guard = self.live.lock().ok()?;
+        let (buf, rate) = guard.as_ref()?;
+        let b = buf.lock().ok()?;
+        Some((b.get(from.min(b.len())..).unwrap_or(&[]).to_vec(), *rate))
     }
 
     pub fn start(&self) {
@@ -71,7 +84,7 @@ struct Active {
     rate: u32,
 }
 
-fn run(rx: mpsc::Receiver<Cmd>, level: LevelFn) {
+fn run(rx: mpsc::Receiver<Cmd>, level: LevelFn, live: Arc<Mutex<Option<(Arc<Mutex<Vec<f32>>>, u32)>>>) {
     let mut active: Option<Active> = None;
     let mut start_error: Option<String> = None;
     while let Ok(cmd) = rx.recv() {
@@ -79,12 +92,17 @@ fn run(rx: mpsc::Receiver<Cmd>, level: LevelFn) {
             Cmd::Start => {
                 active = None;
                 start_error = None;
+                *live.lock().unwrap() = None;
                 match open(level.clone()) {
-                    Ok(a) => active = Some(a),
+                    Ok(a) => {
+                        *live.lock().unwrap() = Some((a.buf.clone(), a.rate));
+                        active = Some(a)
+                    }
                     Err(e) => start_error = Some(e),
                 }
             }
             Cmd::Stop(reply) => {
+                *live.lock().unwrap() = None;
                 let rec = match active.take() {
                     Some(a) => {
                         let raw = std::mem::take(&mut *a.buf.lock().unwrap());
