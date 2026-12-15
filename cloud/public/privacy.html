@@ -54,6 +54,7 @@ td{color:var(--ink-2)}
     <li>W trybie <b>Głos Cloud</b> nagranie trafia szyfrowanym połączeniem na nasz serwer we Frankfurcie (Vercel, region UE), a stamtąd do Mistral AI (Francja), który zamienia je na tekst i porządkuje interpunkcję. Wynik wraca do aplikacji.</li>
     <li>Nie zapisujemy nagrań ani podyktowanego tekstu na naszych serwerach i nie zapisujemy ich w logach. Mistral przetwarza je, aby zwrócić wynik. Zgodnie z warunkami Mistral dane mogą być przechowywane przez Mistral do 30 dni wyłącznie w celu wykrywania nadużyć, a następnie są usuwane. Nie są używane do trenowania modeli.</li>
     <li>Na iPhonie <b>podgląd na żywo</b> (słowa pojawiające się podczas mówienia) korzysta z rozpoznawania mowy Apple działającego <b>wyłącznie na telefonie</b>. Nic nie jest wysyłane do Apple; gotowy tekst nadal tworzy Głos Cloud.</li>
+    <li><b>Mikrofon w klawiaturze:</b> na iPhonie klawiatura Głos nagrywa sama, tylko gdy trzymasz lub stukasz mikrofon, i od razu wyłącza go po zakończeniu. Jeśli to niemożliwe, nagrywa aplikacja Głos w tle.</li>
     <li><b>Dyktowanie strumieniowe:</b> gdy jest włączone, dźwięk z mikrofonu trafia podczas mówienia bezpośrednio do Mistral AI (UE) przez szyfrowane połączenie, z kluczem ważnym około minuty wydanym przez Głos Cloud. Obowiązują te same zasady przetwarzania co dla zwykłego dyktowania.</li>
     <li>W trybie <b>Prywatnym</b> (komputer) rozpoznawanie mowy działa w całości na Twoim urządzeniu i nic nie jest wysyłane.</li>
   </ul>
@@ -116,6 +117,7 @@ td{color:var(--ink-2)}
     <li>With <b>Głos Cloud</b>, the recording travels over an encrypted connection to our server in Frankfurt (Vercel, EU region) and on to Mistral AI (France), which turns it into text and fixes punctuation. The result goes back to the app.</li>
     <li>We don't store recordings or dictated text on our servers, and we don't write them to logs. Mistral processes them to return the result. Under Mistral's terms, data may be kept by Mistral for up to 30 days solely for abuse monitoring and is then deleted. It is not used to train models.</li>
     <li>On iPhone, the <b>live preview</b> (words appearing while you speak) uses Apple's speech recognition running <b>only on the phone</b>. Nothing is sent to Apple; the final text still comes from Głos Cloud.</li>
+    <li><b>Microphone in the keyboard:</b> on iPhone the Głos keyboard records by itself, only while you hold or tap the microphone, and turns it off as soon as you finish. If that isn't possible, the Głos app records in the background.</li>
     <li><b>Streaming dictation:</b> when it is on, microphone audio goes straight to Mistral AI (EU) while you speak, over an encrypted connection, using a key from Głos Cloud that lasts about a minute. The same processing rules apply as for normal dictation.</li>
     <li>In <b>Private</b> mode (computer), speech recognition runs entirely on your device and nothing is sent.</li>
   </ul>
