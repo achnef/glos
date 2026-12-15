@@ -64,7 +64,7 @@
     <string name="rewrite_label">Adatta allo stile dell’app</string>
     <string name="rewrite_text">Breve e informale nelle chat, cortese nelle email. Disattivato: solo punteggiatura.</string>
     <string name="try_title">Prova qui</string>
-    <string name="try_hint">Tocca qui e tieni premuta la bolla blu di Głos sopra la tastiera</string>
+    <string name="try_hint">Tocca qui, poi la bolla di Głos o il microfono sulla tastiera Głos</string>
     <string name="privacy_note">La tua voce viene elaborata da Głos Cloud su server nell’UE (Mistral). Głos non conserva mai le registrazioni; Mistral può tenerle fino a 30 giorni solo per rilevare abusi, mai per l’addestramento. Le note si sincronizzano con il tuo account se accedi. Głos vede solo il nome dell’app in cui scrivi, per scegliere lo stile.</string>
     <string name="bubble_name">Bolla di Głos</string>
     <string name="bubble_desc">Głos: tieni premuto per parlare</string>
@@ -73,7 +73,7 @@
     <string name="notif_listening">Głos è in ascolto</string>
     <string name="setup_title2">Parla in qualsiasi app. Głos scrive.</string>
     <string name="setup_not_ready2">Tre passaggi veloci e la bolla di Głos appare sopra la tastiera in WhatsApp, Messenger, Gmail e in ogni altra app.</string>
-    <string name="setup_ready2">Tutto pronto. Apri un’app, tocca un campo di testo e tieni premuta la bolla blu di Głos sopra la tastiera.</string>
+    <string name="setup_ready2">Tutto pronto. Apri un’app, tocca un campo di testo e poi la bolla di Głos (bianca, con le barre) o il microfono sulla tastiera Głos.</string>
     <string name="b1_title">Attiva la bolla di Głos</string>
     <string name="b1_text">In Accessibilità → App installate, apri Głos e attivalo. Così la bolla può apparire sopra la tastiera e inserire il testo nel campo. Continui a usare la tua tastiera abituale.</string>
     <string name="b1_button">Attiva la bolla</string>

@@ -64,7 +64,7 @@
     <string name="rewrite_label">Stil der App anpassen</string>
     <string name="rewrite_text">Kurz und locker in Messengern, höflich in E-Mails. Aus: nur Satzzeichen korrigieren.</string>
     <string name="try_title">Hier ausprobieren</string>
-    <string name="try_hint">Tippe hier und halte die blaue Głos-Blase über deiner Tastatur</string>
+    <string name="try_hint">Tippe hier, dann auf die Głos-Blase oder das Mikrofon auf der Głos-Tastatur</string>
     <string name="privacy_note">Deine Stimme wird von Głos Cloud auf EU-Servern (Mistral) verarbeitet. Głos speichert nie Aufnahmen; Mistral darf sie bis zu 30 Tage ausschließlich zur Missbrauchserkennung aufbewahren, nie zum Training. Notizen werden mit deinem Konto synchronisiert, wenn du dich anmeldest. Głos sieht nur den Namen der App, in der du schreibst, um den Schreibstil zu wählen.</string>
     <string name="bubble_name">Głos-Blase</string>
     <string name="bubble_desc">Głos: halten zum Sprechen</string>
@@ -73,7 +73,7 @@
     <string name="notif_listening">Głos hört zu</string>
     <string name="setup_title2">Sprich in jeder App. Głos schreibt.</string>
     <string name="setup_not_ready2">Drei schnelle Schritte, und die Głos-Blase erscheint über deiner Tastatur in WhatsApp, Messenger, Gmail und jeder anderen App.</string>
-    <string name="setup_ready2">Alles bereit. Öffne eine App, tippe in ein Textfeld und halte die blaue Głos-Blase über deiner Tastatur.</string>
+    <string name="setup_ready2">Alles bereit. Öffne eine App, tippe in ein Textfeld und dann auf die Głos-Blase (weiß, mit Balken) oder das Mikrofon auf der Głos-Tastatur.</string>
     <string name="b1_title">Głos-Blase einschalten</string>
     <string name="b1_text">Öffne unter Bedienungshilfen → Installierte Apps Głos und schalte es ein. So kann die Blase über deiner Tastatur erscheinen und Text ins Feld setzen. Deine gewohnte Tastatur bleibt.</string>
     <string name="b1_button">Blase einschalten</string>

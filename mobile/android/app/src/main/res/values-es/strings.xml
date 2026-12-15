@@ -64,7 +64,7 @@
     <string name="rewrite_label">Adaptar al estilo de la app</string>
     <string name="rewrite_text">Breve e informal en mensajería, cortés en el correo. Desactivado: solo puntuación.</string>
     <string name="try_title">Pruébalo aquí</string>
-    <string name="try_hint">Toca aquí y mantén pulsada la burbuja azul de Głos sobre tu teclado</string>
+    <string name="try_hint">Toca aquí y luego la burbuja de Głos o el micrófono del teclado Głos</string>
     <string name="privacy_note">Tu voz la procesa Głos Cloud en servidores de la UE (Mistral). Głos nunca guarda grabaciones; Mistral puede conservarlas hasta 30 días solo para detectar abusos, nunca para entrenar. Las notas se sincronizan con tu cuenta si inicias sesión. Głos solo ve el nombre de la app en la que escribes, para elegir el estilo.</string>
     <string name="bubble_name">Burbuja de Głos</string>
     <string name="bubble_desc">Głos: mantén pulsado para hablar</string>
@@ -73,7 +73,7 @@
     <string name="notif_listening">Głos está escuchando</string>
     <string name="setup_title2">Habla en cualquier app. Głos escribe.</string>
     <string name="setup_not_ready2">Tres pasos rápidos y la burbuja de Głos aparece sobre tu teclado en WhatsApp, Messenger, Gmail y cualquier otra app.</string>
-    <string name="setup_ready2">Todo listo. Abre cualquier app, toca un campo de texto y mantén pulsada la burbuja azul de Głos sobre tu teclado.</string>
+    <string name="setup_ready2">Todo listo. Abre cualquier app, toca un campo de texto y luego la burbuja de Głos (blanca, con barras) o el micrófono del teclado Głos.</string>
     <string name="b1_title">Activa la burbuja de Głos</string>
     <string name="b1_text">En Accesibilidad → Apps instaladas, abre Głos y actívalo. Así la burbuja puede aparecer sobre tu teclado y poner el texto en el campo. Sigues usando tu teclado habitual.</string>
     <string name="b1_button">Activar la burbuja</string>
