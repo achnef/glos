@@ -1,5 +1,6 @@
 import { json, mistralKey, MISTRAL } from "../../lib/common.js";
-import { authorize, overLimit, resetsAt } from "../../lib/auth.js";
+import { authorize, standing } from "../../lib/auth.js";
+import { pausedBody } from "../../lib/plans.js";
 
 /** Streaming model. The short-lived key below only works for this exact model. */
 export const REALTIME_MODEL = process.env.MISTRAL_RT_MODEL || "voxtral-mini-transcribe-realtime-3";
@@ -13,7 +14,10 @@ export async function GET(req: Request): Promise<Response> {
   const caller = await authorize(req);
   if (caller instanceof Response) return caller;
   if (process.env.GLOS_REALTIME !== "1") return json({ error: "streaming off" }, 404);
-  if (await overLimit(caller)) return json({ error: "weekly limit reached", resets: resetsAt() }, 429);
+  const plan = await standing(caller);
+  if (plan.phase === "paused") return json(pausedBody(plan), 429);
+  // Slow mode (Plus above the full-speed allowance): no live text, so the apps upload the recording instead.
+  if (plan.phase === "slow") return json({ error: "slow mode", resets: plan.resets }, 409);
   const r = await fetch(`${MISTRAL}/client/sessions`, {
     method: "POST",
     headers: { authorization: `Bearer ${mistralKey()}`, "content-type": "application/json" },

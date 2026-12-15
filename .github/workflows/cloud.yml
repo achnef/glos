@@ -1,0 +1,21 @@
+name: cloud
+
+on:
+  pull_request:
+    paths: ["cloud/**", ".github/workflows/cloud.yml"]
+  push:
+    branches: [main]
+    paths: ["cloud/**"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Type check
+        run: npx -y -p typescript@5 tsc -p cloud
+      - name: Plan and billing rules
+        run: node --experimental-strip-types --no-warnings --test cloud/test/plans.test.ts

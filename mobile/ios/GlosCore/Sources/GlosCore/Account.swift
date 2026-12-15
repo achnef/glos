@@ -126,6 +126,24 @@ public final class Account: @unchecked Sendable {
         if let u = j["user"] as? [String: Any] { d.set(u["email"] as? String ?? "", forKey: "acc_email") }
     }
 
+    // ---- plan ----
+    /// Plan and words used (works with a beta code too).
+    public func planInfo() async throws -> PlanInfo {
+        let token = try await bearer()
+        let (data, resp) = try await get(URL(string: api + "/me")!, headers: ["Authorization": "Bearer \(token)"])
+        guard (resp as? HTTPURLResponse)?.statusCode == 200, let info = PlanInfo.parse(data) else { throw AuthError(.network) }
+        return info
+    }
+
+    /// RevenueCat key for buying Plus in the app; nil while paid plans are off.
+    public func storeKey() async -> String? {
+        guard let url = URL(string: api + "/config"), let (data, _) = try? await get(url, headers: [:]) else { return nil }
+        return PlanInfo.storeKey(fromConfig: data)
+    }
+
+    public var termsURL: URL? { URL(string: site + "/terms.html") }
+    public var privacyURL: URL? { URL(string: site + "/privacy.html") }
+
     // ---- sync ----
     /// Merges the cloud dictionary with the local one (union) and saves it locally; pulls or pushes styles.
     public func sync(store: Store = .shared) async throws {

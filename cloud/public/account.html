@@ -19,6 +19,9 @@ main{max-width:1080px;margin:8px auto 60px;padding:0 24px}
 .meter{height:10px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden;margin:14px 0 6px}
 .meter i{display:block;height:100%;width:0;background:#8ea0ff;border-radius:999px;transition:width 1s cubic-bezier(.2,.7,.2,1)}
 .plan{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-weight:600;font-size:14px}
+.sub-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.sub-row .btn{background:var(--bg);color:var(--ink);height:40px}
+.sub-row .ghost-l{background:transparent;color:var(--bg);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
 .dl{display:grid;gap:10px;margin-top:14px}
 .dl a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;font-weight:600}
 .dl a:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
@@ -55,6 +58,11 @@ main{max-width:1080px;margin:8px auto 60px;padding:0 24px}
     <span class="plan" id="plan">Darmowy</span>
     <div class="meter" aria-hidden="true"><i id="meter"></i></div>
     <p class="muted small" style="margin:0" id="usage"></p>
+    <div class="sub-row hidden" id="sub-row">
+      <a class="btn" id="b-buy" target="_blank" rel="noopener" data-i="buy">Przejdź na Plus</a>
+      <a class="btn ghost-l hidden" id="b-manage" target="_blank" rel="noopener" data-i="manage">Zarządzaj subskrypcją</a>
+      <span class="muted small" id="sub-note"></span>
+    </div>
   </div>
 
   <div class="grid">
@@ -113,7 +121,10 @@ const EN = {
   kWord:"Words", kReplace:"Replace", kSnippet:"Snippets", add:"Add", empty:"Nothing here yet.",
   hWord:"Names and terms Głos should spell exactly like this, in every form.", hReplace:"When Głos hears the first, it writes the second.", hSnippet:"Say the phrase and Głos inserts the whole text.",
   pWord:"e.g. Kowalczyk", pFrom:"When you hear", pTo:"Write", pTrigger:"When I say", pText:"Insert text",
-  free:"Free", plus:"Plus", team:"Teams", unlimited:"Unlimited during the beta", used:"{n} of {l} words this week",
+  free:"Free", plus:"Plus", team:"Teams", trial:"Trial", beta:"Beta", code:"Beta code", unlimited:"Free and unlimited during the beta",
+  used:"{n} of {l} words this week", usedMonth:"{n} of {l} words at full speed this month", usedTrial:"{n} of {l} trial words · trial ends {d}",
+  slow:"Over the full-speed allowance: dictation is slower until {d}.", paused:"Limit reached. Dictation resumes on {d}.", warn:"You've used 80% — ",
+  buy:"Get Plus · 39 zł / month", manage:"Manage subscription", buyNote:"or 390 zł a year. In the iPhone and Android apps you can also buy in the app.", storeNote:"Bought in the App Store or Google Play? Manage it there.",
   confirmDel:"Delete your Głos account? This can't be undone.", deleted:"Account deleted.", failed:"Something went wrong. Try again.", exists:"Already in your dictionary.", resetSent:"We emailed you a link to set a new password."
 };
 const PL = {};
@@ -121,7 +132,10 @@ document.querySelectorAll("[data-i]").forEach(el => PL[el.dataset.i] = el.textCo
 Object.assign(PL, {
   hWord:"Imiona i terminy, które Głos ma zapisywać dokładnie tak, w każdej odmianie.", hReplace:"Gdy Głos usłyszy pierwsze, wpisze drugie.", hSnippet:"Powiedz frazę, a Głos wstawi cały tekst.",
   pWord:"np. Kowalczyk", pFrom:"Gdy usłyszysz", pTo:"Napisz", pTrigger:"Gdy powiem", pText:"Wstaw tekst",
-  free:"Darmowy", plus:"Plus", team:"Zespoły", unlimited:"Bez limitu w czasie bety", used:"{n} z {l} słów w tym tygodniu",
+  free:"Darmowy", plus:"Plus", team:"Zespoły", trial:"Próba", beta:"Beta", code:"Kod bety", unlimited:"Za darmo i bez limitu w czasie bety",
+  used:"{n} z {l} słów w tym tygodniu", usedMonth:"{n} z {l} słów z pełną szybkością w tym miesiącu", usedTrial:"{n} z {l} słów próby · koniec próby {d}",
+  slow:"Ponad limit pełnej szybkości: dyktowanie działa wolniej do {d}.", paused:"Limit wykorzystany. Dyktowanie wróci {d}.", warn:"Wykorzystano 80% — ",
+  buy:"Przejdź na Plus · 39 zł / mies.", buyNote:"albo 390 zł za rok. W aplikacji na iPhone i Androida kupisz też w aplikacji.", storeNote:"Kupione w App Store lub Google Play? Zarządzasz tam.",
   confirmDel:"Usunąć konto Głos? Tego nie da się cofnąć.", deleted:"Konto usunięte.", failed:"Coś poszło nie tak. Spróbuj ponownie.", exists:"To już jest w słowniku.", resetSent:"Wysłaliśmy e-mail z linkiem do ustawienia nowego hasła."
 });
 let lang = "pl";
@@ -154,13 +168,28 @@ document.querySelectorAll(".lang button").forEach(b => b.onclick = () => apply(b
 
 function renderUsage(){
   if (!me) return;
-  const plan = me.account?.plan || "free";
-  $("#plan").textContent = T(plan === "plus" ? "plus" : plan === "team" ? "team" : "free");
   const u = me.usage || {};
+  const plan = u.plan || me.account?.plan || "free";
+  $("#plan").textContent = T(plan);
+  const date = s => new Date(s).toLocaleDateString(lang, { day: "numeric", month: "long" });
+  const fill = (k) => T(k).replace("{n}", (u.words || 0).toLocaleString(lang)).replace("{l}", (u.limit || 0).toLocaleString(lang)).replace("{d}", u.resets ? date(u.resets) : "");
   if (u.limit) {
-    $("#usage").textContent = T("used").replace("{n}", u.words.toLocaleString(lang)).replace("{l}", u.limit.toLocaleString(lang));
+    let text = fill(u.period === "month" ? "usedMonth" : u.period === "trial" ? "usedTrial" : "used");
+    if (u.phase === "slow") text += " " + fill("slow");
+    else if (u.phase === "paused") text += " " + fill("paused");
+    else if (u.warn) text = T("warn") + text;
+    $("#usage").textContent = text;
     $("#meter").style.width = Math.min(100, u.words / u.limit * 100) + "%";
   } else { $("#usage").textContent = T("unlimited"); $("#meter").style.width = "100%"; }
+  // Buying on the website: shown only when paid plans are on and a payment page is set.
+  const paid = plan === "plus" || plan === "team";
+  const canBuy = cfg.billing && cfg.webCheckout && !paid && plan !== "code";
+  $("#sub-row").classList.toggle("hidden", !(canBuy || (cfg.billing && paid)));
+  $("#b-buy").classList.toggle("hidden", !canBuy);
+  if (canBuy) $("#b-buy").href = cfg.webCheckout.replace("{uid}", encodeURIComponent(me.account?.id || "")).replace("{email}", encodeURIComponent(me.account?.email || ""));
+  $("#b-manage").classList.toggle("hidden", !(paid && cfg.webManage));
+  if (cfg.webManage) $("#b-manage").href = cfg.webManage;
+  $("#sub-note").textContent = canBuy ? T("buyNote") : paid ? T("storeNote") : "";
 }
 
 function renderKind(){

@@ -182,7 +182,7 @@ private fun Header(title: String, sub: String? = null) {
 }
 
 @Composable
-private fun Section(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun Section(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(28.dp),
@@ -585,6 +585,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Header(t("Ustawienia", "Settings")) }
         item { AccountSection(a, tick) }
+        if (a.account.signedIn) item { PlanSection(a, tick) }
         item {
             Section {
                 TextButton(onClick = { showServer = !showServer }, contentPadding = PaddingValues(0.dp)) { Text(t("Kod bety i serwer", "Beta code and server")) }

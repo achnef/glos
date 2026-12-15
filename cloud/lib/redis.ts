@@ -29,5 +29,9 @@ export const key = {
   settings: (uid: string) => `glos:u:${uid}:settings`,
   plan: (uid: string) => `glos:u:${uid}:plan`,
   usage: (uid: string, week: string) => `glos:u:${uid}:usage:${week}`,
+  month: (uid: string, month: string) => `glos:u:${uid}:month:${month}`,
+  since: (uid: string) => `glos:u:${uid}:since`,
+  trial: (uid: string) => `glos:u:${uid}:trial`,
+  revenue: (quarter: string) => `glos:revenue:${quarter}`,
   link: (sid: string) => `glos:link:${sid}`,
 };

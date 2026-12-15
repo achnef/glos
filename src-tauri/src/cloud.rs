@@ -140,7 +140,7 @@ fn friendly(status: reqwest::StatusCode) -> String {
     match status.as_u16() {
         401 => "cloud: invalid access code".into(),
         413 => "cloud: recording too long".into(),
-        429 => "cloud: weekly limit reached, it resets on Monday".into(),
+        429 => "cloud: word limit reached — see your plan in Account".into(),
         _ => format!("cloud: error {status}"),
     }
 }

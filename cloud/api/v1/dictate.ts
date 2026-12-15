@@ -1,5 +1,6 @@
 import { json, mistralKey, MISTRAL } from "../../lib/common.js";
-import { addUsage, authorize, overLimit, resetsAt } from "../../lib/auth.js";
+import { addUsage, authorize, standing } from "../../lib/auth.js";
+import { pausedBody } from "../../lib/plans.js";
 import { rewriteText, speechToText, vocabList } from "../../lib/stt.js";
 
 const MAX_BYTES = 4_000_000;
@@ -27,7 +28,8 @@ export async function GET(req: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   const caller = await authorize(req);
   if (caller instanceof Response) return caller;
-  if (await overLimit(caller)) return json({ error: "weekly limit reached", resets: resetsAt() }, 429);
+  const plan = await standing(caller);
+  if (plan.phase === "paused") return json(pausedBody(plan), 429);
 
   let form: FormData;
   try {
@@ -58,14 +60,15 @@ export async function POST(req: Request): Promise<Response> {
   const system = String(form.get("system") || "").slice(0, MAX_SYSTEM);
 
   // Usage is written while the rewrite runs, so it adds no waiting.
-  const usage = addUsage(caller, words).catch(() => undefined);
+  const usage = addUsage(caller, words, plan).catch(() => undefined);
   // Short dictations need no AI pass.
   const rewrite = system && fullWords >= REWRITE_MIN_WORDS ? await rewriteText(system, full).catch(() => null) : null;
   await usage;
   const rewriteMs = Date.now() - t0 - sttMs;
   // Timing only (never the audio or text), so latency shows up in the Vercel logs.
   console.log(`dictate timing stt_ms=${sttMs} rewrite_ms=${system && fullWords >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file instanceof Blob ? file.size : 0}`);
-  const res = json({ text: full, rewrite, model: stt.model });
+  // "usage" lets the apps show the 80% warning and the slow mode note without another request.
+  const res = json({ text: full, rewrite, model: stt.model, usage: { plan: plan.plan, phase: plan.phase, words: plan.words + words, limit: plan.limit, warn: plan.warn, resets: plan.resets } });
   res.headers.set("server-timing", `stt;dur=${sttMs}, rewrite;dur=${rewriteMs}`);
   return res;
 }

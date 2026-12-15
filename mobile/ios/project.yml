@@ -7,6 +7,9 @@ options:
 packages:
   GlosCore:
     path: GlosCore
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios-spm
+    from: 5.0.0
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -21,6 +24,7 @@ targets:
     sources: [App, Shared]
     dependencies:
       - package: GlosCore
+      - package: RevenueCat
       - target: GlosKeyboard
       - target: GlosWidgets
     entitlements:

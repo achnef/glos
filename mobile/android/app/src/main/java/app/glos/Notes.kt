@@ -182,7 +182,7 @@ private fun NoteEditor(a: MainActivity, id: String, dictateNow: Boolean, onClose
                         a.prefs.wordsTotal = a.prefs.wordsTotal + TextRules.wordCount(s)
                     }
                 }.onFailure { e ->
-                    if ((e as? CloudError)?.kind == CloudError.Kind.LIMIT) flash(t("Wykorzystano limit słów na ten tydzień. Odnowi się w poniedziałek.", "Weekly word limit used. It resets on Monday."))
+                    if ((e as? CloudError)?.kind == CloudError.Kind.LIMIT) flash(t("Limit słów wykorzystany. Szczegóły: Ustawienia → Twój plan.", "Word limit reached. Details: Settings → Your plan."))
                     else flash(t("Głos Cloud nie odpowiedział.", "Głos Cloud didn’t respond."))
                 }
             }

@@ -203,6 +203,22 @@ class Account(context: Context) {
         http("DELETE", "${api()}/dictionary?kind=${enc(kind)}&source=${enc(source)}", null, mapOf("Authorization" to "Bearer $token"))
     }
 
+    /** Plan and words used (works with a beta code too). Call off the main thread. */
+    fun planInfo(): PlanInfo? {
+        val token = try { bearer() } catch (_: Exception) { return null }
+        if (token.isBlank()) return null
+        val (code, body) = try { http("GET", "${api()}/me", null, mapOf("Authorization" to "Bearer $token")) } catch (_: AuthError) { return null }
+        return if (code == 200) PlanInfo.parse(body) else null
+    }
+
+    /** RevenueCat key for buying Plus in the app; null while paid plans are off. */
+    fun storeKey(): String? {
+        val (code, body) = try { http("GET", "${api()}/config", null, emptyMap()) } catch (_: AuthError) { return null }
+        return if (code == 200) PlanInfo.storeKey(body) else null
+    }
+
+    fun site(): String = prefs.serverUrl.trimEnd('/').removeSuffix("/v1")
+
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
     private fun http(method: String, url: String, body: String?, headers: Map<String, String>): Pair<Int, String> {

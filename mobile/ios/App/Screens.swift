@@ -769,6 +769,7 @@ struct SettingsView: View {
                     Section { profile }.listRowBackground(Color.sheet)
                     Section(L("Konto", "Account")) {
                         if model.signedIn {
+                            NavigationLink(L("Twój plan i limit słów", "Your plan and word limit")) { PlusView() }
                             Button(model.syncing ? L("Synchronizuję…", "Syncing…") : L("Synchronizuj teraz", "Sync now")) { Task { await model.sync() } }
                             Button(L("Zarządzaj kontem w przeglądarce", "Manage account online")) { if let u = Account.shared.accountPageURL { openURL(u) } }
                             Button(L("Wyloguj", "Sign out"), role: .destructive) { model.signOut() }
