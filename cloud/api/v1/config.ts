@@ -17,5 +17,7 @@ export async function GET(): Promise<Response> {
     billing: process.env.GLOS_BILLING === "1",
     webCheckout: process.env.GLOS_WEB_CHECKOUT_URL || null,
     webManage: process.env.GLOS_WEB_MANAGE_URL || null,
+    // RevenueCat public SDK keys (public by design). Set them to show "Get Plus" in the apps.
+    revenuecat: { ios: process.env.REVENUECAT_IOS_KEY || null, android: process.env.REVENUECAT_ANDROID_KEY || null },
   });
 }

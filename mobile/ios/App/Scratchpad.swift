@@ -322,7 +322,7 @@ struct NoteEditor: View {
             case "short": show(L("Mów trochę dłużej.", "Speak a little longer."))
             case "silence", "": show(L("Nic nie usłyszałem.", "Didn’t hear anything."))
             case "offline": show(L("Brak połączenia.", "No connection."))
-            case "limit": show(L("Wykorzystano limit słów na ten tydzień. Odnowi się w poniedziałek.", "Weekly word limit used. It resets on Monday."))
+            case "limit": show(L("Limit słów wykorzystany. Szczegóły: Konto → Twój plan.", "Word limit reached. Details: Account → Your plan."))
             case "nocode", "badcode": show(L("Zaloguj się ponownie.", "Sign in again."))
             default: show(L("Głos Cloud nie odpowiedział.", "Głos Cloud didn’t respond."))
             }

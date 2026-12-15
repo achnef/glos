@@ -349,7 +349,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         case "silence", "": flash(L("Nic nie usłyszałem. Spróbuj ponownie", "Didn't hear anything. Try again"))
         case "nocode", "badcode": setStatus(L("Zaloguj się ponownie w aplikacji Głos (stuknij)", "Sign in again in the Głos app (tap)"))
         case "toolong": flash(L("Za długie nagranie. Mów krócej niż 2 minuty", "Too long. Keep it under 2 minutes"))
-        case "limit": flash(L("Wykorzystano limit słów na ten tydzień. Odnowi się w poniedziałek", "Weekly word limit used. It resets on Monday"), seconds: 6)
+        case "limit": flash(L("Limit słów wykorzystany. Szczegóły w aplikacji Głos → Konto", "Word limit reached. See the Głos app → Account"), seconds: 6)
         case "offline": flash(L("Brak połączenia. Sprawdź internet", "No connection. Check the internet"))
         default: flash(L("Głos Cloud nie odpowiedział. Spróbuj ponownie", "Głos Cloud didn't respond. Try again"))
         }
