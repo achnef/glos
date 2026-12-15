@@ -52,7 +52,9 @@ export async function speechToText(file: Blob, language: string, vocab: string[]
  * the fast one fails. Returns null on failure (the app then keeps the plain transcript).
  */
 export async function rewriteText(system: string, user: string, temperature = 0.1): Promise<string | null> {
-  const fast = process.env.MISTRAL_REWRITE_MODEL || "ministral-14b-latest";
+  // Ministral 3 14B was tried: slower in practice and it rewrote Polish badly (repeated words, *markdown*),
+  // so the cleanup stays on Mistral Small unless MISTRAL_REWRITE_MODEL says otherwise.
+  const fast = process.env.MISTRAL_REWRITE_MODEL || process.env.MISTRAL_CHAT_MODEL || "mistral-small-latest";
   const full = process.env.MISTRAL_CHAT_MODEL || "mistral-small-latest";
   for (const model of fast === full ? [fast] : [fast, full]) {
     const r = await fetch(`${MISTRAL}/chat/completions`, {
@@ -71,7 +73,8 @@ export async function rewriteText(system: string, user: string, temperature = 0.
       continue;
     }
     const data = (await r.json()) as { choices?: { message?: { content?: string } }[] };
-    const text = data.choices?.[0]?.message?.content;
+    // Dictated text is plain text: drop markdown emphasis a model may add (*word*, **word**).
+    const text = data.choices?.[0]?.message?.content?.replace(/(\*{1,2})([^*\n]+?)\1/g, "$2");
     if (text) return text;
   }
   return null;
