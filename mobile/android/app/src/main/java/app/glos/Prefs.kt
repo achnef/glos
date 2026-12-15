@@ -60,9 +60,9 @@ class Prefs(context: Context) {
     fun tone(category: String): String = p.getString("tone_$category", when (category) { "email" -> "formal"; "chat" -> "casual"; else -> "casual" })!!
     fun setTone(category: String, v: String) = p.edit().putString("tone_$category", v).apply()
 
-    /** Bubble size in dp: 48, 56 or 64. */
+    /** Bubble size in dp: 40, 48 or 56. */
     var bubbleSize: Int
-        get() = p.getInt("bubble_size", 56)
+        get() = p.getInt("bubble_size", 48).coerceIn(40, 56)
         set(v) = p.edit().putInt("bubble_size", v).apply()
 
     var haptics: Boolean

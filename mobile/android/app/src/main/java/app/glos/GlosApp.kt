@@ -642,7 +642,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                 ToggleRow(t("Wibracje", "Haptics"), haptics) { haptics = it; a.prefs.haptics = it }
                 Text(t("Rozmiar", "Size"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    val opts = listOf(48 to t("Mały", "Small"), 56 to t("Średni", "Medium"), 64 to t("Duży", "Large"))
+                    val opts = listOf(40 to t("Mały", "Small"), 48 to t("Średni", "Medium"), 56 to t("Duży", "Large"))
                     opts.forEachIndexed { i, (v, label) ->
                         SegmentedButton(selected = size == v, onClick = { size = v; a.prefs.bubbleSize = v }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
                     }
