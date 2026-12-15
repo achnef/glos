@@ -103,4 +103,9 @@ class StatsTest {
         assertTrue(s.savedMinutes >= 4) // 240 words ≈ 6 min typing, 1.9 min speaking
         assertTrue(s.wpm > 100)
     }
+
+    @Test fun otherLanguageRulesOnlyWhenSpoken() {
+        assertTrue(!TextRules.systemPrompt(TextRules.Style.CHAT, languages = listOf("pl", "en")).contains("Other languages"))
+        assertTrue(TextRules.systemPrompt(TextRules.Style.CHAT, languages = listOf("pl", "de")).contains("Other languages"))
+    }
 }

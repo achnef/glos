@@ -399,7 +399,7 @@ fn process(
                 raw = Some(text);
                 fast = Some((None, mode));
             } else {
-                let system = cleanup::rewrite_prompt(&dict, &mode);
+                let system = cleanup::rewrite_prompt(&dict, &mode, &settings.spoken_languages);
                 match cloud::dictate_text(&text, &lang, Some(&system), &settings) {
                     Ok((t, rewrite)) => {
                         raw = Some(t);
@@ -420,7 +420,7 @@ fn process(
             // then transcribe and rewrite in a single request.
             wait_for_app(&session);
             let mode = pick_mode(&st.store.modes(), &session.app.lock().unwrap().clone());
-            let system = cleanup::rewrite_prompt(&dict, &mode);
+            let system = cleanup::rewrite_prompt(&dict, &mode, &settings.spoken_languages);
             match cloud::dictate(&rec.samples, &lang, Some(&system), &vocab, &settings) {
                 Ok(Some((text, rewrite, bytes))) => {
                     raw = Some(text);

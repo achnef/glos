@@ -24,7 +24,7 @@ object Dictation {
             if (audio.size < Wav.RATE) audio += ByteArray(Wav.RATE - audio.size)
             Wav.fromPcm16(audio)
         }
-        val system = if (prefs.rewrite) TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word }) else null
+        val system = if (prefs.rewrite) TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word }, prefs.spokenLanguages) else null
         // One round trip when the server supports it; otherwise transcribe, then rewrite.
         // Dictionary words and replacement targets steer the speech model toward the person's names and terms.
         val vocab = vocab(context)
@@ -44,7 +44,7 @@ object Dictation {
                 fast.second?.let { if (base.isNotEmpty()) TextRules.acceptRewrite(base, it) else base } ?: base
             } else if (!instant && prefs.rewrite && TextRules.wordCount(base) > 2) {
                 try {
-                    val prompt = TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word })
+                    val prompt = TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word }, prefs.spokenLanguages)
                     TextRules.acceptRewrite(base, client.chat(prompt, base))
                 } catch (e: CloudError) {
                     if (e.kind == CloudError.Kind.BAD_CODE) throw e

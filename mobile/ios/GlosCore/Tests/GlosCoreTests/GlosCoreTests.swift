@@ -380,4 +380,9 @@ final class LevelTests: XCTestCase {
         XCTAssertEqual(Languages.name("de", ui: "en"), "German")
         XCTAssertEqual(Languages.name("de", ui: "pl"), "Niemiecki")
     }
+
+    func testOtherLanguageRulesOnlyWhenSpoken() {
+        XCTAssertFalse(TextRules.systemPrompt(.chat, languages: ["pl", "en"]).contains("Other languages"))
+        XCTAssertTrue(TextRules.systemPrompt(.chat, languages: ["pl", "de"]).contains("Other languages"))
+    }
 }
