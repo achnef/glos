@@ -79,6 +79,10 @@ class MainActivity : ComponentActivity() {
     fun keyboardActive(): Boolean =
         Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.startsWith("$packageName/") == true
 
+    /** Głos is switched on in the keyboard list (it may still not be the keyboard in use). */
+    fun keyboardEnabled(): Boolean =
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).enabledInputMethodList.any { it.packageName == packageName }
+
     fun micAllowed(): Boolean = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     // ---- actions ----
