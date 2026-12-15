@@ -71,6 +71,20 @@ jobs:
         with:
           files: out/Glos-Android.apk
 
+      # One fixed link that always has the newest tester build:
+      # https://github.com/achnef/glos/releases/download/android-latest/Glos-Android.apk
+      - name: Publish the newest build to the android-latest link
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          target_commitish: ${{ github.sha }}
+          name: Android (newest tester build)
+          body: "The newest Głos for Android from main. Install the APK; it updates the previous one."
+          prerelease: true
+          make_latest: false
+          files: out/Glos-Android.apk
+
       - name: Upload to Google Play
         env:
           PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
