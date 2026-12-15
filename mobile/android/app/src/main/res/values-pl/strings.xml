@@ -103,4 +103,7 @@
     <string name="kb_cancel">Anuluj</string>
     <string name="kb_done">Gotowe</string>
     <string name="kb_tap_done">Słucham… stuknij ✓, gdy skończysz</string>
+    <string name="pill_cancel">Zatrzymaj i odrzuć</string>
+    <string name="pill_done">Zakończ i wstaw tekst</string>
+    <string name="pill_cancelled">Anulowano</string>
 </resources>
