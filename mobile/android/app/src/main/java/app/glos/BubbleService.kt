@@ -109,7 +109,7 @@ class BubbleService : AccessibilityService() {
         builtSize = prefs.bubbleSize
         val size = (prefs.bubbleSize * dp).toInt()
         bubble = FrameLayout(this).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.brand)) }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.launcher_bg)) }
             elevation = 8 * dp
             contentDescription = getString(R.string.bubble_desc)
         }
@@ -390,7 +390,7 @@ class BubbleService : AccessibilityService() {
 
     private fun setBubble(recording: Boolean) {
         (bubble.background as GradientDrawable).apply {
-            setColor(getColor(if (recording) R.color.mic_rec else R.color.brand))
+            setColor(getColor(if (recording) R.color.mic_rec else R.color.launcher_bg))
             setStroke(if (recording) (3 * dp).toInt() else 0, getColor(R.color.accent))
         }
         icon.setMode(if (recording) LogoBars.Mode.LISTENING else LogoBars.Mode.LOGO, if (recording) getColor(R.color.accent) else 0xFFFFFFFF.toInt())

@@ -259,7 +259,7 @@ struct HomeView: View {
 
     private var backHint: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "arrow.uturn.left.circle.fill").font(.title2).foregroundStyle(Color.glosBlue)
+            Image(systemName: "arrow.uturn.left.circle.fill").font(.title2).foregroundStyle(.primary)
             Text(L("Gotowe. Wróć do poprzedniej aplikacji: stuknij „◀” w lewym górnym rogu.", "Ready. Go back to your previous app: tap “◀” in the top-left corner."))
                 .font(.subheadline.weight(.semibold))
         }

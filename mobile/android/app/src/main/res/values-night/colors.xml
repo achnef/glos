@@ -10,7 +10,8 @@
     <color name="ink_soft">#B5B4AE</color>
     <color name="ink_faint">#6E6D68</color>
     <color name="line">#33322F</color>
-    <color name="brand">#3355FF</color>
+    <color name="brand">#F3F3EF</color>
+    <color name="listen">#8EA0FF</color>
     <color name="brand_deep">#8EA0FF</color>
     <color name="brand_soft">#1A2450</color>
     <color name="accent">#8EA0FF</color>
