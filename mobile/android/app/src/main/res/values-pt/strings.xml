@@ -64,7 +64,7 @@
     <string name="rewrite_label">Adaptar ao estilo da app</string>
     <string name="rewrite_text">Curto e informal nas mensagens, educado no email. Desligado: apenas pontuação.</string>
     <string name="try_title">Experimente aqui</string>
-    <string name="try_hint">Toque aqui e mantenha premida a bolha azul do Głos sobre o teclado</string>
+    <string name="try_hint">Toque aqui e depois na bolha do Głos ou no microfone do teclado Głos</string>
     <string name="privacy_note">A sua voz é processada pelo Głos Cloud em servidores na UE (Mistral). O Głos nunca guarda gravações; a Mistral pode mantê-las até 30 dias apenas para detetar abusos, nunca para treino. As notas sincronizam com a sua conta se iniciar sessão. O Głos só vê o nome da app em que escreve, para escolher o estilo.</string>
     <string name="bubble_name">Bolha do Głos</string>
     <string name="bubble_desc">Głos: mantenha premido para falar</string>
@@ -73,7 +73,7 @@
     <string name="notif_listening">O Głos está a ouvir</string>
     <string name="setup_title2">Fale em qualquer app. O Głos escreve.</string>
     <string name="setup_not_ready2">Três passos rápidos e a bolha do Głos aparece sobre o teclado no WhatsApp, Messenger, Gmail e em qualquer outra app.</string>
-    <string name="setup_ready2">Tudo pronto. Abra uma app, toque num campo de texto e mantenha premida a bolha azul do Głos sobre o teclado.</string>
+    <string name="setup_ready2">Tudo pronto. Abra uma app, toque num campo de texto e depois na bolha do Głos (branca, com barras) ou no microfone do teclado Głos.</string>
     <string name="b1_title">Ative a bolha do Głos</string>
     <string name="b1_text">Em Acessibilidade → Apps instaladas, abra o Głos e ative-o. Assim a bolha pode aparecer sobre o teclado e colocar o texto no campo. Continua a usar o seu teclado habitual.</string>
     <string name="b1_button">Ativar a bolha</string>

@@ -64,7 +64,7 @@
     <string name="rewrite_label">Pas de stijl aan de app aan</string>
     <string name="rewrite_text">Kort en informeel in chatapps, beleefd in e-mail. Uit: alleen leestekens.</string>
     <string name="try_title">Probeer het hier</string>
-    <string name="try_hint">Tik hier en houd de blauwe Głos-bubbel boven je toetsenbord ingedrukt</string>
+    <string name="try_hint">Tik hier en tik dan op de Głos-bubbel of de microfoon op het Głos-toetsenbord</string>
     <string name="privacy_note">Je stem wordt verwerkt door Głos Cloud op servers in de EU (Mistral). Głos bewaart nooit opnames; Mistral mag ze tot 30 dagen bewaren, alleen om misbruik op te sporen, nooit voor training. Notities synchroniseren met je account als je inlogt. Głos ziet alleen de naam van de app waarin je typt, om de schrijfstijl te kiezen.</string>
     <string name="bubble_name">Głos-bubbel</string>
     <string name="bubble_desc">Głos: ingedrukt houden om te praten</string>
@@ -73,7 +73,7 @@
     <string name="notif_listening">Głos luistert</string>
     <string name="setup_title2">Praat in elke app. Głos schrijft.</string>
     <string name="setup_not_ready2">Drie snelle stappen en de Głos-bubbel verschijnt boven je toetsenbord in WhatsApp, Messenger, Gmail en elke andere app.</string>
-    <string name="setup_ready2">Alles klaar. Open een app, tik op een tekstveld en houd de blauwe Głos-bubbel boven je toetsenbord ingedrukt.</string>
+    <string name="setup_ready2">Alles klaar. Open een app, tik op een tekstveld en tik dan op de Głos-bubbel (wit, met streepjes) of de microfoon op het Głos-toetsenbord.</string>
     <string name="b1_title">Zet de Głos-bubbel aan</string>
     <string name="b1_text">Open Głos in Toegankelijkheid → Geïnstalleerde apps en zet het aan. Zo kan de bubbel boven je toetsenbord verschijnen en tekst in het veld zetten. Je houdt je gewone toetsenbord.</string>
     <string name="b1_button">Bubbel aanzetten</string>

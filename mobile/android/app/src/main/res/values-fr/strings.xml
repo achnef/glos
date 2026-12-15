@@ -64,7 +64,7 @@
     <string name="rewrite_label">Adapter au style de l’app</string>
     <string name="rewrite_text">Court et décontracté dans les messageries, poli dans les e-mails. Désactivé : ponctuation uniquement.</string>
     <string name="try_title">Essayez ici</string>
-    <string name="try_hint">Touchez ici et maintenez la bulle bleue Głos au-dessus de votre clavier</string>
+    <string name="try_hint">Touchez ici, puis la bulle Głos ou le micro du clavier Głos</string>
     <string name="privacy_note">Votre voix est traitée par Głos Cloud sur des serveurs dans l’UE (Mistral). Głos ne conserve jamais les enregistrements ; Mistral peut les conserver jusqu’à 30 jours uniquement pour détecter les abus, jamais pour l’entraînement. Les notes se synchronisent avec votre compte si vous vous connectez. Głos ne voit que le nom de l’app dans laquelle vous écrivez, pour choisir le style.</string>
     <string name="bubble_name">Bulle Głos</string>
     <string name="bubble_desc">Głos : maintenez pour parler</string>
@@ -73,7 +73,7 @@
     <string name="notif_listening">Głos écoute</string>
     <string name="setup_title2">Parlez dans n’importe quelle app. Głos écrit.</string>
     <string name="setup_not_ready2">Trois étapes rapides et la bulle Głos apparaît au-dessus de votre clavier dans WhatsApp, Messenger, Gmail et toutes les autres apps.</string>
-    <string name="setup_ready2">Tout est prêt. Ouvrez une app, touchez un champ de texte et maintenez la bulle bleue Głos au-dessus de votre clavier.</string>
+    <string name="setup_ready2">Tout est prêt. Ouvrez une app, touchez un champ de texte, puis la bulle Głos (blanche, avec des barres) ou le micro du clavier Głos.</string>
     <string name="b1_title">Activer la bulle Głos</string>
     <string name="b1_text">Dans Accessibilité → Applications installées, ouvrez Głos et activez-le. La bulle peut alors apparaître au-dessus de votre clavier et insérer le texte dans le champ. Vous gardez votre clavier habituel.</string>
     <string name="b1_button">Activer la bulle</string>

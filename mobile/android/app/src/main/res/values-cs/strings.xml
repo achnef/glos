@@ -64,7 +64,7 @@
     <string name="rewrite_label">Přizpůsobit stylu aplikace</string>
     <string name="rewrite_text">Krátce a neformálně v chatu, zdvořile v e-mailu. Vypnuto: jen oprava interpunkce.</string>
     <string name="try_title">Vyzkoušejte to tady</string>
-    <string name="try_hint">Klepněte sem a podržte modrou bublinu Głos nad klávesnicí</string>
+    <string name="try_hint">Klepněte sem a pak na bublinu Głos nebo mikrofon na klávesnici Głos</string>
     <string name="privacy_note">Váš hlas zpracovává Głos Cloud na serverech v EU (Mistral). Głos nikdy neukládá nahrávky; Mistral je může uchovat až 30 dní výhradně k odhalování zneužití, nikdy k tréninku. Poznámky se synchronizují s vaším účtem, pokud se přihlásíte. Głos vidí jen název aplikace, ve které píšete, aby zvolil styl.</string>
     <string name="bubble_name">Bublina Głos</string>
     <string name="bubble_desc">Głos: podržte a mluvte</string>
@@ -73,7 +73,7 @@
     <string name="notif_listening">Głos poslouchá</string>
     <string name="setup_title2">Mluvte v libovolné aplikaci. Głos píše.</string>
     <string name="setup_not_ready2">Tři rychlé kroky a bublina Głos se objeví nad klávesnicí ve WhatsAppu, Messengeru, Gmailu a všech dalších aplikacích.</string>
-    <string name="setup_ready2">Hotovo. Otevřete libovolnou aplikaci, klepněte do textového pole a podržte modrou bublinu Głos nad klávesnicí.</string>
+    <string name="setup_ready2">Hotovo. Otevřete libovolnou aplikaci, klepněte do textového pole a pak na bublinu Głos (bílá, s pruhy) nebo mikrofon na klávesnici Głos.</string>
     <string name="b1_title">Zapněte bublinu Głos</string>
     <string name="b1_text">V Usnadnění → Nainstalované aplikace otevřete Głos a zapněte ho. Bublina se pak může objevit nad klávesnicí a vkládat text do pole. Svou obvyklou klávesnici si ponecháte.</string>
     <string name="b1_button">Zapnout bublinu</string>

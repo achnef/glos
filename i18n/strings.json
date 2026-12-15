@@ -7786,5 +7786,181 @@
   "it": "unisciti",
   "pt": "aderir",
   "nl": "verbind"
+ },
+ "App settings": {
+  "uk": "Налаштування застосунку",
+  "cs": "Nastavení aplikace",
+  "sk": "Nastavenia aplikácie",
+  "de": "App-Einstellungen",
+  "es": "Ajustes de la app",
+  "fr": "Paramètres de l’app",
+  "it": "Impostazioni app",
+  "pt": "Definições da app",
+  "nl": "App-instellingen"
+ },
+ "Choose how to dictate": {
+  "uk": "Виберіть, як диктувати",
+  "cs": "Vyberte, jak diktovat",
+  "sk": "Vyberte, ako diktovať",
+  "de": "Wähle, wie du diktierst",
+  "es": "Elige cómo dictar",
+  "fr": "Choisissez comment dicter",
+  "it": "Scegli come dettare",
+  "pt": "Escolha como ditar",
+  "nl": "Kies hoe je dicteert"
+ },
+ "Floating bubble": {
+  "uk": "Плаваюча бульбашка",
+  "cs": "Plovoucí bublina",
+  "sk": "Plávajúca bublina",
+  "de": "Schwebende Blase",
+  "es": "Burbuja flotante",
+  "fr": "Bulle flottante",
+  "it": "Bolla mobile",
+  "pt": "Bolha flutuante",
+  "nl": "Zwevende bubbel"
+ },
+ "Głos keyboard": {
+  "uk": "Клавіатура Głos",
+  "cs": "Klávesnice Głos",
+  "sk": "Klávesnica Głos",
+  "de": "Głos-Tastatur",
+  "es": "Teclado Głos",
+  "fr": "Clavier Głos",
+  "it": "Tastiera Głos",
+  "pt": "Teclado Głos",
+  "nl": "Głos-toetsenbord"
+ },
+ "If the Głos switch is grey (\"Restricted setting\"): Settings → Apps → Głos → ⋮ → Allow restricted settings.": {
+  "uk": "Якщо перемикач Głos сірий («Обмежене налаштування»): Налаштування → Застосунки → Głos → ⋮ → Дозволити обмежені налаштування.",
+  "cs": "Pokud je přepínač Głos šedý („Omezené nastavení“): Nastavení → Aplikace → Głos → ⋮ → Povolit omezená nastavení.",
+  "sk": "Ak je prepínač Głos sivý („Obmedzené nastavenie“): Nastavenia → Aplikácie → Głos → ⋮ → Povoliť obmedzené nastavenia.",
+  "de": "Wenn der Głos-Schalter grau ist („Eingeschränkte Einstellung“): Einstellungen → Apps → Głos → ⋮ → Eingeschränkte Einstellungen zulassen.",
+  "es": "Si el interruptor de Głos está gris («Ajuste restringido»): Ajustes → Aplicaciones → Głos → ⋮ → Permitir ajustes restringidos.",
+  "fr": "Si l’interrupteur Głos est grisé (« Paramètre restreint ») : Paramètres → Applications → Głos → ⋮ → Autoriser les paramètres restreints.",
+  "it": "Se l’interruttore di Głos è grigio («Impostazione con limitazioni»): Impostazioni → App → Głos → ⋮ → Consenti impostazioni con limitazioni.",
+  "pt": "Se o interruptor do Głos estiver cinzento («Definição restrita»): Definições → Apps → Głos → ⋮ → Permitir definições restritas.",
+  "nl": "Als de Głos-schakelaar grijs is (‘Beperkte instelling’): Instellingen → Apps → Głos → ⋮ → Beperkte instellingen toestaan."
+ },
+ "In use. The mic is on the keyboard.": {
+  "uk": "Використовується. Мікрофон — на клавіатурі.",
+  "cs": "Používá se. Mikrofon je na klávesnici.",
+  "sk": "Používa sa. Mikrofón je na klávesnici.",
+  "de": "In Verwendung. Das Mikrofon ist auf der Tastatur.",
+  "es": "En uso. El micrófono está en el teclado.",
+  "fr": "Utilisé. Le micro est sur le clavier.",
+  "it": "In uso. Il microfono è sulla tastiera.",
+  "pt": "Em uso. O microfone está no teclado.",
+  "nl": "In gebruik. De microfoon zit op het toetsenbord."
+ },
+ "It's on, but another keyboard is in use. Pick Głos.": {
+  "uk": "Увімкнено, але використовується інша клавіатура. Виберіть Głos.",
+  "cs": "Je zapnutá, ale používá se jiná klávesnice. Vyberte Głos.",
+  "sk": "Je zapnutá, ale používa sa iná klávesnica. Vyberte Głos.",
+  "de": "Sie ist an, aber eine andere Tastatur ist aktiv. Wähle Głos.",
+  "es": "Está activado, pero se usa otro teclado. Elige Głos.",
+  "fr": "Il est activé, mais un autre clavier est utilisé. Choisissez Głos.",
+  "it": "È attiva, ma è in uso un’altra tastiera. Scegli Głos.",
+  "pt": "Está ligado, mas está a ser usado outro teclado. Escolha o Głos.",
+  "nl": "Hij staat aan, maar een ander toetsenbord is actief. Kies Głos."
+ },
+ "Keyboard settings": {
+  "uk": "Налаштування клавіатури",
+  "cs": "Nastavení klávesnice",
+  "sk": "Nastavenia klávesnice",
+  "de": "Tastatureinstellungen",
+  "es": "Ajustes del teclado",
+  "fr": "Paramètres du clavier",
+  "it": "Impostazioni tastiera",
+  "pt": "Definições do teclado",
+  "nl": "Toetsenbordinstellingen"
+ },
+ "Off. You can use just the bubble, or both.": {
+  "uk": "Вимкнено. Можна користуватися лише бульбашкою або обома.",
+  "cs": "Vypnuto. Můžete používat jen bublinu, nebo obojí.",
+  "sk": "Vypnuté. Môžete používať len bublinu, alebo oboje.",
+  "de": "Aus. Du kannst nur die Blase nutzen oder beides.",
+  "es": "Desactivado. Puedes usar solo la burbuja, o ambos.",
+  "fr": "Désactivé. Vous pouvez utiliser seulement la bulle, ou les deux.",
+  "it": "Disattivata. Puoi usare solo la bolla, o entrambe.",
+  "pt": "Desligado. Pode usar só a bolha, ou ambos.",
+  "nl": "Uit. Je kunt alleen de bubbel gebruiken, of allebei."
+ },
+ "Over your own keyboard (e.g. Samsung). Tap and speak.": {
+  "uk": "Над вашою клавіатурою (напр. Samsung). Торкніться й говоріть.",
+  "cs": "Nad vaší klávesnicí (např. Samsung). Klepněte a mluvte.",
+  "sk": "Nad vašou klávesnicou (napr. Samsung). Ťuknite a hovorte.",
+  "de": "Über deiner eigenen Tastatur (z. B. Samsung). Tippen und sprechen.",
+  "es": "Sobre tu propio teclado (p. ej. Samsung). Toca y habla.",
+  "fr": "Au-dessus de votre clavier (p. ex. Samsung). Touchez et parlez.",
+  "it": "Sopra la tua tastiera (ad es. Samsung). Tocca e parla.",
+  "pt": "Sobre o seu teclado (p. ex. Samsung). Toque e fale.",
+  "nl": "Boven je eigen toetsenbord (bijv. Samsung). Tik en praat."
+ },
+ "Replaces your keyboard, with a mic key.": {
+  "uk": "Замінює вашу клавіатуру, з клавішею мікрофона.",
+  "cs": "Nahradí vaši klávesnici, s klávesou mikrofonu.",
+  "sk": "Nahradí vašu klávesnicu, s klávesom mikrofónu.",
+  "de": "Ersetzt deine Tastatur, mit Mikrofontaste.",
+  "es": "Sustituye tu teclado, con una tecla de micrófono.",
+  "fr": "Remplace votre clavier, avec une touche micro.",
+  "it": "Sostituisce la tua tastiera, con un tasto microfono.",
+  "pt": "Substitui o seu teclado, com uma tecla de microfone.",
+  "nl": "Vervangt je toetsenbord, met een microfoontoets."
+ },
+ "Switch keyboard": {
+  "uk": "Змінити клавіатуру",
+  "cs": "Přepnout klávesnici",
+  "sk": "Prepnúť klávesnicu",
+  "de": "Tastatur wechseln",
+  "es": "Cambiar de teclado",
+  "fr": "Changer de clavier",
+  "it": "Cambia tastiera",
+  "pt": "Mudar de teclado",
+  "nl": "Toetsenbord wisselen"
+ },
+ "Switched on, but another keyboard is in use now.": {
+  "uk": "Увімкнено, але зараз використовується інша клавіатура.",
+  "cs": "Zapnuto, ale teď se používá jiná klávesnice.",
+  "sk": "Zapnuté, ale teraz sa používa iná klávesnica.",
+  "de": "Eingeschaltet, aber gerade ist eine andere Tastatur aktiv.",
+  "es": "Activado, pero ahora se usa otro teclado.",
+  "fr": "Activé, mais un autre clavier est utilisé en ce moment.",
+  "it": "Attivata, ma ora è in uso un’altra tastiera.",
+  "pt": "Ligado, mas agora está a ser usado outro teclado.",
+  "nl": "Aangezet, maar er is nu een ander toetsenbord actief."
+ },
+ "The bubble, the Głos keyboard, or both. You can change this in Settings.": {
+  "uk": "Бульбашка, клавіатура Głos або обидві. Змінити можна в Налаштуваннях.",
+  "cs": "Bublina, klávesnice Głos, nebo obojí. Změnit to můžete v Nastavení.",
+  "sk": "Bublina, klávesnica Głos, alebo oboje. Zmeniť to môžete v Nastaveniach.",
+  "de": "Die Blase, die Głos-Tastatur oder beides. Du kannst das in den Einstellungen ändern.",
+  "es": "La burbuja, el teclado Głos o ambos. Puedes cambiarlo en Ajustes.",
+  "fr": "La bulle, le clavier Głos, ou les deux. Vous pouvez changer cela dans Paramètres.",
+  "it": "La bolla, la tastiera Głos o entrambe. Puoi cambiarlo in Impostazioni.",
+  "pt": "A bolha, o teclado Głos ou ambos. Pode mudar isto nas Definições.",
+  "nl": "De bubbel, het Głos-toetsenbord of allebei. Je kunt dit wijzigen in Instellingen."
+ },
+ "Tap here, then tap the Głos bubble or the mic on the Głos keyboard": {
+  "uk": "Торкніться тут, потім торкніться бульбашки Głos або мікрофона на клавіатурі Głos",
+  "cs": "Klepněte sem a pak na bublinu Głos nebo mikrofon na klávesnici Głos",
+  "sk": "Ťuknite sem a potom na bublinu Głos alebo mikrofón na klávesnici Głos",
+  "de": "Tippe hier, dann auf die Głos-Blase oder das Mikrofon auf der Głos-Tastatur",
+  "es": "Toca aquí y luego la burbuja de Głos o el micrófono del teclado Głos",
+  "fr": "Touchez ici, puis la bulle Głos ou le micro du clavier Głos",
+  "it": "Tocca qui, poi la bolla di Głos o il microfono sulla tastiera Głos",
+  "pt": "Toque aqui e depois na bolha do Głos ou no microfone do teclado Głos",
+  "nl": "Tik hier en tik dan op de Głos-bubbel of de microfoon op het Głos-toetsenbord"
+ },
+ "All set. Open any app, tap a text field and tap the Głos bubble (white, with bars) or the mic on the Głos keyboard.": {
+  "uk": "Усе готово. Відкрийте застосунок, торкніться текстового поля й торкніться бульбашки Głos (біла, зі смужками) або мікрофона на клавіатурі Głos.",
+  "cs": "Hotovo. Otevřete libovolnou aplikaci, klepněte do textového pole a pak na bublinu Głos (bílá, s pruhy) nebo mikrofon na klávesnici Głos.",
+  "sk": "Hotovo. Otvorte ľubovoľnú aplikáciu, ťuknite do textového poľa a potom na bublinu Głos (biela, s pruhmi) alebo mikrofón na klávesnici Głos.",
+  "de": "Alles bereit. Öffne eine App, tippe in ein Textfeld und dann auf die Głos-Blase (weiß, mit Balken) oder das Mikrofon auf der Głos-Tastatur.",
+  "es": "Todo listo. Abre cualquier app, toca un campo de texto y luego la burbuja de Głos (blanca, con barras) o el micrófono del teclado Głos.",
+  "fr": "Tout est prêt. Ouvrez une app, touchez un champ de texte, puis la bulle Głos (blanche, avec des barres) ou le micro du clavier Głos.",
+  "it": "Tutto pronto. Apri un’app, tocca un campo di testo e poi la bolla di Głos (bianca, con le barre) o il microfono sulla tastiera Głos.",
+  "pt": "Tudo pronto. Abra uma app, toque num campo de texto e depois na bolha do Głos (branca, com barras) ou no microfone do teclado Głos.",
+  "nl": "Alles klaar. Open een app, tik op een tekstveld en tik dan op de Głos-bubbel (wit, met streepjes) of de microfoon op het Głos-toetsenbord."
  }
 }
