@@ -129,6 +129,7 @@ class BubbleService : AccessibilityService() {
             // Soft, light bubble with the Głos mark (like the rest of the app), not a loud coloured button.
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.surface)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
             elevation = 4 * dp
+            alpha = IDLE_ALPHA
             contentDescription = getString(R.string.bubble_desc)
         }
         icon = LogoBars(this).apply { setMode(LogoBars.Mode.LOGO, getColor(R.color.ink)) }
@@ -244,7 +245,7 @@ class BubbleService : AccessibilityService() {
                 when (state) {
                     State.RECORDING -> if (tapMode) finish()
                     State.WORKING -> {}
-                    State.IDLE -> { pressAt = SystemClock.elapsedRealtime(); tapMode = false; main.postDelayed(pendingStart, 160) }
+                    State.IDLE -> { bubble.alpha = 1f; pressAt = SystemClock.elapsedRealtime(); tapMode = false; main.postDelayed(pendingStart, 160) }
                 }
             }
             MotionEvent.ACTION_MOVE -> {
@@ -272,6 +273,7 @@ class BubbleService : AccessibilityService() {
                 main.removeCallbacks(pendingStart)
                 if (dragging) {
                     dragging = false
+                    bubble.alpha = IDLE_ALPHA
                     snapToEdge()
                     return true
                 }
@@ -283,6 +285,7 @@ class BubbleService : AccessibilityService() {
                 } else if (state == State.RECORDING && !tapMode) {
                     if (quick && e.actionMasked == MotionEvent.ACTION_UP) tapMode = true else finish()
                 }
+                if (state == State.IDLE) bubble.alpha = IDLE_ALPHA
                 if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
             }
         }
@@ -505,6 +508,7 @@ class BubbleService : AccessibilityService() {
             wave.setWorking(false)
             pill.visibility = View.GONE
             bubble.visibility = View.VISIBLE
+            bubble.alpha = IDLE_ALPHA
             icon.setMode(LogoBars.Mode.LOGO, getColor(R.color.ink))
         }
     }
@@ -545,3 +549,6 @@ class BubbleService : AccessibilityService() {
         try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
     }
 }
+
+/** How see-through the idle bubble is, so the text behind it stays readable. Full opacity while touched or recording. */
+private const val IDLE_ALPHA = 0.55f
