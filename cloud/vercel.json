@@ -19,6 +19,10 @@
       "destination": "https://glos-9eccc.firebaseapp.com/__/firebase/:path*"
     },
     {
+      "source": "/v1/billing/revenuecat",
+      "destination": "/api/v1/config?hook=revenuecat"
+    },
+    {
       "source": "/v1/(.*)",
       "destination": "/api/v1/$1"
     }
