@@ -46,19 +46,33 @@ export async function speechToText(file: Blob, language: string, vocab: string[]
   return { status: lastStatus };
 }
 
-/** One chat completion with the server's model. Returns null on failure. */
+/**
+ * The dictation cleanup: one chat completion. A small, fast model is enough for removing fillers and fixing
+ * punctuation, and it decides how long people wait for longer messages. Falls back to the larger model if
+ * the fast one fails. Returns null on failure (the app then keeps the plain transcript).
+ */
 export async function rewriteText(system: string, user: string, temperature = 0.1): Promise<string | null> {
-  const r = await fetch(`${MISTRAL}/chat/completions`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${mistralKey()}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      model: process.env.MISTRAL_CHAT_MODEL || "mistral-small-latest",
-      messages: [{ role: "system", content: system }, { role: "user", content: user }],
-      temperature,
-      max_tokens: 1500,
-    }),
-  });
-  if (!r.ok) return null;
-  const data = (await r.json()) as { choices?: { message?: { content?: string } }[] };
-  return data.choices?.[0]?.message?.content ?? null;
+  const fast = process.env.MISTRAL_REWRITE_MODEL || "ministral-14b-latest";
+  const full = process.env.MISTRAL_CHAT_MODEL || "mistral-small-latest";
+  for (const model of fast === full ? [fast] : [fast, full]) {
+    const r = await fetch(`${MISTRAL}/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${mistralKey()}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "system", content: system }, { role: "user", content: user }],
+        temperature,
+        max_tokens: 1500,
+      }),
+      signal: AbortSignal.timeout(8000),
+    }).catch(() => null);
+    if (!r || !r.ok) {
+      console.error(`rewrite failed: model=${model} status=${r?.status ?? "network"}`);
+      continue;
+    }
+    const data = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+    const text = data.choices?.[0]?.message?.content;
+    if (text) return text;
+  }
+  return null;
 }
