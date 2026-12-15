@@ -1,13 +1,14 @@
-import { json } from "../../../lib/common.js";
-import { cmd, key, redis } from "../../../lib/redis.js";
-import { grossPln, planChanges, quarterKey, type RcEvent } from "../../../lib/plans.js";
+import { json } from "./common.js";
+import { cmd, key, redis } from "./redis.js";
+import { grossPln, planChanges, quarterKey, type RcEvent } from "./plans.js";
 
+// Served at /v1/billing/revenuecat (through /api/v1/config, see vercel.json: the Hobby plan allows 12 functions).
 // RevenueCat calls this when someone subscribes, renews, cancels or their plan ends — on iPhone,
 // Android or the website. It sets the account's plan to "plus" until the paid time ends (plus 3 days).
 // Set the same secret in RevenueCat (Integrations → Webhooks → Authorization header) and in Vercel
 // as REVENUECAT_WEBHOOK_AUTH. In RevenueCat the apps log in with the Głos account id, so
 // app_user_id is the account.
-export async function POST(req: Request): Promise<Response> {
+export async function revenuecatWebhook(req: Request): Promise<Response> {
   const secret = process.env.REVENUECAT_WEBHOOK_AUTH;
   if (!secret) return json({ error: "billing not configured" }, 503);
   const given = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -46,7 +47,7 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 // GET with the same secret: money taken this quarter, for the founder.
-export async function GET(req: Request): Promise<Response> {
+export async function revenuecatRevenue(req: Request): Promise<Response> {
   const secret = process.env.REVENUECAT_WEBHOOK_AUTH;
   const given = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!secret || given !== secret.replace(/^Bearer\s+/i, "").trim()) return json({ error: "unauthorized" }, 401);
