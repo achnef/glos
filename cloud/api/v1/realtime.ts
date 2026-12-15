@@ -32,6 +32,7 @@ export async function GET(req: Request): Promise<Response> {
     model: REALTIME_MODEL,
     url: `wss://api.mistral.ai/v1/audio/transcriptions/realtime?model=${encodeURIComponent(REALTIME_MODEL)}`,
     expires_at: data.client_secret?.expires_at || data.expires_at || null,
-    delay_ms: Number(process.env.GLOS_RT_DELAY_MS) || 480,
+    // Lower = the final words arrive sooner after you stop; higher = a little more context per word.
+    delay_ms: Number(process.env.GLOS_RT_DELAY_MS) || 240,
   });
 }

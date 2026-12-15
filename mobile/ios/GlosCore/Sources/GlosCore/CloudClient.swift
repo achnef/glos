@@ -146,6 +146,14 @@ public struct CloudClient: Sendable {
     /// Streaming dictation: the words are already known; the server only rewrites them and counts them.
     public func finishText(_ raw: String, language: String, style: TextRules.Style, rewrite: Bool,
                            tone: TextRules.Tone? = nil, personal: Personal = Personal()) async throws -> String {
+        // Short messages: the streamed words already have punctuation, so the safe cleanup on the phone is
+        // enough and nothing waits for the AI. The server still counts the words, in the background.
+        if TextRules.wordCount(raw) < TextRules.instantWords {
+            Task.detached(priority: .utility) { [self] in
+                _ = try? await self.dictateRequest(wav: Data(), language: language, system: nil, vocab: [], prefix: "", text: raw)
+            }
+            return Self.finish(raw: raw, rewritten: nil, personal: personal)
+        }
         let system = rewrite ? TextRules.systemPrompt(style, tone: tone, words: personal.words) : nil
         guard let r = try await dictateRequest(wav: Data(), language: language, system: system, vocab: [], prefix: "", text: raw) else {
             return Self.finish(raw: raw, rewritten: nil, personal: personal)

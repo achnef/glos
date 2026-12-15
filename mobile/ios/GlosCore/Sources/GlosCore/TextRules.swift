@@ -109,6 +109,9 @@ public enum TextRules {
         return first.uppercased() + s.dropFirst()
     }
 
+    /// Streamed dictations shorter than this skip the AI rewrite and appear at once.
+    public static let instantWords = 25
+
     public static func wordCount(_ s: String) -> Int {
         s.split(whereSeparator: { $0.isWhitespace }).count
     }
