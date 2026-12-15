@@ -108,7 +108,7 @@ public struct CloudClient: Sendable {
         // One or two words ("ok", "thanks") need no AI pass; skipping it saves a full round trip.
         if rewrite, TextRules.wordCount(base) > 2 {
             do {
-                let prompt = TextRules.systemPrompt(style, tone: tone, words: personal.words)
+                let prompt = TextRules.systemPrompt(style, tone: tone, words: personal.words, languages: Shared.spokenLanguages)
                 text = TextRules.acceptRewrite(base: base, reply: try await chat(system: prompt, user: base))
             } catch let e as CloudError where e.kind == .badCode {
                 throw e
@@ -135,7 +135,7 @@ public struct CloudClient: Sendable {
     /// Falls back to `dictate` on servers that don't have /dictate yet.
     public func dictateFast(wav: Data, language: String, style: TextRules.Style, rewrite: Bool,
                             tone: TextRules.Tone? = nil, personal: Personal = Personal(), prefix: String = "") async throws -> String {
-        let system = rewrite ? TextRules.systemPrompt(style, tone: tone, words: personal.words) : nil
+        let system = rewrite ? TextRules.systemPrompt(style, tone: tone, words: personal.words, languages: Shared.spokenLanguages) : nil
         guard let r = try await dictateRequest(wav: wav, language: language, system: system, vocab: personal.vocab, prefix: prefix) else {
             let rest = try await dictate(wav: wav, language: language, style: style, rewrite: rewrite, tone: tone, personal: personal)
             return prefix.isEmpty ? rest : prefix + " " + rest
@@ -154,7 +154,7 @@ public struct CloudClient: Sendable {
             }
             return Self.finish(raw: raw, rewritten: nil, personal: personal)
         }
-        let system = rewrite ? TextRules.systemPrompt(style, tone: tone, words: personal.words) : nil
+        let system = rewrite ? TextRules.systemPrompt(style, tone: tone, words: personal.words, languages: Shared.spokenLanguages) : nil
         guard let r = try await dictateRequest(wav: Data(), language: language, system: system, vocab: [], prefix: "", text: raw) else {
             return Self.finish(raw: raw, rewritten: nil, personal: personal)
         }

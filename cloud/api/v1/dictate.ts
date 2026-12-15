@@ -26,17 +26,21 @@ export async function GET(req: Request): Promise<Response> {
 // multipart: file (or text), language?, system?, vocab?, prefix?  →  { text, rewrite }  (rewrite is null when skipped or failed;
 // the app then keeps its own safe cleanup of "text").
 export async function POST(req: Request): Promise<Response> {
+  const start = Date.now();
   const caller = await authorize(req);
   if (caller instanceof Response) return caller;
-  const plan = await standing(caller);
-  if (plan.phase === "paused") return json(pausedBody(plan), 429);
-
+  const authMs = Date.now() - start;
+  // The plan lookup (Redis) runs while the recording is still being read, so it adds no waiting.
+  const planStart = Date.now();
+  const planP = standing(caller).then((p) => ({ p, ms: Date.now() - planStart }));
   let form: FormData;
   try {
     form = await req.formData();
   } catch {
     return json({ error: "expected multipart form data" }, 400);
   }
+  const { p: plan, ms: planMs } = await planP;
+  if (plan.phase === "paused") return json(pausedBody(plan), 429);
   // Streaming dictation sends the finished "text" instead of audio: only the rewrite and the word count are left.
   const given = form.get("text");
   const file = form.get("file");
@@ -66,9 +70,10 @@ export async function POST(req: Request): Promise<Response> {
   await usage;
   const rewriteMs = Date.now() - t0 - sttMs;
   // Timing only (never the audio or text), so latency shows up in the Vercel logs.
-  console.log(`dictate timing stt_ms=${sttMs} rewrite_ms=${system && fullWords >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file instanceof Blob ? file.size : 0}`);
+  const totalMs = Date.now() - start;
+  console.log(`dictate timing total_ms=${totalMs} auth_ms=${authMs} plan_ms=${planMs} stt_ms=${sttMs} rewrite_ms=${system && fullWords >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file instanceof Blob ? file.size : 0} system_chars=${system.length}`);
   // "usage" lets the apps show the 80% warning and the slow mode note without another request.
   const res = json({ text: full, rewrite, model: stt.model, usage: { plan: plan.plan, phase: plan.phase, words: plan.words + words, limit: plan.limit, warn: plan.warn, resets: plan.resets } });
-  res.headers.set("server-timing", `stt;dur=${sttMs}, rewrite;dur=${rewriteMs}`);
+  res.headers.set("server-timing", `auth;dur=${authMs}, plan;dur=${planMs}, stt;dur=${sttMs}, rewrite;dur=${rewriteMs}, total;dur=${totalMs}`);
   return res;
 }
