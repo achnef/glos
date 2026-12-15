@@ -398,7 +398,14 @@ private fun HistoryRow(a: MainActivity, h: HistoryItem, onDelete: () -> Unit) {
                     OutlinedButton(onClick = { clip.setText(AnnotatedString(h.text)); copied = true }) {
                         Text(if (copied) a.t("Skopiowano", "Copied") else a.t("Kopiuj", "Copy"))
                     }
-                    OutlinedButton(onClick = { a.data.saveNote(java.util.UUID.randomUUID().toString(), h.text); a.syncInBackground() }) { Text(a.t("Do notatki", "To note")) }
+                    // Shows "Added" once this text is in Notes, and never saves it twice.
+                    var added by remember(h.text) { mutableStateOf(a.data.notes().any { it.text == h.text }) }
+                    OutlinedButton(enabled = !added, onClick = {
+                        a.data.saveNote(java.util.UUID.randomUUID().toString(), h.text); a.syncInBackground(); added = true
+                    }) {
+                        if (added) { Icon(Icons.Default.Check, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)) }
+                        Text(if (added) a.t("Dodano", "Added") else a.t("Do notatki", "To note"))
+                    }
                     TextButton(onClick = onDelete) { Icon(Icons.Default.Delete, null); Spacer(Modifier.width(4.dp)); Text(a.t("Usuń", "Delete")) }
                 }
             }

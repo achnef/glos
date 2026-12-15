@@ -510,12 +510,22 @@ struct HistoryRow: View {
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                     } label: { Label(copied ? L("Skopiowano", "Copied") : L("Kopiuj", "Copy"), systemImage: copied ? "checkmark" : "doc.on.doc") }
                         .buttonStyle(PillButtonStyle(compact: true))
-                    Button { model.saveNote(Note(text: item.text)); UINotificationFeedbackGenerator().notificationOccurred(.success) } label: {
-                        Label(L("Do notatki", "To note"), systemImage: "note.text.badge.plus").font(.subheadline.weight(.semibold))
+                    // Shows "Added" once this text is in Notes, and never saves it twice.
+                    let added = model.notes.contains { $0.text == item.text }
+                    Button {
+                        guard !added else { return }
+                        model.saveNote(Note(text: item.text))
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    } label: {
+                        Label(added ? L("Dodano", "Added") : L("Do notatki", "To note"), systemImage: added ? "checkmark" : "note.text.badge.plus")
+                            .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 14).frame(height: 34)
-                            .background(Color.primary.opacity(0.07), in: Capsule())
+                            .background(Color.primary.opacity(added ? 0.04 : 0.07), in: Capsule())
+                            .foregroundStyle(added ? Color.secondary : Color.primary)
                     }
                     .buttonStyle(.plain)
+                    .disabled(added)
+                    .animation(.easeOut(duration: 0.15), value: added)
                     Button(role: .destructive) { Store.shared.deleteHistory(item.ts); model.reload() } label: {
                         Label(L("Usuń", "Delete"), systemImage: "trash").font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 14).frame(height: 34)
