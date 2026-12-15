@@ -106,7 +106,4 @@
     <string name="kb_cancel">Cancel</string>
     <string name="kb_done">Done</string>
     <string name="kb_tap_done">Listening… tap ✓ when you\'re done</string>
-    <string name="pill_cancel">Stop and discard</string>
-    <string name="pill_done">Finish and insert the text</string>
-    <string name="pill_cancelled">Cancelled</string>
 </resources>
