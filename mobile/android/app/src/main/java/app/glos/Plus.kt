@@ -155,7 +155,7 @@ private fun planName(a: MainActivity, plan: String): String = when (plan) {
 private fun usageText(a: MainActivity, i: PlanInfo): String {
     val t = a::t
     val limit = i.limit ?: return t("Za darmo i bez limitu w czasie bety", "Free and unlimited during the beta")
-    val loc = Locale(t("pl", "en"))
+    val loc = Locale(UIText.language(a))
     val date = i.resets?.let { DateTimeFormatter.ofPattern("d MMMM", loc).withZone(ZoneId.systemDefault()).format(it) } ?: ""
     val n = String.format(loc, "%,d", i.words); val l = String.format(loc, "%,d", limit)
     var s = when (i.period) {

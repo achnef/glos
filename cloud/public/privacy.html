@@ -176,14 +176,13 @@ td{color:var(--ink-2)}
   var params = new URLSearchParams(location.search), lang = "pl";
   try { lang = params.get("lang") || localStorage.getItem("glos-lang") || ((navigator.language || "pl").indexOf("pl") === 0 ? "pl" : "en"); } catch (e) {}
   function apply(l){
-    lang = l === "en" ? "en" : "pl";
+    lang = l === "pl" ? "pl" : "en";
     document.documentElement.lang = lang;
     document.title = lang === "en" ? "Privacy policy · Głos" : "Polityka prywatności · Głos";
     document.querySelectorAll("[data-lang-block]").forEach(function(a){ a.classList.toggle("hidden", a.dataset.langBlock !== lang); });
     document.querySelectorAll(".lang button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
-    try { localStorage.setItem("glos-lang", lang); } catch (e) {}
   }
-  document.querySelectorAll(".lang button").forEach(function(b){ b.onclick = function(){ apply(b.dataset.lang); }; });
+  document.querySelectorAll(".lang button").forEach(function(b){ b.onclick = function(){ apply(b.dataset.lang); try { localStorage.setItem("glos-lang", lang); } catch (e) {} }; });
   apply(lang);
 })();
 </script>

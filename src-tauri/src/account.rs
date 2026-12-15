@@ -135,8 +135,9 @@ pub fn sign_up(
 
 /// Emails a sign-in link; [`verify_code`] then waits until it is tapped (on any device).
 pub fn send_code(settings: &Settings, email: &str) -> Result<(), String> {
-    let lang = if settings.ui_language.starts_with("en") {
-        "en"
+    // The sign-in page opens in the app's language.
+    let lang = if crate::languages::is_known(&settings.ui_language) {
+        settings.ui_language.as_str()
     } else {
         "pl"
     };

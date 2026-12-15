@@ -780,7 +780,7 @@ struct SettingsView: View {
                     .listRowBackground(Color.sheet)
                     Section {
                         ForEach(Languages.available, id: \.self) { code in
-                            Toggle(Languages.name(code, polish: isPolishUI), isOn: Binding(
+                            Toggle(Languages.name(code), isOn: Binding(
                                 get: { spoken.contains(code) },
                                 set: { on in
                                     var next = spoken.filter { $0 != code }
@@ -793,7 +793,7 @@ struct SettingsView: View {
                         }
                         Picker(L("Rozpoznawanie", "Recognition"), selection: $language) {
                             Text(L("Automatycznie", "Automatic")).tag("auto")
-                            ForEach(spoken, id: \.self) { Text(Languages.name($0, polish: isPolishUI)).tag($0) }
+                            ForEach(spoken, id: \.self) { Text(Languages.name($0)).tag($0) }
                         }
                         .onChange(of: language) { v in Shared.language = v; model.pushSettings() }
                     } header: { Text(L("Języki, którymi mówisz", "Languages you speak")) } footer: {

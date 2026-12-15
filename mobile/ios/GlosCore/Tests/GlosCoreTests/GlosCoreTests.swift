@@ -358,4 +358,26 @@ final class LevelTests: XCTestCase {
         XCTAssertEqual(silence.withUnsafeBufferPointer { Wav.level($0) }, 0)
         XCTAssertGreaterThan(speech.withUnsafeBufferPointer { Wav.level($0) }, 0.3)
     }
+
+    func testUITextTranslations() {
+        XCTAssertEqual(UIText.translate("Cancel", to: "de"), "Abbrechen")
+        XCTAssertEqual(UIText.translate("12 of 2,000 words this week", to: "de"), "12 von 2,000 Wörtern diese Woche")
+        XCTAssertEqual(UIText.translate("Done · 5 words · 1.2 s", to: "fr"), "Terminé · mots : 5 · 1.2 s")
+        XCTAssertEqual(UIText.translate("Dictating 3 days in a row", to: "uk"), "Днів поспіль із диктуванням: 3")
+        XCTAssertEqual(UIText.translate("Hello Anna,\nplease find the December invoice attached. Payment is due in 14 days.\nBest regards", to: "de"),
+                       "Hallo Anna,\nanbei die Rechnung für Dezember. Zahlbar innerhalb von 14 Tagen.\nViele Grüße")
+        XCTAssertEqual(UIText.translate("Not in the table", to: "de"), "Not in the table")
+        XCTAssertEqual(UIText.translate("Cancel", to: "xx"), "Cancel")
+    }
+
+    func testNewerLanguagesAreDetected() {
+        let all = Languages.available
+        XCTAssertEqual(Languages.detect("Ich bin in zehn Minuten da, aber wir müssen noch die Präsentation fertig machen", among: all), "de")
+        XCTAssertEqual(Languages.detect("Привіт, я буду за десять хвилин, дякую що чекаєте", among: all), "uk")
+        XCTAssertEqual(Languages.detect("Ahoj, budu tam za deset minut, ale ještě musím dokončit prezentaci, díky", among: all), "cs")
+        XCTAssertEqual(Languages.detect("Ahoj, budem tam o desať minút, ale ešte musím dokončiť prezentáciu, ďakujem", among: all), "sk")
+        XCTAssertEqual(Languages.detect("Cześć, będę za dziesięć minut, ale jeszcze muszę skończyć prezentację, dzięki", among: all), "pl")
+        XCTAssertEqual(Languages.name("de", ui: "en"), "German")
+        XCTAssertEqual(Languages.name("de", ui: "pl"), "Niemiecki")
+    }
 }

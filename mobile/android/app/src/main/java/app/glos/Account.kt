@@ -18,6 +18,7 @@ class AuthError(val kind: Kind, message: String) : Exception(message) {
  * All calls block: use them off the main thread.
  */
 class Account(context: Context) {
+    private val appContext = context.applicationContext
     private val p = context.applicationContext.getSharedPreferences("glos_account", Context.MODE_PRIVATE)
     private val prefs = Prefs(context)
 
@@ -73,7 +74,7 @@ class Account(context: Context) {
 
     /** Emails a sign-in link. Once it is tapped (on any device), [verifyCode] finishes signing in here. */
     fun sendCode(email: String) {
-        val (code, body) = auth("link", JSONObject().put("email", email).put("lang", if (prefs.language == "en") "en" else "pl"))
+        val (code, body) = auth("link", JSONObject().put("email", email).put("lang", UIText.language(appContext)))
         if (code !in 200..299) throw AuthError(AuthError.Kind.OTHER, "error $code")
         p.edit().putString("link_sid", JSONObject(body).optString("sid")).apply()
     }

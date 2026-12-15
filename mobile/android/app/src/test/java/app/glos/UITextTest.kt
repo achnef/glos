@@ -1,0 +1,34 @@
+package app.glos
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+class UITextTest {
+    private val tsv = File("src/main/res/raw/ui_text.tsv").readText()
+    private fun tr(en: String, lang: String) = UIText.translate(tsv, en, lang)
+
+    @Test
+    fun exactAndTemplates() {
+        assertEquals("Abbrechen", tr("Cancel", "de"))
+        assertEquals("12 von 2,000 Wörtern diese Woche", tr("12 of 2,000 words this week", "de"))
+        assertEquals("Hotové kroky: 2 z 3", tr("2 of 3 steps done", "sk"))
+        assertEquals("Hallo Anna,\nanbei die Rechnung für Dezember. Zahlbar innerhalb von 14 Tagen.\nViele Grüße",
+            tr("Hello Anna,\nplease find the December invoice attached. Payment is due in 14 days.\nBest regards", "de"))
+    }
+
+    @Test
+    fun fallsBackToEnglish() {
+        assertEquals("Not in the table", tr("Not in the table", "de"))
+        assertEquals("Cancel", tr("Cancel", "xx"))
+    }
+
+    @Test
+    fun newerLanguagesAreDetected() {
+        val all = Languages.AVAILABLE
+        assertEquals("de", Languages.detect("Ich bin in zehn Minuten da, aber wir müssen noch die Präsentation fertig machen", all))
+        assertEquals("uk", Languages.detect("Привіт, я буду за десять хвилин, дякую що чекаєте", all))
+        assertEquals("cs", Languages.detect("Ahoj, budu tam za deset minut, ale ještě musím dokončit prezentaci, díky", all))
+        assertEquals("pl", Languages.detect("Cześć, będę za dziesięć minut, ale jeszcze muszę skończyć prezentację, dzięki", all))
+    }
+}

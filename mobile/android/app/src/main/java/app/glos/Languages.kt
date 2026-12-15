@@ -7,17 +7,15 @@ package app.glos
  * Same rules as the iPhone app (GlosCore/Languages.swift).
  */
 object Languages {
-    /** Languages people can choose today. French, Dutch, Spanish and Italian are added once their cleanup is tested. */
-    val AVAILABLE = listOf("pl", "en")
+    /** Languages people can choose (Polish and English first; the rest are newer and less tested). */
+    val AVAILABLE = listOf("pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl")
 
     /** Every language the speech side understands, so a setting from a newer app version still works. */
-    val KNOWN = setOf("pl", "en", "fr", "nl", "es", "it")
+    val KNOWN = AVAILABLE.toSet()
 
-    fun name(code: String, polish: Boolean): String = (if (polish) mapOf(
-        "pl" to "Polski", "en" to "Angielski", "fr" to "Francuski", "nl" to "Niderlandzki", "es" to "Hiszpański", "it" to "Włoski",
-    ) else mapOf(
-        "pl" to "Polish", "en" to "English", "fr" to "French", "nl" to "Dutch", "es" to "Spanish", "it" to "Italian",
-    ))[code] ?: code.uppercase()
+    /** The language's name in the app's language ("Ukrainian", "Ukraiński", "Ukrainisch"…). */
+    fun name(code: String, ui: String): String =
+        java.util.Locale(code).getDisplayLanguage(java.util.Locale(ui)).replaceFirstChar { it.uppercase() }.ifEmpty { code.uppercase() }
 
     private val STOPWORDS = mapOf(
         "pl" to setOf("i", "w", "z", "na", "nie", "się", "to", "że", "jest", "do", "jak", "ale", "co", "tak", "już", "jestem", "mam", "czy", "jeszcze", "bardzo", "dzięki", "dziękuję", "być", "był", "była", "ten", "ta", "tego", "mnie", "ci", "go", "od", "po", "za", "o", "dla", "który", "może", "wszystko", "też", "teraz"),
@@ -26,13 +24,23 @@ object Languages {
         "nl" to setOf("de", "het", "een", "en", "is", "ik", "je", "niet", "van", "dat", "op", "met", "voor", "zijn", "maar", "wat", "ook", "dank", "hoe", "ja", "nee", "we"),
         "es" to setOf("el", "la", "los", "las", "y", "es", "un", "una", "que", "de", "en", "no", "por", "para", "con", "pero", "gracias", "hola", "sí", "yo", "tú", "muy", "está"),
         "it" to setOf("il", "lo", "la", "gli", "le", "e", "è", "un", "una", "che", "di", "non", "per", "con", "ma", "grazie", "ciao", "sono", "sì", "io", "tu", "molto", "anche"),
+        "uk" to setOf("і", "в", "у", "на", "не", "що", "це", "з", "та", "як", "але", "так", "я", "ти", "ми", "ви", "він", "вона", "вони", "мене", "до", "по", "за", "від", "для", "вже", "ще", "дуже", "дякую", "привіт", "бути", "є", "був", "було", "тут", "там", "коли", "чи"),
+        "cs" to setOf("a", "je", "se", "na", "to", "že", "v", "ve", "s", "z", "ale", "jak", "co", "jsem", "jsi", "není", "by", "byl", "být", "mám", "ten", "také", "taky", "už", "ještě", "děkuji", "díky", "ahoj", "prosím", "tak", "jo", "ano", "protože", "který"),
+        "sk" to setOf("a", "je", "sa", "na", "to", "že", "v", "vo", "s", "z", "ale", "ako", "čo", "som", "si", "nie", "by", "bol", "byť", "mám", "ten", "tá", "tiež", "už", "ešte", "ďakujem", "vďaka", "ahoj", "prosím", "tak", "áno", "pretože", "ktorý"),
+        "de" to setOf("der", "die", "das", "und", "ist", "ich", "du", "nicht", "ein", "eine", "zu", "mit", "auf", "für", "aber", "was", "wir", "sie", "es", "ja", "nein", "danke", "bitte", "hallo", "auch", "noch", "sehr", "wie", "den", "dem", "im"),
+        "pt" to setOf("o", "a", "os", "as", "e", "é", "um", "uma", "que", "de", "do", "da", "em", "não", "para", "com", "mas", "obrigado", "obrigada", "olá", "eu", "você", "muito", "está", "isso", "também", "sim"),
     )
 
     private val LETTERS = mapOf(
         "pl" to "ąćęłńśźż".toSet(),
-        "fr" to "çœêèàùâîôû".toSet(),
+        "fr" to "œùîû".toSet(),
         "es" to "ñ¿¡".toSet(),
         "it" to "òì".toSet(),
+        "pt" to "ãõ".toSet(),
+        "de" to "ßöü".toSet(),
+        "cs" to "řůě".toSet(),
+        "sk" to "ľĺŕ".toSet(),
+        "uk" to "іїєґабвгдежзийклмнопрстуфхцчшщьюя".toSet(),
     )
 
     /** The language a finished dictation was in, among the person's languages. Null when unclear. */

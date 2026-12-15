@@ -1,7 +1,7 @@
 import { mistralKey, MISTRAL } from "./common.js";
 
 /** Languages the apps may send as the speech hint (their main or forced language). */
-const KNOWN_LANGUAGES = new Set(["pl", "en", "fr", "nl", "es", "it"]);
+const KNOWN_LANGUAGES = new Set(["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"]);
 
 /** Speech to text through Mistral. Newest model first (Voxtral 3 supports Polish); falls back if the account can't use it. */
 /** Turns the app's "vocab" field (one term per line) into at most 100 short terms for context biasing. */

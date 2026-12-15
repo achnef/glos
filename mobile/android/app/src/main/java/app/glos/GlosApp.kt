@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -621,9 +623,9 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
         item {
             Section {
                 Text(t("Języki, którymi mówisz", "Languages you speak"), style = MaterialTheme.typography.titleMedium)
-                val polish = t("pl", "en") == "pl"
+                val ui = UIText.language(a)
                 Languages.AVAILABLE.forEach { code ->
-                    ToggleRow(Languages.name(code, polish), code in spoken) { on ->
+                    ToggleRow(Languages.name(code, ui), code in spoken) { on ->
                         val next = Languages.AVAILABLE.filter { (it in spoken && it != code) || (on && it == code) }
                         if (next.isNotEmpty()) {
                             spoken = next; a.prefs.spokenLanguages = next
@@ -632,8 +634,11 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                     }
                 }
                 Text(t("Rozpoznawanie", "Recognition"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    val opts = listOf("auto" to t("Auto", "Auto")) + spoken.map { it to it.uppercase() }
+                val opts = listOf("auto" to t("Auto", "Auto")) + spoken.map { it to it.uppercase() }
+                // With many languages the row scrolls sideways instead of squeezing the buttons.
+                SingleChoiceSegmentedButtonRow(
+                    (if (opts.size > 4) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()).padding(top = 8.dp)
+                ) {
                     opts.forEachIndexed { i, (id, label) ->
                         SegmentedButton(selected = lang == id, onClick = { lang = id; a.prefs.language = id; a.background { a.account.pushSettings() } }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
                     }

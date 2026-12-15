@@ -14,3 +14,6 @@ export function mistralKey(): string | null {
 }
 
 export { authorize as checkAuth } from "./auth.js";
+
+/** Languages the website and apps are translated into (sign-in links and the waitlist remember it). */
+export const UI_LANGS = new Set(["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"]);

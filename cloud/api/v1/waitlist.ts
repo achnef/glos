@@ -1,4 +1,4 @@
-import { json } from "../../lib/common.js";
+import { UI_LANGS, json } from "../../lib/common.js";
 import { cmd, redis } from "../../lib/redis.js";
 
 // Website waitlist. Emails are stored in Upstash Redis (Vercel Marketplace → Upstash for Redis).
@@ -18,7 +18,7 @@ export async function POST(req: Request): Promise<Response> {
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!EMAIL.test(email) || email.length > 254) return json({ error: "invalid email" }, 400);
-  const lang = body.lang === "en" ? "en" : "pl";
+  const lang = UI_LANGS.has(String(body.lang)) ? String(body.lang) : "pl";
 
   const db = redis();
   if (!db) return json({ error: "waitlist not configured" }, 503);

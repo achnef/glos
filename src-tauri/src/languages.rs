@@ -3,10 +3,10 @@
 //! while the other spoken languages still come through when clearly spoken.
 //! Same rules as the phone apps (GlosCore/Languages.swift, Languages.kt).
 
-/// Languages people can choose today; French, Dutch, Spanish and Italian follow once their cleanup is tested.
-pub const AVAILABLE: [&str; 2] = ["pl", "en"];
+/// Languages people can choose (Polish and English first; the rest are newer and less tested).
+pub const AVAILABLE: [&str; 11] = ["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"];
 /// Every language the speech side understands.
-pub const KNOWN: [&str; 6] = ["pl", "en", "fr", "nl", "es", "it"];
+pub const KNOWN: [&str; 11] = AVAILABLE;
 
 pub fn is_known(code: &str) -> bool {
     KNOWN.contains(&code)
@@ -20,6 +20,11 @@ fn stopwords(lang: &str) -> &'static [&'static str] {
         "nl" => &["de", "het", "een", "en", "is", "ik", "je", "niet", "van", "dat", "op", "met", "voor", "zijn", "maar", "wat", "ook", "dank", "hoe", "ja", "nee", "we"],
         "es" => &["el", "la", "los", "las", "y", "es", "un", "una", "que", "de", "en", "no", "por", "para", "con", "pero", "gracias", "hola", "sí", "yo", "tú", "muy", "está"],
         "it" => &["il", "lo", "la", "gli", "le", "e", "è", "un", "una", "che", "di", "non", "per", "con", "ma", "grazie", "ciao", "sono", "sì", "io", "tu", "molto", "anche"],
+        "uk" => &["і", "в", "у", "на", "не", "що", "це", "з", "та", "як", "але", "так", "я", "ти", "ми", "ви", "він", "вона", "вони", "мене", "до", "по", "за", "від", "для", "вже", "ще", "дуже", "дякую", "привіт", "бути", "є", "був", "було", "тут", "там", "коли", "чи"],
+        "cs" => &["a", "je", "se", "na", "to", "že", "v", "ve", "s", "z", "ale", "jak", "co", "jsem", "jsi", "není", "by", "byl", "být", "mám", "ten", "také", "taky", "už", "ještě", "děkuji", "díky", "ahoj", "prosím", "tak", "jo", "ano", "protože", "který"],
+        "sk" => &["a", "je", "sa", "na", "to", "že", "v", "vo", "s", "z", "ale", "ako", "čo", "som", "si", "nie", "by", "bol", "byť", "mám", "ten", "tá", "tiež", "už", "ešte", "ďakujem", "vďaka", "ahoj", "prosím", "tak", "áno", "pretože", "ktorý"],
+        "de" => &["der", "die", "das", "und", "ist", "ich", "du", "nicht", "ein", "eine", "zu", "mit", "auf", "für", "aber", "was", "wir", "sie", "es", "ja", "nein", "danke", "bitte", "hallo", "auch", "noch", "sehr", "wie", "den", "dem", "im"],
+        "pt" => &["o", "a", "os", "as", "e", "é", "um", "uma", "que", "de", "do", "da", "em", "não", "para", "com", "mas", "obrigado", "obrigada", "olá", "eu", "você", "muito", "está", "isso", "também", "sim"],
         _ => &[],
     }
 }
@@ -27,9 +32,14 @@ fn stopwords(lang: &str) -> &'static [&'static str] {
 fn letters(lang: &str) -> &'static str {
     match lang {
         "pl" => "ąćęłńśźż",
-        "fr" => "çœêèàùâîôû",
+        "fr" => "œùîû",
         "es" => "ñ¿¡",
         "it" => "òì",
+        "pt" => "ãõ",
+        "de" => "ßöü",
+        "cs" => "řůě",
+        "sk" => "ľĺŕ",
+        "uk" => "іїєґабвгдежзийклмнопрстуфхцчшщьюя",
         _ => "",
     }
 }
@@ -137,5 +147,22 @@ mod tests {
             r = record(Some("pl".into()), &r);
         }
         assert_eq!(r.len(), 20);
+    }
+
+    #[test]
+    fn detects_the_newer_languages() {
+        let all: Vec<String> = AVAILABLE.iter().map(|s| s.to_string()).collect();
+        let cases = [
+            ("de", "Ich bin in zehn Minuten da, aber wir müssen noch die Präsentation fertig machen"),
+            ("uk", "Привіт, я буду за десять хвилин, дякую що чекаєте"),
+            ("cs", "Ahoj, budu tam za deset minut, ale ještě musím dokončit prezentaci, díky"),
+            ("sk", "Ahoj, budem tam o desať minút, ale ešte musím dokončiť prezentáciu, ďakujem"),
+            ("pt", "Olá, chego em dez minutos, mas ainda não terminei a apresentação, obrigado"),
+            ("es", "Hola, llego en diez minutos pero todavía no está lista la presentación, gracias"),
+            ("pl", "Cześć, będę za dziesięć minut, ale jeszcze muszę skończyć prezentację, dzięki"),
+        ];
+        for (lang, text) in cases {
+            assert_eq!(detect(text, &all).as_deref(), Some(lang), "{text}");
+        }
     }
 }

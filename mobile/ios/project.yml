@@ -39,7 +39,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: pl
-        CFBundleLocalizations: [pl, en]
+        CFBundleLocalizations: [pl, en, uk, cs, sk, de, es, fr, it, pt, nl]
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         NSSupportsLiveActivities: true

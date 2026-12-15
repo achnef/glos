@@ -4,17 +4,16 @@ import Foundation
 /// The speech model then gets that main language as a hint ("expect Polish"), which keeps names like
 /// "Bydgoszcz" Polish, while the other spoken languages still come through when clearly spoken.
 public enum Languages {
-    /// Languages people can choose today. French, Dutch, Spanish and Italian are added here (with their
-    /// stopwords below) once their cleanup is tested.
-    public static let available = ["pl", "en"]
+    /// Languages people can choose (Polish and English first; the rest are newer and less tested).
+    public static let available = ["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"]
 
     /// Every language the speech side understands, so a setting from a newer app version still works.
-    public static let known: Set<String> = ["pl", "en", "fr", "nl", "es", "it"]
+    public static let known: Set<String> = Set(available)
 
-    public static func name(_ code: String, polish: Bool) -> String {
-        let pl = ["pl": "Polski", "en": "Angielski", "fr": "Francuski", "nl": "Niderlandzki", "es": "Hiszpański", "it": "Włoski"]
-        let en = ["pl": "Polish", "en": "English", "fr": "French", "nl": "Dutch", "es": "Spanish", "it": "Italian"]
-        return (polish ? pl : en)[code] ?? code.uppercased()
+    /// The language's name in the app's language ("Ukrainian", "Ukraiński", "Ukrainisch"…).
+    public static func name(_ code: String, ui: String = uiLanguage) -> String {
+        let n = Locale(identifier: ui).localizedString(forLanguageCode: code) ?? code.uppercased()
+        return n.prefix(1).uppercased() + n.dropFirst()
     }
 
     /// Short, very common words that tell languages apart in a dictated sentence.
@@ -25,14 +24,24 @@ public enum Languages {
         "nl": ["de", "het", "een", "en", "is", "ik", "je", "niet", "van", "dat", "op", "met", "voor", "zijn", "maar", "wat", "ook", "dank", "hoe", "ja", "nee", "we"],
         "es": ["el", "la", "los", "las", "y", "es", "un", "una", "que", "de", "en", "no", "por", "para", "con", "pero", "gracias", "hola", "sí", "yo", "tú", "muy", "está"],
         "it": ["il", "lo", "la", "gli", "le", "e", "è", "un", "una", "che", "di", "non", "per", "con", "ma", "grazie", "ciao", "sono", "sì", "io", "tu", "molto", "anche"],
+        "uk": ["і", "в", "у", "на", "не", "що", "це", "з", "та", "як", "але", "так", "я", "ти", "ми", "ви", "він", "вона", "вони", "мене", "до", "по", "за", "від", "для", "вже", "ще", "дуже", "дякую", "привіт", "бути", "є", "був", "було", "тут", "там", "коли", "чи"],
+        "cs": ["a", "je", "se", "na", "to", "že", "v", "ve", "s", "z", "ale", "jak", "co", "jsem", "jsi", "není", "by", "byl", "být", "mám", "ten", "také", "taky", "už", "ještě", "děkuji", "díky", "ahoj", "prosím", "tak", "jo", "ano", "protože", "který"],
+        "sk": ["a", "je", "sa", "na", "to", "že", "v", "vo", "s", "z", "ale", "ako", "čo", "som", "si", "nie", "by", "bol", "byť", "mám", "ten", "tá", "tiež", "už", "ešte", "ďakujem", "vďaka", "ahoj", "prosím", "tak", "áno", "pretože", "ktorý"],
+        "de": ["der", "die", "das", "und", "ist", "ich", "du", "nicht", "ein", "eine", "zu", "mit", "auf", "für", "aber", "was", "wir", "sie", "es", "ja", "nein", "danke", "bitte", "hallo", "auch", "noch", "sehr", "wie", "den", "dem", "im"],
+        "pt": ["o", "a", "os", "as", "e", "é", "um", "uma", "que", "de", "do", "da", "em", "não", "para", "com", "mas", "obrigado", "obrigada", "olá", "eu", "você", "muito", "está", "isso", "também", "sim"],
     ]
 
     /// Letters that only one of the languages uses.
     static let letters: [String: Set<Character>] = [
         "pl": ["ą", "ć", "ę", "ł", "ń", "ś", "ź", "ż"],
-        "fr": ["ç", "œ", "ê", "è", "à", "ù", "â", "î", "ô", "û"],
+        "fr": ["œ", "ù", "î", "û"],
         "es": ["ñ", "¿", "¡"],
         "it": ["ò", "ì"],
+        "pt": ["ã", "õ"],
+        "de": ["ß", "ö", "ü"],
+        "cs": ["ř", "ů", "ě"],
+        "sk": ["ľ", "ĺ", "ŕ"],
+        "uk": ["і", "ї", "є", "ґ", "а", "б", "в", "г", "д", "е", "ж", "з", "и", "й", "к", "л", "м", "н", "о", "п", "р", "с", "т", "у", "ф", "х", "ц", "ч", "ш", "щ", "ь", "ю", "я"],
     ]
 
     /// The language a finished dictation was in, among the person's languages. Nil when unclear.
