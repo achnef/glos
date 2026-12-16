@@ -8050,5 +8050,16 @@
   "it": "La tua ultima dettatura è pronta · tocca per inserirla",
   "pt": "O seu último ditado está pronto · toque para inserir",
   "nl": "Je laatste dictaat staat klaar · tik om in te voegen"
+ },
+ "Live preview unavailable. Your text appears after ✓": {
+  "uk": "Попередній перегляд наживо недоступний. Текст з’явиться після ✓",
+  "cs": "Živý náhled není k dispozici. Text se objeví po ✓",
+  "sk": "Živý náhľad nie je k dispozícii. Text sa zobrazí po ✓",
+  "de": "Live-Vorschau nicht verfügbar. Dein Text erscheint nach ✓",
+  "es": "Vista previa en directo no disponible. Tu texto aparecerá tras ✓",
+  "fr": "Aperçu en direct indisponible. Votre texte apparaîtra après ✓",
+  "it": "Anteprima dal vivo non disponibile. Il testo apparirà dopo ✓",
+  "pt": "Pré-visualização em direto indisponível. O texto aparece depois de ✓",
+  "nl": "Live voorbeeld niet beschikbaar. Je tekst verschijnt na ✓"
  }
 }

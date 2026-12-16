@@ -80,6 +80,13 @@ public enum Shared {
         set { defaults.set(newValue, forKey: "partial") }
     }
 
+    /// Live dictation: true when no word-by-word preview is running (no on-device recognition for the
+    /// language, or permission missing), so the keyboard can say the text comes after ✓ instead of staying blank.
+    public static var noLivePreview: Bool {
+        get { defaults.bool(forKey: "noLivePreview") }
+        set { defaults.set(newValue, forKey: "noLivePreview") }
+    }
+
     /// Send the dictionary to speech recognition as hints (Mistral calls this experimental outside English;
     /// switch off to compare). The dictionary still fixes spelling in the clean-up either way.
     public static var speechHints: Bool {
