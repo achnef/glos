@@ -751,6 +751,7 @@ struct SettingsView: View {
     @State private var language = Shared.language
     @State private var spoken = Shared.spokenLanguages
     @State private var saveHistory = Shared.saveHistory
+    @State private var speechHints = Shared.speechHints
     @State private var sessionMinutes = Shared.sessionMinutes
     @State private var code = Shared.code
     @State private var server = Shared.server
@@ -808,6 +809,15 @@ struct SettingsView: View {
                     } header: { Text(L("Sesja dyktowania", "Dictation session")) } footer: {
                         Text(L("Po tym czasie bez dyktowania mikrofon wyłącza się sam, żeby oszczędzać baterię. „Do wyłączenia” = otwierasz aplikację tylko po restarcie telefonu; wyłączysz ją z ekranu blokady. Po rozmowie lub Siri Głos wraca sam.",
                                "After this long without dictating, the mic turns off to save battery. \"Until I turn it off\" means you only open the app after restarting the phone; turn it off from the Lock Screen. Głos comes back by itself after calls or Siri."))
+                    }
+                    .listRowBackground(Color.sheet)
+                    Section {
+                        Toggle(L("Podpowiadaj słownik rozpoznawaniu mowy", "Use the dictionary as speech hints"), isOn: $speechHints)
+                            .tint(.success)
+                            .onChange(of: speechHints) { Shared.speechHints = $0 }
+                    } footer: {
+                        Text(L("Włączone: rozpoznawanie mowy dostaje Twoje słowa ze słownika jako podpowiedzi. Jeśli Głos często źle słyszy zwykłe słowa, wyłącz i porównaj. Słownik i tak poprawia pisownię przy porządkowaniu tekstu.",
+                               "On: speech recognition gets your dictionary words as hints. If Głos often mishears ordinary words, turn this off and compare. The dictionary still fixes spelling during clean-up."))
                     }
                     .listRowBackground(Color.sheet)
                     Section {

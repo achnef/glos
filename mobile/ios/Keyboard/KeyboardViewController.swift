@@ -100,7 +100,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         status.textAlignment = .center
         status.numberOfLines = 1
         status.adjustsFontSizeToFitWidth = true
-        status.minimumScaleFactor = 0.75
+        status.minimumScaleFactor = 0.6
         status.isUserInteractionEnabled = true
         status.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(statusTapped)))
 
@@ -339,8 +339,11 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
             // Release-to-text time, so testers can see and report how fast it is.
             let ms = Int(Date().timeIntervalSince(releasedAt) * 1000)
             Shared.lastLatencyMs = ms
-            let secs = String(format: "%.1f s", Double(ms) / 1000)
-            flash(L("Gotowe · \(n) \(polishWords(n)) · \(secs)", "Done · \(n) word\(n == 1 ? "" : "s") · \(secs)"), seconds: 5)
+            var secs = String(format: "%.1f s", Double(ms) / 1000)
+            // Where the time went (live words, speech, AI clean-up, network), so slow steps show up in tests.
+            let parts = TextRules.timingBreakdown(serverTiming: Shared.lastServerTiming, liveWaitMs: Shared.lastLiveWaitMs, totalMs: ms)
+            if !parts.isEmpty { secs += " (\(parts))" }
+            flash(L("Gotowe · \(n) \(polishWords(n)) · \(secs)", "Done · \(n) word\(n == 1 ? "" : "s") · \(secs)"), seconds: 8)
             updateAutoShift()
             return
         }

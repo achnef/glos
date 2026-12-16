@@ -76,6 +76,22 @@ public enum Shared {
         set { defaults.set(newValue, forKey: "partial") }
     }
 
+    /// Send the dictionary to speech recognition as hints (Mistral calls this experimental outside English;
+    /// switch off to compare). The dictionary still fixes spelling in the clean-up either way.
+    public static var speechHints: Bool {
+        get { defaults.object(forKey: "speech_hints") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "speech_hints") }
+    }
+    /// The server's Server-Timing header from the last dictation.
+    public static var lastServerTiming: String {
+        get { defaults.string(forKey: "last_server_timing") ?? "" }
+        set { defaults.set(newValue, forKey: "last_server_timing") }
+    }
+    /// How long the last dictation waited for the live (streamed) words after release, in milliseconds.
+    public static var lastLiveWaitMs: Int {
+        get { defaults.integer(forKey: "last_live_wait_ms") }
+        set { defaults.set(newValue, forKey: "last_live_wait_ms") }
+    }
     /// Release-to-text time of the last dictation, in milliseconds (shown on the keyboard; 0 = unknown).
     public static var lastLatencyMs: Int {
         get { defaults.integer(forKey: "last_latency_ms") }

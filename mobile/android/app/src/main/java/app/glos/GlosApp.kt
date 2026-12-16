@@ -612,6 +612,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
     var haptics by remember { mutableStateOf(a.prefs.haptics) }
     var bubbleOn by remember { mutableStateOf(a.prefs.bubbleEnabled) }
     var saveHistory by remember { mutableStateOf(a.prefs.saveHistory) }
+    var speechHints by remember { mutableStateOf(a.prefs.speechHints) }
     var showServer by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     val bubbleAllowed = remember(tick) { a.bubbleEnabled() }
@@ -717,6 +718,14 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                     if (kbOn) OutlinedButton(onClick = { a.pickKeyboard() }) { Text(t("Zmień klawiaturę", "Switch keyboard")) }
                     OutlinedButton(onClick = { a.openKeyboardSettings() }) { Text(if (kbOn) t("Ustawienia klawiatur", "Keyboard settings") else t("Włącz klawiaturę Głos", "Turn on the Głos keyboard")) }
                 }
+            }
+        }
+        item {
+            Section {
+                ToggleRow(t("Podpowiadaj słownik rozpoznawaniu mowy", "Use the dictionary as speech hints"), speechHints) { speechHints = it; a.prefs.speechHints = it }
+                Text(t("Włączone: rozpoznawanie mowy dostaje Twoje słowa ze słownika jako podpowiedzi. Jeśli Głos często źle słyszy zwykłe słowa, wyłącz i porównaj. Słownik i tak poprawia pisownię przy porządkowaniu tekstu.",
+                       "On: speech recognition gets your dictionary words as hints. If Głos often mishears ordinary words, turn this off and compare. The dictionary still fixes spelling during clean-up."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
         }
         item {

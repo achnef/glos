@@ -7962,5 +7962,60 @@
   "it": "Tutto pronto. Apri un’app, tocca un campo di testo e poi la bolla di Głos (bianca, con le barre) o il microfono sulla tastiera Głos.",
   "pt": "Tudo pronto. Abra uma app, toque num campo de texto e depois na bolha do Głos (branca, com barras) ou no microfone do teclado Głos.",
   "nl": "Alles klaar. Open een app, tik op een tekstveld en tik dan op de Głos-bubbel (wit, met streepjes) of de microfoon op het Głos-toetsenbord."
+ },
+ "Use the dictionary as speech hints": {
+  "uk": "Підказувати словник розпізнаванню мовлення",
+  "cs": "Napovídat slovník rozpoznávání řeči",
+  "sk": "Napovedať slovník rozpoznávaniu reči",
+  "de": "Wörterbuch als Hinweise für die Spracherkennung",
+  "es": "Usar el diccionario como pistas para el reconocimiento",
+  "fr": "Utiliser le dictionnaire comme indices pour la reconnaissance",
+  "it": "Usa il dizionario come suggerimenti per il riconoscimento",
+  "pt": "Usar o dicionário como pistas para o reconhecimento",
+  "nl": "Woordenlijst als hints voor spraakherkenning"
+ },
+ "On: speech recognition gets your dictionary words as hints. If Głos often mishears ordinary words, turn this off and compare. The dictionary still fixes spelling during clean-up.": {
+  "uk": "Увімкнено: розпізнавання мовлення отримує слова зі словника як підказки. Якщо Głos часто неправильно чує звичайні слова, вимкніть і порівняйте. Словник однаково виправляє написання під час упорядкування.",
+  "cs": "Zapnuto: rozpoznávání řeči dostává slova ze slovníku jako nápovědu. Pokud Głos často špatně slyší běžná slova, vypněte to a porovnejte. Slovník stejně opravuje pravopis při úpravě textu.",
+  "sk": "Zapnuté: rozpoznávanie reči dostáva slová zo slovníka ako nápovedu. Ak Głos často zle počuje bežné slová, vypnite to a porovnajte. Slovník aj tak opravuje pravopis pri úprave textu.",
+  "de": "An: Die Spracherkennung bekommt deine Wörterbuch-Einträge als Hinweise. Wenn Głos oft normale Wörter falsch hört, schalte es aus und vergleiche. Das Wörterbuch korrigiert die Schreibweise beim Aufräumen trotzdem.",
+  "es": "Activado: el reconocimiento de voz recibe las palabras de tu diccionario como pistas. Si Głos suele oír mal palabras normales, desactívalo y compara. El diccionario sigue corrigiendo la ortografía al ordenar el texto.",
+  "fr": "Activé : la reconnaissance vocale reçoit les mots de votre dictionnaire comme indices. Si Głos entend souvent mal des mots courants, désactivez et comparez. Le dictionnaire corrige quand même l’orthographe lors de la mise au propre.",
+  "it": "Attivo: il riconoscimento vocale riceve le parole del dizionario come suggerimenti. Se Głos sente spesso male parole comuni, disattivalo e confronta. Il dizionario corregge comunque l’ortografia durante il riordino.",
+  "pt": "Ligado: o reconhecimento de voz recebe as palavras do dicionário como pistas. Se o Głos ouvir mal palavras comuns com frequência, desligue e compare. O dicionário continua a corrigir a ortografia ao arrumar o texto.",
+  "nl": "Aan: spraakherkenning krijgt de woorden uit je woordenlijst als hints. Hoort Głos vaak gewone woorden verkeerd, zet dit dan uit en vergelijk. De woordenlijst verbetert de spelling bij het opruimen toch."
+ },
+ "live": {
+  "uk": "наживо",
+  "cs": "živě",
+  "sk": "naživo",
+  "de": "live",
+  "es": "en vivo",
+  "fr": "en direct",
+  "it": "dal vivo",
+  "pt": "em direto",
+  "nl": "live"
+ },
+ "speech": {
+  "uk": "мова",
+  "cs": "řeč",
+  "sk": "reč",
+  "de": "Sprache",
+  "es": "voz",
+  "fr": "voix",
+  "it": "voce",
+  "pt": "voz",
+  "nl": "spraak"
+ },
+ "net": {
+  "uk": "мережа",
+  "cs": "síť",
+  "sk": "sieť",
+  "de": "Netz",
+  "es": "red",
+  "fr": "réseau",
+  "it": "rete",
+  "pt": "rede",
+  "nl": "net"
  }
 }
