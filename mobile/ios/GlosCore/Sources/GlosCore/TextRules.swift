@@ -58,7 +58,7 @@ public enum TextRules {
         var s = "\(basePrompt)\nMode (\(style.rawValue)): \(style.prompt)\n\(tone?.rule ?? style.formality)"
         if speaksOtherLanguages(languages) { s += "\n" + otherLanguagesRule }
         let w = words.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.prefix(80)
-        if !w.isEmpty { s += "\nSpell these names and terms exactly like this (inflect them when grammar needs it): \(w.joined(separator: ", "))." }
+        if !w.isEmpty { s += "\nWhen the speaker says one of these names or terms, spell it exactly like this (inflect it when grammar needs it). Never put one of them in place of a different word the speaker said, and never add digits or symbols to a spoken word: \(w.joined(separator: ", "))." }
         return s
     }
 
