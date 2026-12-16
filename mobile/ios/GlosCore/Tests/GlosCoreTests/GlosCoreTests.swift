@@ -393,4 +393,15 @@ final class LevelTests: XCTestCase {
                        "live 0.4 · AI 1.0 · net 0.2")
         XCTAssertEqual(TextRules.timingBreakdown(serverTiming: "", liveWaitMs: 0, totalMs: 200), "")
     }
+
+    func testSpeechHintsUseLettersOnly() {
+        XCTAssertEqual(Personal.hint("Achref05"), "Achref")
+        XCTAssertEqual(Personal.hint("Kowalczyk"), "Kowalczyk")
+        XCTAssertNil(Personal.hint("S2S"))
+    }
+
+    func testSpokenHashtags() {
+        XCTAssertEqual(TextRules.spokenSymbols("Piękny dzień hashtag wakacje hasztag Gdańsk"), "Piękny dzień #wakacje #Gdańsk")
+        XCTAssertEqual(TextRules.spokenSymbols("Sunset # beach and 3 # 4"), "Sunset #beach and 3 # 4")
+    }
 }

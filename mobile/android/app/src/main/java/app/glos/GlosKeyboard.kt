@@ -56,6 +56,11 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     private var lastShiftTap = 0L
     private var lastSpaceAt = 0L
     private var releasedAt = 0L
+    /** Whether the keyboard is on screen. A dictation that finishes while it is away is kept, not lost. */
+    private var inputShown = false
+    /** A finished dictation the keyboard could not insert yet (screen turned off), and when. */
+    private var pendingText: String? = null
+    private var pendingAt = 0L
     private var lastWarmAt = 0L
 
     // Live dictation: pieces cut at pauses while you speak, transcribed in the background.
@@ -197,8 +202,10 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         if (root == null) return
+        inputShown = true
         if (!restarting) lastInserted = null
         if (state == State.IDLE) showIdle()
+        showPending()
         updateChips()
         // The globe key only makes sense when there is another keyboard to go to.
         keys.showGlobe = !(Build.VERSION.SDK_INT >= 28 && !shouldOfferSwitchingToNextInputMethod())
@@ -224,7 +231,10 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
-        if (state == State.RECORDING) cancelRecording()
+        inputShown = false
+        // The screen turned off or the person left the field mid-dictation: finish and keep the text
+        // (it used to be thrown away). It is offered again when the keyboard comes back.
+        if (state == State.RECORDING) finish()
         if (root != null) keys.cancel()
         super.onFinishInputView(finishingInput)
     }
@@ -377,6 +387,11 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         hidePanel()
         result.onSuccess { text ->
             if (text.isBlank()) { flash(getString(R.string.kb_nothing_heard)); return }
+            if (!inputShown) {
+                pendingText = text; pendingAt = SystemClock.elapsedRealtime()
+                copyToClipboard(text)
+                return
+            }
             val ic = currentInputConnection
             if (ic == null) {
                 copyToClipboard(text)
@@ -558,6 +573,22 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         wave.setActive(false)
         status.text = if (!Account(this).ready()) getString(R.string.kb_need_code) else ""
         if (!Account(this).ready()) statusAction = ::openApp
+    }
+
+    /** Offers a dictation that finished while the keyboard was away (kept for 10 minutes). */
+    private fun showPending() {
+        val text = pendingText ?: return
+        if (SystemClock.elapsedRealtime() - pendingAt > 600_000) { pendingText = null; return }
+        if (state != State.IDLE) return
+        setStatus(UIText.pick(this, "Ostatnie dyktowanie czeka · stuknij, by wstawić", "Your last dictation is ready · tap to insert")) {
+            pendingText = null
+            val ic = currentInputConnection ?: return@setStatus
+            val toInsert = TextRules.withLeadingSpace(ic.getTextBeforeCursor(1, 0), text)
+            ic.commitText(toInsert, 1)
+            lastInserted = toInsert
+            undoChip.visibility = View.VISIBLE
+            flash(UIText.pick(this, "Wstawiono", "Inserted"))
+        }
     }
 
     private fun setStatus(text: String, action: (() -> Unit)? = null) {

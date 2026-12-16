@@ -8017,5 +8017,38 @@
   "it": "rete",
   "pt": "rede",
   "nl": "net"
+ },
+ "Insert": {
+  "uk": "Вставити",
+  "cs": "Vložit",
+  "sk": "Vložiť",
+  "de": "Einfügen",
+  "es": "Insertar",
+  "fr": "Insérer",
+  "it": "Inserisci",
+  "pt": "Inserir",
+  "nl": "Invoegen"
+ },
+ "Your last dictation is ready": {
+  "uk": "Останнє диктування готове",
+  "cs": "Poslední diktování je připravené",
+  "sk": "Posledné diktovanie je pripravené",
+  "de": "Dein letztes Diktat ist bereit",
+  "es": "Tu último dictado está listo",
+  "fr": "Votre dernière dictée est prête",
+  "it": "La tua ultima dettatura è pronta",
+  "pt": "O seu último ditado está pronto",
+  "nl": "Je laatste dictaat staat klaar"
+ },
+ "Your last dictation is ready · tap to insert": {
+  "uk": "Останнє диктування готове · торкніться, щоб вставити",
+  "cs": "Poslední diktování je připravené · klepnutím vložíte",
+  "sk": "Posledné diktovanie je pripravené · ťuknutím vložíte",
+  "de": "Dein letztes Diktat ist bereit · tippen zum Einfügen",
+  "es": "Tu último dictado está listo · toca para insertarlo",
+  "fr": "Votre dernière dictée est prête · touchez pour l’insérer",
+  "it": "La tua ultima dettatura è pronta · tocca per inserirla",
+  "pt": "O seu último ditado está pronto · toque para inserir",
+  "nl": "Je laatste dictaat staat klaar · tik om in te voegen"
  }
 }

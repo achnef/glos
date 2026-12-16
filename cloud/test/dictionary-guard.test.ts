@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dictionaryWords, restoreUnspoken } from "../lib/dictionary-guard.ts";
+import { dictionaryWords, hintWords, restoreUnspoken } from "../lib/dictionary-guard.ts";
 
 const system = "You clean up dictated text.\nWhen the speaker says one of these names or terms, spell it exactly like this (inflect it when grammar needs it). Never put one of them in place of a different word the speaker said, and never add digits or symbols to a spoken word: Achref05, Kowalczyk, S2S.";
 
@@ -20,4 +20,9 @@ test("keeps the entry when it was actually said", () => {
 
 test("leaves plain-letter entries and other words alone", () => {
   assert.equal(restoreUnspoken("pan kowalczyk", "Pan Kowalczyk.", ["Kowalczyk", "S2S"]), "Pan Kowalczyk.");
+});
+
+
+test("speech hints send letters only, so Achref is not heard as Achref05", () => {
+  assert.deepEqual(hintWords(["Achref05", "Kowalczyk", "S2S", "e-mail", "achref", "Bielik"]), ["Achref", "Kowalczyk", "e-mail", "Bielik"]);
 });

@@ -25,6 +25,8 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     private let status = UILabel()
     private let langChip = UIButton(type: .system)
     private let undoChip = UIButton(type: .system)
+    /// "Insert": a dictation that finished while the keyboard was away (screen off, app switch).
+    private let pendingChip = UIButton(type: .system)
     private let mic = UIButton(type: .custom)
     private let keys = KeysView()
     private let panel = ListeningPanel()
@@ -61,6 +63,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         updateReturnKey()
         updateAutoShift()
         showIdle()
+        checkPending()
         if Shared.sessionAlive { DarwinBus.post(DarwinBus.warm) }
         if hasFullAccess && !webMicBroken { webMic.prepare(in: view) }
     }
@@ -72,8 +75,22 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        if state == .listening {
-            if usingInPlace { webMic.stop(); inPlace.cancel() } else { DarwinBus.post(DarwinBus.cancel) }
+        // The screen turned off or the person switched apps mid-dictation: finish the dictation and keep
+        // the text, so the keyboard can offer it when it comes back (it used to be thrown away).
+        if state == .listening || state == .writing {
+            if usingInPlace {
+                if state == .listening {
+                    webMic.stop()
+                    let style = Shared.style
+                    Task { @MainActor in
+                        let (text, _) = await self.inPlace.finish(style: style)
+                        if !text.isEmpty { Shared.pendingText = text }
+                    }
+                }
+            } else {
+                if state == .listening { DarwinBus.post(DarwinBus.stop) }
+                Shared.keepResultAfterId = lastResultId
+            }
             state = .idle; showKeys()
         }
         webMic.stop()
@@ -110,6 +127,10 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         undoChip.setTitle(L("Cofnij", "Undo"), for: .normal)
         undoChip.isHidden = true
         undoChip.addTarget(self, action: #selector(undo), for: .touchUpInside)
+        styleChip(pendingChip)
+        pendingChip.setTitle(L("Wstaw", "Insert"), for: .normal)
+        pendingChip.isHidden = true
+        pendingChip.addTarget(self, action: #selector(insertPending), for: .touchUpInside)
 
         mic.layer.cornerRadius = 18
         mic.accessibilityLabel = L("Mikrofon: przytrzymaj i mów", "Microphone: hold to talk")
@@ -117,7 +138,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         mic.addTarget(self, action: #selector(micUp), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         resetMic()
 
-        for v in [langChip, status, undoChip, mic] as [UIView] {
+        for v in [langChip, status, undoChip, pendingChip, mic] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             toolbar.addSubview(v)
         }
@@ -132,6 +153,9 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
             undoChip.trailingAnchor.constraint(equalTo: mic.leadingAnchor, constant: -8),
             undoChip.centerYAnchor.constraint(equalTo: toolbar.centerYAnchor),
             undoChip.heightAnchor.constraint(equalToConstant: 30),
+            pendingChip.trailingAnchor.constraint(equalTo: mic.leadingAnchor, constant: -8),
+            pendingChip.centerYAnchor.constraint(equalTo: toolbar.centerYAnchor),
+            pendingChip.heightAnchor.constraint(equalToConstant: 30),
             status.leadingAnchor.constraint(equalTo: langChip.trailingAnchor, constant: 8),
             status.trailingAnchor.constraint(equalTo: undoChip.leadingAnchor, constant: -8),
             status.centerYAnchor.constraint(equalTo: toolbar.centerYAnchor),
@@ -257,6 +281,8 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     }
 
     private func beginListeningUI(_ label: String) {
+        Shared.keepResultAfterId = -1
+        pendingChip.isHidden = true
         lastResultId = Shared.resultId
         lastInserted = nil
         undoChip.isHidden = true
@@ -295,7 +321,10 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
             let style = Shared.style
             Task { @MainActor in
                 let (text, err) = await self.inPlace.finish(style: style)
-                guard self.state == .writing else { return }
+                guard self.state == .writing else {
+                    if !text.isEmpty { Shared.pendingText = text; self.checkPending() }
+                    return
+                }
                 self.handleResult(text, err)
             }
         }
@@ -320,6 +349,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     }
 
     private func receiveResult() {
+        if Shared.keepResultAfterId >= 0 { checkPending(); return }
         guard Shared.resultId != lastResultId else { return }
         lastResultId = Shared.resultId
         guard state == .writing, !usingInPlace else { return }
@@ -492,6 +522,34 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
 
     // MARK: chips and status
 
+    /// Shows "Insert" when a dictation finished while the keyboard was away. Kept for 10 minutes.
+    private func checkPending() {
+        let after = Shared.keepResultAfterId
+        if after >= 0, Shared.resultId != after {
+            Shared.keepResultAfterId = -1
+            lastResultId = Shared.resultId
+            if !Shared.result.isEmpty { Shared.pendingText = Shared.result }
+        }
+        let text = Shared.pendingText
+        guard !text.isEmpty, state == .idle else { pendingChip.isHidden = true; return }
+        guard Date().timeIntervalSince1970 - Shared.pendingAt < 600 else { Shared.pendingText = ""; pendingChip.isHidden = true; return }
+        undoChip.isHidden = true
+        pendingChip.isHidden = false
+        setStatus(L("Ostatnie dyktowanie czeka", "Your last dictation is ready"))
+    }
+
+    @objc private func insertPending() {
+        let text = Shared.pendingText
+        Shared.pendingText = ""
+        pendingChip.isHidden = true
+        guard !text.isEmpty else { return }
+        let toInsert = TextRules.withLeadingSpace(before: textDocumentProxy.documentContextBeforeInput, text: text)
+        textDocumentProxy.insertText(toInsert)
+        lastInserted = toInsert
+        undoChip.isHidden = false
+        flash(L("Wstawiono", "Inserted"), seconds: 3)
+    }
+
     @objc private func undo() {
         guard let t = lastInserted else { return }
         if textDocumentProxy.documentContextBeforeInput?.hasSuffix(t) == true {
@@ -546,6 +604,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         } else {
             status.text = Shared.sessionAlive ? "" : L("Stuknij mikrofon, by włączyć Głos", "Tap the mic to start Głos")
         }
+        if !pendingChip.isHidden { status.text = L("Ostatnie dyktowanie czeka", "Your last dictation is ready") }
     }
 
     private func setStatus(_ text: String) {

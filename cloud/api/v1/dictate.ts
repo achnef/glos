@@ -2,7 +2,8 @@ import { json, mistralKey, MISTRAL } from "../../lib/common.js";
 import { addUsage, authorize, standing } from "../../lib/auth.js";
 import { pausedBody } from "../../lib/plans.js";
 import { rewriteText, speechToText, vocabList } from "../../lib/stt.js";
-import { dictionaryWords, restoreUnspoken } from "../../lib/dictionary-guard.js";
+import { dictionaryWords, hintWords, restoreUnspoken } from "../../lib/dictionary-guard.js";
+import { spokenSymbols } from "../../lib/spoken-symbols.js";
 
 const MAX_BYTES = 4_000_000;
 const MAX_SYSTEM = 12_000;
@@ -53,14 +54,15 @@ export async function POST(req: Request): Promise<Response> {
     if (!(file instanceof Blob)) return json({ error: "file missing" }, 400);
     if (file.size > MAX_BYTES) return json({ error: "audio too long" }, 413);
     const t0 = Date.now();
-    stt = await speechToText(file, String(form.get("language") || ""), vocabList(String(form.get("vocab") || "")));
+    stt = await speechToText(file, String(form.get("language") || ""), hintWords(vocabList(String(form.get("vocab") || ""))));
     sttMs = Date.now() - t0;
   }
   const t0 = Date.now() - sttMs;
   if ("status" in stt) return json({ error: `speech service error ${stt.status}` }, 502);
   const words = stt.text.split(/\s+/).filter(Boolean).length;
   const prefix = String(form.get("prefix") || "").slice(0, 20_000).trim();
-  const full = [prefix, stt.text.trim()].filter(Boolean).join(" ");
+  // Spoken symbols ("hashtag summer" → "#summer") apply with or without the AI clean-up.
+  const full = spokenSymbols([prefix, stt.text.trim()].filter(Boolean).join(" "));
   const fullWords = full.split(/\s+/).filter(Boolean).length;
   const system = String(form.get("system") || "").slice(0, MAX_SYSTEM);
 
@@ -69,7 +71,7 @@ export async function POST(req: Request): Promise<Response> {
   // Short dictations need no AI pass.
   const rewritten = system && fullWords >= REWRITE_MIN_WORDS ? await rewriteText(system, full).catch(() => null) : null;
   // A dictionary entry like "Achref05" must not replace a plain spoken "Achref".
-  const rewrite = rewritten ? restoreUnspoken(full, rewritten, dictionaryWords(vocabList(String(form.get("vocab") || "")), system)) : null;
+  const rewrite = rewritten ? spokenSymbols(restoreUnspoken(full, rewritten, dictionaryWords(vocabList(String(form.get("vocab") || "")), system))) : null;
   await usage;
   const rewriteMs = Date.now() - t0 - sttMs;
   // Timing only (never the audio or text), so latency shows up in the Vercel logs.

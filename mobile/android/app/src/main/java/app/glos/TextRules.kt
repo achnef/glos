@@ -95,6 +95,13 @@ Rules:
         return snippets.firstOrNull { norm(it.first) == t && it.second.isNotBlank() }?.second
     }
 
+    private val HASHTAG_WORD = Regex("""(?<![\p{L}\p{N}#])(?:hash[\s-]?tag|hasz[\s-]?tag|hasz[\s-]?teg|hesz[\s-]?tag|hasztagiem|hashtagiem)\s*[,:]?\s+([\p{L}\p{N}_]+)""", RegexOption.IGNORE_CASE)
+    private val LOOSE_HASH = Regex("""(^|[\s(])#\s+(\p{L}[\p{L}\p{N}_]*)""")
+
+    /** Spoken symbols for social posts: "hashtag summer" → "#summer". Same rule as cloud/lib/spoken-symbols.ts. */
+    fun spokenSymbols(text: String): String =
+        text.replace(HASHTAG_WORD) { "#" + it.groupValues[1] }.replace(LOOSE_HASH) { it.groupValues[1] + "#" + it.groupValues[2] }
+
     /** Whole-word, case-insensitive replacements ("glos" → "Głos"). */
     fun applyReplacements(text: String, pairs: List<Pair<String, String>>): String {
         var out = text

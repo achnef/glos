@@ -51,7 +51,7 @@ object Dictation {
                     base // the rewrite is a bonus: keep the plain transcript if it fails
                 }
             } else base
-            TextRules.applyReplacements(rewritten, data.replacements().map { it.from to it.to })
+            TextRules.spokenSymbols(TextRules.applyReplacements(rewritten, data.replacements().map { it.from to it.to }))
         }
         if (keepHistory && text.isNotBlank() && prefs.saveHistory) {
             data.addHistory(HistoryItem(System.currentTimeMillis(), appLabel(context, packageName), text, TextRules.wordCount(text), durationMs ?: Wav.durationMs(pcm.size)))
@@ -79,7 +79,18 @@ object Dictation {
         if (!Prefs(context).speechHints) return emptyList()
         val data = GlosData(context)
         return (data.words().map { it.word } + data.replacements().map { it.to })
-            .map { it.trim() }.filter { it.isNotEmpty() && it.length <= 80 }.distinctBy { it.lowercase() }.take(100)
+            .map { it.trim() }.mapNotNull { hint(it) }.filter { it.isNotEmpty() && it.length <= 80 }.distinctBy { it.lowercase() }.take(100)
+    }
+
+    /**
+     * A speech hint with digits or symbols ("Achref05") makes the speech model write it whenever it hears
+     * something close ("Achref"), so such entries are hinted by their leading letters, or not at all.
+     * Same rule as hintWords in cloud/lib/dictionary-guard.ts and Personal.hint on iPhone.
+     */
+    fun hint(word: String): String? {
+        if (word.all { it.isLetter() || it.isWhitespace() || it in "'’.-" }) return word
+        val stem = word.takeWhile { it.isLetter() }
+        return if (stem.length >= 2) stem else null
     }
 
     /** A streaming key from Głos Cloud, or null when streaming is off or unavailable. Call off the main thread. */

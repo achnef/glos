@@ -28,3 +28,17 @@ export function restoreUnspoken(said: string, rewrite: string, words: string[]):
   }
   return out;
 }
+
+/**
+ * Speech hints: an entry with digits or symbols ("Achref05", "S2S") makes the speech model write it
+ * whenever it hears something close ("Achref" → "Achref05"). Such entries are sent as their leading
+ * letters ("Achref"), or not at all when that is shorter than two letters.
+ */
+export function hintWords(vocab: string[]): string[] {
+  const out: string[] = [];
+  for (const w of vocab) {
+    const hint = /^[\p{L}\s'’.-]+$/u.test(w) ? w : w.match(/^\p{L}{2,}/u)?.[0];
+    if (hint && !out.some((o) => o.toLowerCase() === hint.toLowerCase())) out.push(hint);
+  }
+  return out;
+}

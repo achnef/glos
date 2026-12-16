@@ -31,4 +31,17 @@ class UITextTest {
         assertEquals("cs", Languages.detect("Ahoj, budu tam za deset minut, ale ještě musím dokončit prezentaci, díky", all))
         assertEquals("pl", Languages.detect("Cześć, będę za dziesięć minut, ale jeszcze muszę skończyć prezentację, dzięki", all))
     }
+
+    @Test
+    fun speechHintsUseLettersOnly() {
+        assertEquals("Achref", Dictation.hint("Achref05"))
+        assertEquals("Kowalczyk", Dictation.hint("Kowalczyk"))
+        assertEquals(null, Dictation.hint("S2S"))
+    }
+
+    @Test
+    fun spokenHashtags() {
+        assertEquals("Piękny dzień #wakacje #Gdańsk", TextRules.spokenSymbols("Piękny dzień hashtag wakacje hasztag Gdańsk"))
+        assertEquals("Sunset #beach and 3 # 4", TextRules.spokenSymbols("Sunset # beach and 3 # 4"))
+    }
 }

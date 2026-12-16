@@ -126,6 +126,19 @@ public enum Shared {
 
     /// The last dictation result. `resultId` grows by one each time, so the keyboard inserts each result once.
     public static var resultId: Int { defaults.integer(forKey: Key.resultId) }
+
+    /// The keyboard went away mid-dictation (screen off, app switch): the app's next result after this
+    /// id is kept for the keyboard to offer when it comes back. -1 when nothing is waiting.
+    public static var keepResultAfterId: Int {
+        get { defaults.object(forKey: "keep_result_after_id") as? Int ?? -1 }
+        set { defaults.set(newValue, forKey: "keep_result_after_id") }
+    }
+    /// A finished dictation that the keyboard could not insert yet, and when it was kept.
+    public static var pendingText: String {
+        get { defaults.string(forKey: "pending_text") ?? "" }
+        set { defaults.set(newValue, forKey: "pending_text"); defaults.set(Date().timeIntervalSince1970, forKey: "pending_at") }
+    }
+    public static var pendingAt: Double { defaults.double(forKey: "pending_at") }
     public static var result: String { defaults.string(forKey: Key.result) ?? "" }
     public static var error: String { defaults.string(forKey: Key.error) ?? "" }
 
