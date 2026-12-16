@@ -1,5 +1,7 @@
 import { json, mistralKey, MISTRAL } from "../../../lib/common.js";
 import { authorize, overAiLimit } from "../../../lib/auth.js";
+import { dictionaryWords, restoreUnspoken } from "../../../lib/dictionary-guard.js";
+import { inflectOn, inflectionRules, keepSpokenEndings } from "../../../lib/inflection.js";
 
 type Msg = { role: string; content: string };
 const MAX_CHARS = 24_000;
@@ -25,6 +27,13 @@ export async function POST(req: Request): Promise<Response> {
   if (!valid) return json({ error: "invalid messages" }, 400);
   if (messages.reduce((n, m) => n + m.content.length, 0) > MAX_CHARS) return json({ error: "text too long" }, 413);
 
+  // Trial (GLOS_INFLECT=1): when this is a dictation clean-up with dictionary words (the desktop app's
+  // rewrite step), dictionary words keep the grammatical ending the speaker used.
+  const sys = messages.find((m) => m.role === "system");
+  const said = messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
+  const dictWords = sys && inflectOn() ? dictionaryWords([], sys.content) : [];
+  if (sys && dictWords.length) sys.content = inflectionRules(sys.content, dictWords);
+
   const temperature = typeof body.temperature === "number" ? Math.min(Math.max(body.temperature, 0), 1) : 0.1;
   const r = await fetch(`${MISTRAL}/chat/completions`, {
     method: "POST",
@@ -38,6 +47,7 @@ export async function POST(req: Request): Promise<Response> {
   });
   if (!r.ok) return json({ error: `rewrite service error ${r.status}` }, 502);
   const data = (await r.json()) as { choices?: { message?: { content?: string } }[] };
-  const content = data.choices?.[0]?.message?.content ?? "";
+  const raw = data.choices?.[0]?.message?.content ?? "";
+  const content = dictWords.length && raw ? keepSpokenEndings(said, restoreUnspoken(said, raw, dictWords), dictWords) : raw;
   return json({ choices: [{ index: 0, message: { role: "assistant", content } }] });
 }

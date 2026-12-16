@@ -4,6 +4,7 @@ import { pausedBody } from "../../lib/plans.js";
 import { rewriteText, speechToText, vocabList } from "../../lib/stt.js";
 import { dictionaryWords, hintWords, restoreUnspoken } from "../../lib/dictionary-guard.js";
 import { spokenSymbols } from "../../lib/spoken-symbols.js";
+import { inflectOn, inflectionRules, keepSpokenEndings } from "../../lib/inflection.js";
 
 const MAX_BYTES = 4_000_000;
 const MAX_SYSTEM = 12_000;
@@ -64,14 +65,19 @@ export async function POST(req: Request): Promise<Response> {
   // Spoken symbols ("hashtag summer" → "#summer") apply with or without the AI clean-up.
   const full = spokenSymbols([prefix, stt.text.trim()].filter(Boolean).join(" "));
   const fullWords = full.split(/\s+/).filter(Boolean).length;
-  const system = String(form.get("system") || "").slice(0, MAX_SYSTEM);
+  const vocab = vocabList(String(form.get("vocab") || ""));
+  const appSystem = String(form.get("system") || "").slice(0, MAX_SYSTEM);
+  const dictWords = dictionaryWords(vocab, appSystem);
+  // Trial (GLOS_INFLECT=1): dictionary words keep the grammatical ending the speaker used.
+  const system = inflectionRules(appSystem, dictWords);
 
   // Usage is written while the rewrite runs, so it adds no waiting.
   const usage = addUsage(caller, words, plan).catch(() => undefined);
   // Short dictations need no AI pass.
   const rewritten = system && fullWords >= REWRITE_MIN_WORDS ? await rewriteText(system, full).catch(() => null) : null;
   // A dictionary entry like "Achref05" must not replace a plain spoken "Achref".
-  const rewrite = rewritten ? spokenSymbols(restoreUnspoken(full, rewritten, dictionaryWords(vocabList(String(form.get("vocab") || "")), system))) : null;
+  const restored = rewritten ? restoreUnspoken(full, rewritten, dictWords) : null;
+  const rewrite = restored ? spokenSymbols(inflectOn() ? keepSpokenEndings(full, restored, dictWords) : restored) : null;
   await usage;
   const rewriteMs = Date.now() - t0 - sttMs;
   // Timing only (never the audio or text), so latency shows up in the Vercel logs.
