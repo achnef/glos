@@ -1,7 +1,8 @@
 import { json, mistralKey, MISTRAL } from "../../lib/common.js";
 import { addUsage, authorize, standing } from "../../lib/auth.js";
 import { pausedBody } from "../../lib/plans.js";
-import { rewriteText, speechToText, vocabList } from "../../lib/stt.js";
+import { rewriteText, speechToTextGuarded, vocabList } from "../../lib/stt.js";
+import { parseLanguages } from "../../lib/language-guard.js";
 import { dictionaryWords, hintWords, restoreUnspoken } from "../../lib/dictionary-guard.js";
 import { spokenSymbols } from "../../lib/spoken-symbols.js";
 
@@ -46,7 +47,7 @@ export async function POST(req: Request): Promise<Response> {
   // Streaming dictation sends the finished "text" instead of audio: only the rewrite and the word count are left.
   const given = form.get("text");
   const file = form.get("file");
-  let stt: { text: string; model: string } | { status: number };
+  let stt: { text: string; model: string; retried?: string } | { status: number };
   let sttMs = 0;
   if (typeof given === "string" && !(file instanceof Blob)) {
     stt = { text: given.slice(0, 20_000), model: "realtime" };
@@ -54,7 +55,10 @@ export async function POST(req: Request): Promise<Response> {
     if (!(file instanceof Blob)) return json({ error: "file missing" }, 400);
     if (file.size > MAX_BYTES) return json({ error: "audio too long" }, 413);
     const t0 = Date.now();
-    stt = await speechToText(file, String(form.get("language") || ""), hintWords(vocabList(String(form.get("vocab") || ""))));
+    // "languages" (the person's spoken languages) and "hint" (their main one) let the server catch a wrong
+    // automatic language guess and transcribe again; see lib/language-guard.ts.
+    stt = await speechToTextGuarded(file, String(form.get("language") || ""), hintWords(vocabList(String(form.get("vocab") || ""))),
+      parseLanguages(String(form.get("languages") || "")), String(form.get("hint") || ""));
     sttMs = Date.now() - t0;
   }
   const t0 = Date.now() - sttMs;
@@ -76,7 +80,7 @@ export async function POST(req: Request): Promise<Response> {
   const rewriteMs = Date.now() - t0 - sttMs;
   // Timing only (never the audio or text), so latency shows up in the Vercel logs.
   const totalMs = Date.now() - start;
-  console.log(`dictate timing total_ms=${totalMs} auth_ms=${authMs} plan_ms=${planMs} stt_ms=${sttMs} rewrite_ms=${system && fullWords >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file instanceof Blob ? file.size : 0} system_chars=${system.length}`);
+  console.log(`dictate timing total_ms=${totalMs} auth_ms=${authMs} plan_ms=${planMs} stt_ms=${sttMs} rewrite_ms=${system && fullWords >= REWRITE_MIN_WORDS ? rewriteMs : 0} words=${words} bytes=${file instanceof Blob ? file.size : 0} system_chars=${system.length} lang_retry=${"retried" in stt && stt.retried ? stt.retried : "-"}`);
   // "usage" lets the apps show the 80% warning and the slow mode note without another request.
   const res = json({ text: full, rewrite, model: stt.model, usage: { plan: plan.plan, phase: plan.phase, words: plan.words + words, limit: plan.limit, warn: plan.warn, resets: plan.resets } });
   res.headers.set("server-timing", `auth;dur=${authMs}, plan;dur=${planMs}, stt;dur=${sttMs}, rewrite;dur=${rewriteMs}, total;dur=${totalMs}`);

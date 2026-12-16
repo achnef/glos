@@ -14,7 +14,11 @@ class CloudError(val kind: Kind, message: String) : Exception(message) {
  * Głos Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
  * The Mistral key lives on the server; the phone only holds the person's access code.
  */
-class CloudClient(baseUrl: String, private val code: String) {
+/**
+ * [spoken] and [hint] are the person's languages and main language. In automatic language (no language sent)
+ * they let the server catch a wrong guess (Polish written as Hindi or Portuguese) and transcribe again.
+ */
+class CloudClient(baseUrl: String, private val code: String, private val spoken: List<String> = emptyList(), private val hint: String = "") {
     private val base = baseUrl.trim().trimEnd('/')
 
     fun check(): String {
@@ -30,6 +34,7 @@ class CloudClient(baseUrl: String, private val code: String) {
     fun transcribe(wav: ByteArray, language: String, vocab: List<String> = emptyList()): String {
         val form = Multipart().file("file", "audio.wav", "audio/wav", wav)
         if (language in Languages.KNOWN) form.field("language", language)
+        else if (spoken.isNotEmpty()) form.field("languages", spoken.joinToString(",")).field("hint", hint)
         if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
         val ct = form.contentType
         return parseTranscript(call("POST", "/audio/transcriptions", ct, form.build(), 30_000))
@@ -57,6 +62,7 @@ class CloudClient(baseUrl: String, private val code: String) {
         // Streaming dictation sends the finished words instead of audio: only the rewrite and the count are left.
         val form = if (text != null) Multipart().field("text", text) else Multipart().file("file", "audio.wav", "audio/wav", wav)
         if (language in Languages.KNOWN) form.field("language", language)
+        else if (spoken.isNotEmpty()) form.field("languages", spoken.joinToString(",")).field("hint", hint)
         if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
         if (prefix.isNotBlank()) form.field("prefix", prefix)
         if (!system.isNullOrBlank()) form.field("system", system)

@@ -89,6 +89,8 @@ pub fn dictate_text(
     let mut form = reqwest::blocking::multipart::Form::new().text("text", text.to_string());
     if crate::languages::is_known(language) {
         form = form.text("language", language.to_string());
+    } else {
+        form = with_language_guard(form, settings);
     }
     if let Some(s) = system {
         form = form.text("system", s.to_string());
@@ -166,6 +168,8 @@ pub fn dictate(
     let mut form = reqwest::blocking::multipart::Form::new().part("file", part);
     if crate::languages::is_known(language) {
         form = form.text("language", language.to_string());
+    } else {
+        form = with_language_guard(form, settings);
     }
     if let Some(s) = system {
         form = form.text("system", s.to_string());
@@ -211,6 +215,8 @@ pub fn transcribe(
     let mut form = reqwest::blocking::multipart::Form::new().part("file", part);
     if crate::languages::is_known(language) {
         form = form.text("language", language.to_string());
+    } else {
+        form = with_language_guard(form, settings);
     }
     if !vocab.is_empty() {
         form = form.text("vocab", vocab.join("\n"));
@@ -260,4 +266,22 @@ mod tests {
         assert_eq!(w.len(), 44 + 8);
         assert_eq!(u32::from_le_bytes([w[40], w[41], w[42], w[43]]), 8);
     }
+}
+
+/// Automatic language (no language sent): the person's languages and main language, so Głos Cloud can
+/// catch a wrong guess (Polish written as Hindi or Portuguese) and transcribe once more in the main language.
+fn with_language_guard(
+    form: reqwest::blocking::multipart::Form,
+    settings: &Settings,
+) -> reqwest::blocking::multipart::Form {
+    if settings.spoken_languages.is_empty() {
+        return form;
+    }
+    let hint = crate::languages::hint(
+        &settings.language,
+        &settings.spoken_languages,
+        &settings.recent_languages,
+    );
+    form.text("languages", settings.spoken_languages.join(","))
+        .text("hint", hint)
 }
