@@ -41,9 +41,9 @@ struct Session {
 /// Dictated messages shorter than this skip the AI rewrite and appear at once (same as the phones).
 const INSTANT_WORDS: usize = 25;
 
-/// What the speech model is told: a forced language, or in "auto" the person's main language.
+/// What the speech model is told: a forced language, or "" to let it detect (auto with several languages).
 fn speech_language(s: &Settings) -> String {
-    languages::hint(&s.language, &s.spoken_languages, &s.recent_languages)
+    languages::for_model(&s.language, &s.spoken_languages)
 }
 
 fn escape_key() -> Option<Shortcut> {
@@ -511,6 +511,7 @@ fn process(
         let o = cleanup::clean(&raw, &rw, &dict, &mode);
         (o.text, o.llm_used, o.cloud_used, o.bytes_sent)
     };
+    let text = if session.command { text } else { cleanup::spoken_symbols(&text) };
     if text.trim().is_empty() {
         return Ok(None);
     }

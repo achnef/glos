@@ -232,7 +232,7 @@ public struct CloudClient: Sendable {
         let base = TextRules.basic(raw)
         var text = base
         if let r = rewritten, !base.isEmpty { text = TextRules.acceptRewrite(base: base, reply: r) }
-        return TextRules.applyReplacements(text, personal.replacements)
+        return TextRules.spokenSymbols(TextRules.applyReplacements(text, personal.replacements))
     }
 
     public static func error(forStatus status: Int) -> CloudError {

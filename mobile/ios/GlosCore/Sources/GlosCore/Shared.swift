@@ -34,8 +34,12 @@ public enum Shared {
         get { defaults.stringArray(forKey: "recentLangs") ?? [] }
         set { defaults.set(newValue, forKey: "recentLangs") }
     }
-    /// What the speech model is told: a forced language, or in "auto" the person's main language.
+    /// What the speech model is told: a forced language, or "" to let it detect (auto with several languages).
     public static var speechLanguage: String {
+        Languages.forModel(setting: language, spoken: spokenLanguages)
+    }
+    /// The best guess of the language being spoken, for the on-device live caption, which needs one.
+    public static var captionLanguage: String {
         Languages.hint(setting: language, spoken: spokenLanguages, recent: recentLanguages)
     }
     /// Call with every finished dictation so "auto" keeps learning.

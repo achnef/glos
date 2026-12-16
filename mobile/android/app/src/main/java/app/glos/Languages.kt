@@ -59,6 +59,17 @@ object Languages {
     }
 
     /** The hint for the speech model: a forced language, or in "auto" the main language learned from recent dictations. */
+    /**
+     * The language sent to the speech model. A chosen language is forced; in "auto" only a single
+     * spoken language is. With several, the model detects it itself: forcing the usual one made it
+     * mishear, or translate, whenever the person switched to another language.
+     */
+    fun forModel(setting: String, spoken: List<String>): String {
+        if (setting != "auto" && setting in KNOWN) return setting
+        val langs = spoken.filter { it in KNOWN }
+        return if (langs.size == 1) langs[0] else ""
+    }
+
     fun hint(setting: String, spoken: List<String>, recent: List<String>): String {
         if (setting != "auto" && setting in KNOWN) return setting
         val langs = spoken.filter { it in KNOWN }

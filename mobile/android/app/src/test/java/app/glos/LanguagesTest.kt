@@ -22,6 +22,10 @@ class LanguagesTest {
         assertEquals("pl", Languages.hint("auto", both, listOf("en", "pl", "pl", "en")))
         assertEquals("en", Languages.hint("en", both, listOf("pl", "pl", "pl")))
         assertEquals("en", Languages.hint("auto", listOf("en"), listOf("pl", "pl", "pl")))
+        // The speech model is only forced when there is no doubt.
+        assertEquals("", Languages.forModel("auto", both))
+        assertEquals("pl", Languages.forModel("auto", listOf("pl")))
+        assertEquals("de", Languages.forModel("de", both))
     }
 
     @Test
