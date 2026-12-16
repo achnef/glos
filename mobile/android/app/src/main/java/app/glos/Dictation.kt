@@ -16,7 +16,7 @@ object Dictation {
         val token = try { Account(context).bearer() } catch (e: AuthError) {
             throw CloudError(if (e.kind == AuthError.Kind.WRONG_LOGIN) CloudError.Kind.BAD_CODE else CloudError.Kind.NETWORK, e.message ?: "auth")
         }
-        val client = CloudClient(prefs.serverUrl, token)
+        val client = CloudClient(prefs.serverUrl, token, prefs.spokenLanguages, prefs.languageHint)
         val style = styleOverride ?: TextRules.styleFor(packageName)
         // Live dictation sends only the tail here; pad very short tails so the speech model accepts them.
         val wav = if (streamed != null) ByteArray(0) else {
@@ -67,7 +67,7 @@ object Dictation {
     /** Live dictation: transcribes one finished piece (no rewrite). Returns null on failure. Call off the main thread. */
     fun transcribePiece(context: Context, prefs: Prefs, pcm: ByteArray): String? = try {
         val data = GlosData(context)
-        val client = CloudClient(prefs.serverUrl, Account(context).bearer())
+        val client = CloudClient(prefs.serverUrl, Account(context).bearer(), prefs.spokenLanguages, prefs.languageHint)
         val vocab = vocab(context)
         val wav = Wav.fromPcm16(Wav.trimSilence(pcm))
         client.dictate(wav, prefs.speechLanguage, null, vocab)?.first ?: client.transcribe(wav, prefs.speechLanguage, vocab)

@@ -1,4 +1,5 @@
 import { mistralKey, MISTRAL } from "./common.js";
+import { offTarget, retryLanguage } from "./language-guard.js";
 
 /** Languages the apps may send as the speech hint (their main or forced language). */
 const KNOWN_LANGUAGES = new Set(["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"]);
@@ -9,7 +10,25 @@ export function vocabList(raw: string): string[] {
   return raw.split("\n").map((t) => t.trim()).filter((t) => t.length > 0 && t.length <= 80).filter((t, i, all) => all.indexOf(t) === i).slice(0, 100);
 }
 
-export async function speechToText(file: Blob, language: string, vocab: string[] = []): Promise<{ text: string; model: string } | { status: number }> {
+/**
+ * Speech to text with the language guard: in automatic mode (no language sent) a transcript in a language
+ * the person doesn't speak is transcribed once more with their main language. `languages` and `hint` come
+ * from the apps (their spoken languages and main language); older apps send neither and get no guard.
+ */
+export async function speechToTextGuarded(file: Blob, language: string, vocab: string[], languages: string[], hint: string):
+  Promise<{ text: string; model: string; retried?: string } | { status: number }> {
+  const first = await speechToText(file, language, vocab);
+  if ("status" in first || KNOWN_LANGUAGES.has(language) || languages.length === 0) return first;
+  if (!offTarget(first.text, first.language, languages)) return first;
+  const retry = retryLanguage(hint, languages);
+  if (!retry) return first;
+  // Only the decision is logged (never the audio or text).
+  console.log(`language guard: retry lang=${retry} detected=${first.language ?? "none"}`);
+  const second = await speechToText(file, retry, vocab);
+  return "status" in second ? first : { ...second, retried: retry };
+}
+
+export async function speechToText(file: Blob, language: string, vocab: string[] = []): Promise<{ text: string; model: string; language?: string | null } | { status: number }> {
   const models = [process.env.MISTRAL_STT_MODEL || "voxtral-mini-transcribe-3-0", "voxtral-mini-transcribe-3-0", "voxtral-small-transcribe-3-0", "voxtral-mini-latest"]
     .filter((m, i, all) => all.indexOf(m) === i);
   let lastStatus = 0;
@@ -36,8 +55,8 @@ export async function speechToText(file: Blob, language: string, vocab: string[]
       });
     }
     if (r.ok) {
-      const data = (await r.json()) as { text?: string };
-      return { text: data.text ?? "", model };
+      const data = (await r.json()) as { text?: string; language?: string | null };
+      return { text: data.text ?? "", model, language: data.language ?? null };
     }
     lastStatus = r.status;
     // Log only Mistral's error message (never the audio or text) so problems show in Vercel logs.

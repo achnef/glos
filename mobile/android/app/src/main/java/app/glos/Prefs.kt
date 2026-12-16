@@ -33,6 +33,9 @@ class Prefs(context: Context) {
     /** What the speech model is told: a forced language, or "" to let it detect (auto with several languages). */
     val speechLanguage: String get() = Languages.forModel(language, spokenLanguages)
 
+    /** The person's main language (learned in "auto"), for the server's retry when automatic detection guesses wrong. */
+    val languageHint: String get() = Languages.hint(language, spokenLanguages, recentLanguages)
+
     /** Call with every finished dictation so "auto" keeps learning. */
     fun noteDictated(text: String) {
         if (language != "auto") return

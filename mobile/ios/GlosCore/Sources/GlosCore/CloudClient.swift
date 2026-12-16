@@ -73,6 +73,12 @@ public struct CloudClient: Sendable {
         line("")
         body.append(wav)
         line("")
+        for (name, value) in Self.languageGuard(language) {
+            line("--\(boundary)")
+            line("Content-Disposition: form-data; name=\"\(name)\"")
+            line("")
+            line(value)
+        }
         if Languages.known.contains(language) {
             line("--\(boundary)")
             line("Content-Disposition: form-data; name=\"language\"")
@@ -186,6 +192,13 @@ public struct CloudClient: Sendable {
         return try await transcribe(wav: wav, language: language, vocab: personal.vocab)
     }
 
+    /// Automatic language (no language sent): the person's languages and main language, so the server can
+    /// catch a wrong guess (Polish written as Hindi or Portuguese) and transcribe once more in the main language.
+    static func languageGuard(_ language: String) -> [(String, String)] {
+        guard !Languages.known.contains(language) else { return [] }
+        return [("languages", Shared.spokenLanguages.joined(separator: ",")), ("hint", Shared.captionLanguage)]
+    }
+
     /// POST /dictate. Returns nil when the server doesn't have it (404/405).
     func dictateRequest(wav: Data, language: String, system: String?, vocab: [String], prefix: String, text: String? = nil) async throws -> (text: String, rewrite: String?)? {
         let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
@@ -208,6 +221,7 @@ public struct CloudClient: Sendable {
             line("")
         }
         if Languages.known.contains(language) { field("language", language) }
+        for (name, value) in Self.languageGuard(language) { field(name, value) }
         if let system { field("system", system) }
         if !vocab.isEmpty { field("vocab", vocab.joined(separator: "\n")) }
         if !prefix.isEmpty { field("prefix", prefix) }
