@@ -391,6 +391,12 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     /// Live dictation: shows the words recognised so far while the person is still speaking.
     private func showPartial() {
         guard state == .listening || state == .writing else { return }
+        if Shared.partial.isEmpty {
+            if state == .listening && Shared.noLivePreview {
+                panel.setHint(L("Podgląd na żywo niedostępny. Tekst pojawi się po ✓", "Live preview unavailable. Your text appears after ✓"))
+            }
+            return
+        }
         panel.setCaption(Shared.partial)
     }
 
@@ -696,6 +702,8 @@ final class ListeningPanel: UIView {
     func setCaption(_ text: String) {
         guard !text.isEmpty else { return }
         caption.text = text
+        caption.textColor = .label
+        caption.font = .systemFont(ofSize: 19, weight: .medium)
         caption.isHidden = false
         wave.isHidden = true
         if !spinner.isAnimating {
@@ -704,6 +712,16 @@ final class ListeningPanel: UIView {
             label.isHidden = true
         }
     }
+
+    /// A quiet note in place of the live words (they will come after ✓). The level meter keeps moving.
+    func setHint(_ text: String) {
+        guard caption.isHidden || isHint else { return }
+        setCaption(text)
+        caption.textColor = .secondaryLabel
+        caption.font = .systemFont(ofSize: 15, weight: .regular)
+    }
+
+    private var isHint: Bool { !caption.isHidden && caption.textColor == .secondaryLabel }
 
     /// The level meter that is currently visible.
     func push(_ level: CGFloat) {
@@ -737,6 +755,8 @@ final class ListeningPanel: UIView {
         miniWave.isHidden = true
         wave.active = false
         wave.isHidden = true
+        // The "appears after ✓" note has done its job; show the spinner instead.
+        if isHint { resetCaption() }
         // Keep the live caption visible while the final text is written.
         if caption.isHidden { spinner.startAnimating() } else { spinner.stopAnimating() }
         cancel.isHidden = true

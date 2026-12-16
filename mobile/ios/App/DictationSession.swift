@@ -264,6 +264,9 @@ final class DictationSession: ObservableObject {
         stopLive()
         Shared.partial = ""
         startCaption()
+        // Without the on-device preview, say so (the cloud pieces below fill in after the first pause).
+        Shared.noLivePreview = captionTask == nil
+        DarwinBus.post(DarwinBus.partial)
         liveTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.liveTick() }
         }
@@ -287,7 +290,9 @@ final class DictationSession: ObservableObject {
         guard buffer.capturing, liveTasks.count < 20 else { return }
         let pending = buffer.copy(from: liveCut)
         // Short dictations go to the cloud whole at release: more accurate than joined pieces.
-        guard liveCut > 0 || pending.count >= Wav.rate * 15 else { return }
+        // Without the on-device preview, pieces start at the first pause (after 4 s) so some text shows while speaking.
+        let firstPiece = captionTask == nil ? Wav.rate * 4 : Wav.rate * 15
+        guard liveCut > 0 || pending.count >= firstPiece else { return }
         guard let off = Segmenter.cut(pending) else { return }
         let piece = Array(pending[0..<off])
         liveCut += off
