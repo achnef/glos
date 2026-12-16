@@ -74,7 +74,7 @@ public enum TextRules {
         return snippets.first { norm($0.0) == t && !$0.1.isEmpty }?.1
     }
 
-    private static let hashtagWord = try! NSRegularExpression(pattern: #"(?<![\p{L}\p{N}#])(?:hash[\s-]?tag|hasz[\s-]?tag|hasz[\s-]?teg|hesz[\s-]?tag|hasztagiem|hashtagiem)\s*[,:]?\s+([\p{L}\p{N}_]+)"#, options: [.caseInsensitive])
+    private static let hashtagWord = try! NSRegularExpression(pattern: #"(?<![\p{L}\p{N}#])(?:hash[\s-]?tag|hasz[\s-]?tag|hasz[\s-]?teg|hesz[\s-]?tag|hasztagiem|hashtagiem)\s*[,.:]?\s+([\p{L}\p{N}_]+)"#, options: [.caseInsensitive])
     private static let looseHash = try! NSRegularExpression(pattern: #"(^|[\s(])#\s+(\p{L}[\p{L}\p{N}_]*)"#)
 
     /// Spoken symbols for social posts: "hashtag summer" → "#summer". Same rule as cloud/lib/spoken-symbols.ts.

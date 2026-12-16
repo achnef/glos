@@ -76,6 +76,18 @@ pub fn detect(text: &str, spoken: &[String]) -> Option<String> {
     }
 }
 
+/// The language sent to the speech model. A chosen language is forced; in "auto" only a single
+/// spoken language is. With several, the model detects it itself: forcing the usual one made it
+/// mishear, or translate, whenever the person switched to another language.
+pub fn for_model(setting: &str, spoken: &[String]) -> String {
+    if setting != "auto" && is_known(setting) {
+        return setting.to_string();
+    }
+    let langs: Vec<&String> = spoken.iter().filter(|l| is_known(l)).collect();
+    if langs.len() == 1 { langs[0].to_string() } else { String::new() }
+}
+
+#[allow(dead_code)] // kept in step with the phones, which use it for the live caption
 /// The hint for the speech model: a forced language, or in "auto" the main language learned from
 /// recent dictations (the first spoken language until there are at least 3).
 pub fn hint(setting: &str, spoken: &[String], recent: &[String]) -> String {
@@ -164,5 +176,13 @@ mod tests {
         for (lang, text) in cases {
             assert_eq!(detect(text, &all).as_deref(), Some(lang), "{text}");
         }
+    }
+
+    #[test]
+    fn model_language_only_when_certain() {
+        let both = vec!["pl".to_string(), "en".to_string()];
+        assert_eq!(for_model("auto", &both), "");
+        assert_eq!(for_model("auto", &["pl".to_string()]), "pl");
+        assert_eq!(for_model("de", &both), "de");
     }
 }

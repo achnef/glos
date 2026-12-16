@@ -62,6 +62,15 @@ public enum Languages {
         return b.0
     }
 
+    /// The language sent to the speech model. A chosen language is forced; in "auto" only a single
+    /// spoken language is. With several, the model hears none and detects it itself: forcing the usual
+    /// one made it mishear, or translate, whenever the person switched to another language.
+    public static func forModel(setting: String, spoken: [String]) -> String {
+        if setting != "auto", known.contains(setting) { return setting }
+        let langs = spoken.filter { known.contains($0) }
+        return langs.count == 1 ? langs[0] : ""
+    }
+
     /// The hint for the speech model. "pl"/"en"/… forces one language; "auto" uses the main language
     /// learned from recent dictations (the first spoken language until there is enough history).
     public static func hint(setting: String, spoken: [String], recent: [String]) -> String {

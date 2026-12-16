@@ -30,7 +30,8 @@ class Prefs(context: Context) {
         set(v) = p.edit().putString("recent_langs", v.joinToString(",")).apply()
 
     /** What the speech model is told: a forced language, or in "auto" the person's main language. */
-    val speechLanguage: String get() = Languages.hint(language, spokenLanguages, recentLanguages)
+    /** What the speech model is told: a forced language, or "" to let it detect (auto with several languages). */
+    val speechLanguage: String get() = Languages.forModel(language, spokenLanguages)
 
     /** Call with every finished dictation so "auto" keeps learning. */
     fun noteDictated(text: String) {

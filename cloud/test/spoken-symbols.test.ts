@@ -7,6 +7,7 @@ test("hashtag becomes #", () => {
   assert.equal(spokenSymbols("Nowy film, hasztag TikTok."), "Nowy film, #TikTok.");
   assert.equal(spokenSymbols("Great day Hashtag summer vibes"), "Great day #summer vibes");
   assert.equal(spokenSymbols("Sunset # beach"), "Sunset #beach");
+  assert.equal(spokenSymbols("Hashtag. Vacation."), "#Vacation.");
 });
 
 test("leaves other text alone", () => {

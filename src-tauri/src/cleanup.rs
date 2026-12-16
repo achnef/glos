@@ -38,6 +38,24 @@ fn space_before_punct_re() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"\s+([,.!?;:])").unwrap())
 }
 
+fn hashtag_re() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| {
+        Regex::new(r"(?i)(^|[^\p{L}\p{N}#])(?:hash[\s-]?tag|hasz[\s-]?tag|hasz[\s-]?teg|hesz[\s-]?tag|hasztagiem|hashtagiem)\s*[,.:]?\s+([\p{L}\p{N}_]+)").unwrap()
+    })
+}
+
+fn loose_hash_re() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| Regex::new(r"(^|[\s(])#\s+(\p{L}[\p{L}\p{N}_]*)").unwrap())
+}
+
+/// Spoken symbols for social posts: "hashtag summer" → "#summer" (same rule as the phones and the server).
+pub fn spoken_symbols(text: &str) -> String {
+    let s = hashtag_re().replace_all(text, "$1#$2");
+    loose_hash_re().replace_all(&s, "$1#$2").into_owned()
+}
+
 pub fn word_count(s: &str) -> usize {
     s.split_whitespace().count()
 }
@@ -471,5 +489,13 @@ mod tests {
     fn local_endpoints() {
         assert!(is_local_endpoint("http://127.0.0.1:11434/v1"));
         assert!(!is_local_endpoint("https://api.example.com/v1"));
+    }
+
+    #[test]
+    fn spoken_symbols_make_hashtags() {
+        assert_eq!(spoken_symbols("Piękny dzień hashtag wakacje hasztag Gdańsk"), "Piękny dzień #wakacje #Gdańsk");
+        assert_eq!(spoken_symbols("Hashtag. Vacation."), "#Vacation.");
+        assert_eq!(spoken_symbols("Sunset # beach and 3 # 4"), "Sunset #beach and 3 # 4");
+        assert_eq!(spoken_symbols("#hashtag stays"), "#hashtag stays");
     }
 }
