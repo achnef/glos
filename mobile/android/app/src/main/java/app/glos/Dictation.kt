@@ -51,7 +51,7 @@ object Dictation {
                     base // the rewrite is a bonus: keep the plain transcript if it fails
                 }
             } else base
-            TextRules.applyReplacements(rewritten, data.replacements().map { it.from to it.to })
+            TextRules.spokenSymbols(TextRules.applyReplacements(rewritten, data.replacements().map { it.from to it.to }))
         }
         if (keepHistory && text.isNotBlank() && prefs.saveHistory) {
             data.addHistory(HistoryItem(System.currentTimeMillis(), appLabel(context, packageName), text, TextRules.wordCount(text), durationMs ?: Wav.durationMs(pcm.size)))

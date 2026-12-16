@@ -399,4 +399,9 @@ final class LevelTests: XCTestCase {
         XCTAssertEqual(Personal.hint("Kowalczyk"), "Kowalczyk")
         XCTAssertNil(Personal.hint("S2S"))
     }
+
+    func testSpokenHashtags() {
+        XCTAssertEqual(TextRules.spokenSymbols("Piękny dzień hashtag wakacje hasztag Gdańsk"), "Piękny dzień #wakacje #Gdańsk")
+        XCTAssertEqual(TextRules.spokenSymbols("Sunset # beach and 3 # 4"), "Sunset #beach and 3 # 4")
+    }
 }

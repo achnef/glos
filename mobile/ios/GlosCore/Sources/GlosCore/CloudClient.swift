@@ -128,7 +128,7 @@ public struct CloudClient: Sendable {
                 text = base
             }
         }
-        return TextRules.applyReplacements(text, personal.replacements)
+        return TextRules.spokenSymbols(TextRules.applyReplacements(text, personal.replacements))
     }
 
     /// Opens the connection and wakes the server functions while the person is still speaking,

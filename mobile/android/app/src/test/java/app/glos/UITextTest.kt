@@ -38,4 +38,10 @@ class UITextTest {
         assertEquals("Kowalczyk", Dictation.hint("Kowalczyk"))
         assertEquals(null, Dictation.hint("S2S"))
     }
+
+    @Test
+    fun spokenHashtags() {
+        assertEquals("Piękny dzień #wakacje #Gdańsk", TextRules.spokenSymbols("Piękny dzień hashtag wakacje hasztag Gdańsk"))
+        assertEquals("Sunset #beach and 3 # 4", TextRules.spokenSymbols("Sunset # beach and 3 # 4"))
+    }
 }

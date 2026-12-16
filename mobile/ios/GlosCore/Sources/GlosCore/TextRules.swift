@@ -74,6 +74,17 @@ public enum TextRules {
         return snippets.first { norm($0.0) == t && !$0.1.isEmpty }?.1
     }
 
+    private static let hashtagWord = try! NSRegularExpression(pattern: #"(?<![\p{L}\p{N}#])(?:hash[\s-]?tag|hasz[\s-]?tag|hasz[\s-]?teg|hesz[\s-]?tag|hasztagiem|hashtagiem)\s*[,:]?\s+([\p{L}\p{N}_]+)"#, options: [.caseInsensitive])
+    private static let looseHash = try! NSRegularExpression(pattern: #"(^|[\s(])#\s+(\p{L}[\p{L}\p{N}_]*)"#)
+
+    /// Spoken symbols for social posts: "hashtag summer" → "#summer". Same rule as cloud/lib/spoken-symbols.ts.
+    public static func spokenSymbols(_ text: String) -> String {
+        var s = text
+        s = hashtagWord.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: "#$1")
+        s = looseHash.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: "$1#$2")
+        return s
+    }
+
     /// Whole-word, case-insensitive replacements ("glos" → "Głos").
     public static func applyReplacements(_ text: String, _ pairs: [(String, String)]) -> String {
         var out = text
