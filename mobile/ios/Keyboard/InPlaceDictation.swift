@@ -85,11 +85,15 @@ final class InPlaceDictation {
                 let token = try await Account.shared.bearer()
                 let client = CloudClient(server: server, code: token)
                 var streamed: String?
+                Shared.lastServerTiming = ""
+                Shared.lastLiveWaitMs = 0
                 if let stream, !stream.failed {
                     stream.append(Array(all[sent...]))
+                    let waitStart = Date()
                     if let t = await stream.end(timeout: 2.5)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
                         streamed = t
                     }
+                    Shared.lastLiveWaitMs = Int(Date().timeIntervalSince(waitStart) * 1000)
                 } else {
                     stream?.cancel()
                 }

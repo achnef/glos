@@ -73,6 +73,11 @@ class Prefs(context: Context) {
         get() = p.getBoolean("bubble_on", true)
         set(v) = p.edit().putBoolean("bubble_on", v).apply()
 
+    /** Send the dictionary to speech recognition as hints (experimental outside English; switch off to compare). */
+    var speechHints: Boolean
+        get() = p.getBoolean("speech_hints", true)
+        set(v) = p.edit().putBoolean("speech_hints", v).apply()
+
     var saveHistory: Boolean
         get() = p.getBoolean("save_history", true)
         set(v) = p.edit().putBoolean("save_history", v).apply()

@@ -418,11 +418,15 @@ final class DictationSession: ObservableObject {
                 let client = CloudClient(server: server, code: token)
                 // Streaming: the words are (almost) ready; only the cleanup is left.
                 var streamed: String?
+                Shared.lastServerTiming = ""
+                Shared.lastLiveWaitMs = 0
                 if let stream, !stream.failed {
                     stream.append(Array(samples[sent...]))
+                    let waitStart = Date()
                     if let t = await stream.end(timeout: 2.5)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
                         streamed = t
                     }
+                    Shared.lastLiveWaitMs = Int(Date().timeIntervalSince(waitStart) * 1000)
                 }
                 if let streamed {
                     text = try await client.finishText(streamed, language: language, style: style,

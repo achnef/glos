@@ -385,4 +385,12 @@ final class LevelTests: XCTestCase {
         XCTAssertFalse(TextRules.systemPrompt(.chat, languages: ["pl", "en"]).contains("Other languages"))
         XCTAssertTrue(TextRules.systemPrompt(.chat, languages: ["pl", "de"]).contains("Other languages"))
     }
+
+    func testTimingBreakdown() {
+        XCTAssertEqual(TextRules.timingBreakdown(serverTiming: "auth;dur=5, plan;dur=20, stt;dur=900, rewrite;dur=1100, total;dur=2050", liveWaitMs: 0, totalMs: 2350),
+                       "speech 0.9 · AI 1.1 · net 0.3")
+        XCTAssertEqual(TextRules.timingBreakdown(serverTiming: "auth;dur=4, plan;dur=0, stt;dur=0, rewrite;dur=1000, total;dur=1030", liveWaitMs: 400, totalMs: 1600),
+                       "live 0.4 · AI 1.0 · net 0.2")
+        XCTAssertEqual(TextRules.timingBreakdown(serverTiming: "", liveWaitMs: 0, totalMs: 200), "")
+    }
 }

@@ -163,3 +163,26 @@ public func L(_ pl: String, _ en: String) -> String {
     default: return UIText.translate(en, to: uiLanguage)
     }
 }
+
+public extension TextRules {
+    /// "live 0.4 · speech 0.9 · AI 1.1 · net 0.3" from the server's timing header, the time spent waiting
+    /// for the live words and the whole release-to-text time. Steps under 0.05 s are left out.
+    static func timingBreakdown(serverTiming: String, liveWaitMs: Int, totalMs: Int) -> String {
+        var dur: [String: Int] = [:]
+        for part in serverTiming.split(separator: ",") {
+            let bits = part.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard let name = bits.first, let d = bits.first(where: { $0.hasPrefix("dur=") }), let ms = Double(d.dropFirst(4)) else { continue }
+            dur[name] = Int(ms)
+        }
+        let stt = dur["stt"] ?? 0, ai = dur["rewrite"] ?? 0
+        let serverTotal = dur["total"] ?? (stt + ai)
+        let net = serverTiming.isEmpty ? 0 : max(0, totalMs - liveWaitMs - serverTotal)
+        let s = { (ms: Int) in String(format: "%.1f", Double(ms) / 1000) }
+        var out: [String] = []
+        if liveWaitMs >= 50 { out.append(L("na żywo", "live") + " " + s(liveWaitMs)) }
+        if stt >= 50 { out.append(L("mowa", "speech") + " " + s(stt)) }
+        if ai >= 50 { out.append("AI " + s(ai)) }
+        if net >= 50 { out.append(L("sieć", "net") + " " + s(net)) }
+        return out.joined(separator: " · ")
+    }
+}

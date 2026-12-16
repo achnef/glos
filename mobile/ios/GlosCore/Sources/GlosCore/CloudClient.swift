@@ -20,6 +20,7 @@ public struct Personal: Sendable {
 
     /// Names and terms for the speech model to listen for (dictionary words and replacement targets), at most 100.
     public var vocab: [String] {
+        guard Shared.speechHints else { return [] }
         var seen = Set<String>()
         return (words + replacements.map { $0.1 })
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -202,7 +203,9 @@ public struct CloudClient: Sendable {
         line("--\(boundary)--")
         let data: Data
         do {
-            data = try await call("POST", "/dictate", contentType: "multipart/form-data; boundary=\(boundary)", body: body, timeout: 40)
+            // Background word counts (short streamed messages) don't replace the timing of the dictation itself.
+            data = try await call("POST", "/dictate", contentType: "multipart/form-data; boundary=\(boundary)", body: body, timeout: 40,
+                                  recordTiming: text == nil || system != nil)
         } catch let e as CloudError where e.kind == .server && (e.message.hasSuffix("404") || e.message.hasSuffix("405")) {
             return nil
         }
@@ -230,7 +233,7 @@ public struct CloudClient: Sendable {
         }
     }
 
-    private func call(_ method: String, _ path: String, contentType: String?, body: Data?, timeout: TimeInterval) async throws -> Data {
+    private func call(_ method: String, _ path: String, contentType: String?, body: Data?, timeout: TimeInterval, recordTiming: Bool = false) async throws -> Data {
         if code.isEmpty { throw CloudError(.noCode, "no access code") }
         guard base.hasPrefix("https://") || base.hasPrefix("http://"), let url = URL(string: base + path) else {
             throw CloudError(.network, "bad server address")
@@ -250,6 +253,10 @@ public struct CloudClient: Sendable {
         let (data, response) = result
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else { throw Self.error(forStatus: status) }
+        if path == "/dictate", recordTiming {
+            // Where the server spent its time, for the keyboard's "Done" line ("stt;dur=812, rewrite;dur=1043, …").
+            Shared.lastServerTiming = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Server-Timing") ?? ""
+        }
         return data
     }
 }

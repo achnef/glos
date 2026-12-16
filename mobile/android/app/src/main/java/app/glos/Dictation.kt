@@ -76,6 +76,7 @@ object Dictation {
     /** Called when recording starts: refreshes the sign-in and warms the connection. Call off the main thread. */
     /** Dictionary words and replacement targets, which steer the speech model toward the person's names and terms. */
     fun vocab(context: Context): List<String> {
+        if (!Prefs(context).speechHints) return emptyList()
         val data = GlosData(context)
         return (data.words().map { it.word } + data.replacements().map { it.to })
             .map { it.trim() }.filter { it.isNotEmpty() && it.length <= 80 }.distinctBy { it.lowercase() }.take(100)
