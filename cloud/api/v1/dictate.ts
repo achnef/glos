@@ -2,7 +2,7 @@ import { json, mistralKey, MISTRAL } from "../../lib/common.js";
 import { addUsage, authorize, standing } from "../../lib/auth.js";
 import { pausedBody } from "../../lib/plans.js";
 import { rewriteText, speechToText, vocabList } from "../../lib/stt.js";
-import { dictionaryWords, restoreUnspoken } from "../../lib/dictionary-guard.js";
+import { dictionaryWords, hintWords, restoreUnspoken } from "../../lib/dictionary-guard.js";
 
 const MAX_BYTES = 4_000_000;
 const MAX_SYSTEM = 12_000;
@@ -53,7 +53,7 @@ export async function POST(req: Request): Promise<Response> {
     if (!(file instanceof Blob)) return json({ error: "file missing" }, 400);
     if (file.size > MAX_BYTES) return json({ error: "audio too long" }, 413);
     const t0 = Date.now();
-    stt = await speechToText(file, String(form.get("language") || ""), vocabList(String(form.get("vocab") || "")));
+    stt = await speechToText(file, String(form.get("language") || ""), hintWords(vocabList(String(form.get("vocab") || ""))));
     sttMs = Date.now() - t0;
   }
   const t0 = Date.now() - sttMs;

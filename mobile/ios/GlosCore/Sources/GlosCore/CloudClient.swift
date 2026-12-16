@@ -24,8 +24,19 @@ public struct Personal: Sendable {
         var seen = Set<String>()
         return (words + replacements.map { $0.1 })
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .compactMap(Personal.hint)
             .filter { !$0.isEmpty && $0.count <= 80 && seen.insert($0.lowercased()).inserted }
             .prefix(100).map { $0 }
+    }
+
+    /// A speech hint with digits or symbols ("Achref05") makes the speech model write it whenever it hears
+    /// something close ("Achref"), so such entries are hinted by their leading letters, or not at all.
+    /// Same rule as hintWords in cloud/lib/dictionary-guard.ts and Dictation.hint on Android.
+    public static func hint(_ word: String) -> String? {
+        let allowed = CharacterSet.letters.union(.whitespaces).union(CharacterSet(charactersIn: "'’.-"))
+        if word.unicodeScalars.allSatisfy({ allowed.contains($0) }) { return word }
+        let stem = String(word.prefix { $0.isLetter })
+        return stem.count >= 2 ? stem : nil
     }
 }
 
