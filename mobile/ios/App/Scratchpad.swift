@@ -39,7 +39,8 @@ struct ScratchpadView: View {
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 6)
-                        .padding(.bottom, 96)
+                        // Clears the tab pill (96) and the mic button above it, so the last note can scroll free.
+                        .padding(.bottom, 96 + 84)
                         .frame(maxWidth: 760)
                         .frame(maxWidth: .infinity)
                     }
@@ -55,7 +56,10 @@ struct ScratchpadView: View {
                         .shadow(color: .black.opacity(0.2), radius: 12, y: 6)
                 }
                 .accessibilityLabel(L("Nowa notatka głosowa", "New voice note"))
-                .padding(20)
+                // The tab pill floats over this screen without moving it up (the list clears it with 96 too),
+                // so the button sits above the pill instead of behind it.
+                .padding(.trailing, 20)
+                .padding(.bottom, 96)
             }
             .background(Color.paper.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
