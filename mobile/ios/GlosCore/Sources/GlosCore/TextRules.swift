@@ -77,12 +77,72 @@ public enum TextRules {
     private static let hashtagWord = try! NSRegularExpression(pattern: #"(?<![\p{L}\p{N}#])(?:hash[\s-]?tag|hasz[\s-]?tag|hasz[\s-]?teg|hesz[\s-]?tag|hasztagiem|hashtagiem)\s*[,.:]?\s+([\p{L}\p{N}_]+)"#, options: [.caseInsensitive])
     private static let looseHash = try! NSRegularExpression(pattern: #"(^|[\s(])#\s+(\p{L}[\p{L}\p{N}_]*)"#)
 
-    /// Spoken symbols for social posts: "hashtag summer" → "#summer". Same rule as cloud/lib/spoken-symbols.ts.
+    private static let signBeforeNumber = try! NSRegularExpression(pattern: #"(^|[\s(])([$€¥~])[ \t]+(\p{N})"#)
+
+    private struct SymbolRule { let symbol: String; let cls: String; let ctx: String; let re: NSRegularExpression }
+
+    /// The rules from i18n/spoken-symbols.json (SpokenSymbolsData.swift), compiled once.
+    private static let symbolRules: [SymbolRule] = SpokenSymbolsData.rules.map { symbol, cls, ctx, alt in
+        let pattern: String
+        switch ctx {
+        case "after-number": pattern = #"(\p{N})[ \t]*(?:"# + alt + #")([,.:;]?)([^\p{L}\p{N}_]|$)"#
+        case "between-numbers": pattern = #"(\p{N})[ \t]+(?:"# + alt + #")[ \t]+(\p{N})"#
+        default: pattern = #"(^|[^\p{L}\p{N}_])([,;:]?[ \t]*)(?:"# + alt + #")([,.:;]?)([^\p{L}\p{N}_]|$)"#
+        }
+        return SymbolRule(symbol: symbol, cls: cls, ctx: ctx, re: try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive]))
+    }
+
+    /// Replaces every match, building each replacement from the match's groups.
+    private static func replace(_ re: NSRegularExpression, in text: String, _ make: ([String]) -> String) -> String {
+        let ns = text as NSString
+        var out = ""
+        var last = 0
+        for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            let groups = (0..<m.numberOfRanges).map { i -> String in
+                let r = m.range(at: i)
+                return r.location == NSNotFound ? "" : ns.substring(with: r)
+            }
+            out += make(groups)
+            last = m.range.location + m.range.length
+        }
+        return out + ns.substring(from: last)
+    }
+
+    /// The text that replaces one spoken symbol name. Same logic as cloud/lib/spoken-symbols.ts.
+    private static func symbolReplacement(_ symbol: String, _ cls: String, _ pre0: String, _ lead0: String, _ punct: String, _ tail0: String) -> String {
+        var pre = pre0, lead = lead0, tail = tail0
+        func isSpace(_ c: String) -> Bool { c == " " || c == "\t" }
+        if cls == "close" || cls == "join" {
+            lead = ""
+            if isSpace(pre) || pre == "," || pre == ";" || pre == ":" { pre = "" }
+        }
+        let isMark = symbol == "?" || symbol == "!" || symbol == ","
+        let after = isMark ? "" : cls == "close" ? punct : (punct == "." ? "." : "")
+        if (cls == "open" || cls == "join") && isSpace(tail) && after.isEmpty { tail = "" }
+        return pre + lead + symbol + after + tail
+    }
+
+    /// Spoken symbols: "hashtag summer" → "#summer", "open bracket" → "[", "50 procent" → "50%", in every
+    /// app language. Same rules as cloud/lib/spoken-symbols.ts (names in i18n/spoken-symbols.json).
     public static func spokenSymbols(_ text: String) -> String {
         var s = text
         s = hashtagWord.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: "#$1")
         s = looseHash.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: "$1#$2")
-        return s
+        for r in symbolRules {
+            // A match uses up the character after it, so a name right after another one needs a second pass.
+            for _ in 0..<4 {
+                let next: String
+                switch r.ctx {
+                case "after-number": next = replace(r.re, in: s) { g in g[1] + r.symbol + g[2] + g[3] }
+                case "between-numbers": next = replace(r.re, in: s) { g in g[1] + " " + r.symbol + " " + g[2] }
+                default: next = replace(r.re, in: s) { g in symbolReplacement(r.symbol, r.cls, g[1], g[2], g[3], g[4]) }
+                }
+                if next == s { break }
+                s = next
+            }
+        }
+        return signBeforeNumber.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: "$1$2$3")
     }
 
     /// Whole-word, case-insensitive replacements ("glos" → "Głos").

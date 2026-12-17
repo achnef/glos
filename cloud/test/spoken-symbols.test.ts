@@ -14,3 +14,9 @@ test("leaves other text alone", () => {
   assert.equal(spokenSymbols("Już jest #wakacje i 3 # 4"), "Już jest #wakacje i 3 # 4");
   assert.equal(spokenSymbols("Co to jest hashtag?"), "Co to jest hashtag?");
 });
+
+import { SYMBOL_TESTS } from "./spoken-symbols-cases.ts";
+
+test("spoken symbols in every language (shared cases, i18n/spoken-symbols.json)", () => {
+  for (const [input, expected] of SYMBOL_TESTS) assert.equal(spokenSymbols(input), expected, input);
+});

@@ -50,10 +50,89 @@ fn loose_hash_re() -> &'static Regex {
     R.get_or_init(|| Regex::new(r"(^|[\s(])#\s+(\p{L}[\p{L}\p{N}_]*)").unwrap())
 }
 
-/// Spoken symbols for social posts: "hashtag summer" → "#summer" (same rule as the phones and the server).
+fn sign_before_number_re() -> &'static Regex {
+    static R: OnceLock<Regex> = OnceLock::new();
+    R.get_or_init(|| Regex::new(r"(^|[\s(])([$€¥~])[ \t]+(\p{N})").unwrap())
+}
+
+struct SymbolRule {
+    symbol: &'static str,
+    cls: &'static str,
+    ctx: &'static str,
+    re: Regex,
+}
+
+/// The rules from i18n/spoken-symbols.json (spoken_symbols_data.rs), compiled once.
+fn symbol_rules() -> &'static [SymbolRule] {
+    static R: OnceLock<Vec<SymbolRule>> = OnceLock::new();
+    R.get_or_init(|| {
+        crate::spoken_symbols_data::RULES
+            .iter()
+            .map(|&(symbol, cls, ctx, alt)| {
+                let pattern = match ctx {
+                    "after-number" => format!(r"(?i)(\p{{N}})[ \t]*(?:{alt})([,.:;]?)([^\p{{L}}\p{{N}}_]|$)"),
+                    "between-numbers" => format!(r"(?i)(\p{{N}})[ \t]+(?:{alt})[ \t]+(\p{{N}})"),
+                    _ => format!(r"(?i)(^|[^\p{{L}}\p{{N}}_])([,;:]?[ \t]*)(?:{alt})([,.:;]?)([^\p{{L}}\p{{N}}_]|$)"),
+                };
+                let re = regex::RegexBuilder::new(&pattern).size_limit(64 << 20).build().unwrap();
+                SymbolRule { symbol, cls, ctx, re }
+            })
+            .collect()
+    })
+}
+
+/// The text that replaces one spoken symbol name. Same logic as cloud/lib/spoken-symbols.ts.
+fn symbol_replacement(symbol: &str, cls: &str, pre: &str, lead: &str, punct: &str, tail: &str) -> String {
+    let is_space = |c: &str| c == " " || c == "\t";
+    let (mut pre, mut lead, mut tail) = (pre, lead, tail);
+    if cls == "close" || cls == "join" {
+        lead = "";
+        if is_space(pre) || pre == "," || pre == ";" || pre == ":" {
+            pre = "";
+        }
+    }
+    let is_mark = symbol == "?" || symbol == "!" || symbol == ",";
+    let after = if is_mark {
+        ""
+    } else if cls == "close" {
+        punct
+    } else if punct == "." {
+        "."
+    } else {
+        ""
+    };
+    if (cls == "open" || cls == "join") && is_space(tail) && after.is_empty() {
+        tail = "";
+    }
+    format!("{pre}{lead}{symbol}{after}{tail}")
+}
+
+/// Spoken symbols: "hashtag summer" → "#summer", "open bracket" → "[", "50 procent" → "50%", in every app
+/// language. Same rules as the phones and the server (names in i18n/spoken-symbols.json).
 pub fn spoken_symbols(text: &str) -> String {
     let s = hashtag_re().replace_all(text, "$1#$2");
-    loose_hash_re().replace_all(&s, "$1#$2").into_owned()
+    let mut s = loose_hash_re().replace_all(&s, "$1#$2").into_owned();
+    for r in symbol_rules() {
+        // A match uses up the character after it, so a name right after another one needs a second pass.
+        for _ in 0..4 {
+            let next = r
+                .re
+                .replace_all(&s, |c: &regex::Captures| {
+                    let g = |i: usize| c.get(i).map_or("", |m| m.as_str());
+                    match r.ctx {
+                        "after-number" => format!("{}{}{}{}", g(1), r.symbol, g(2), g(3)),
+                        "between-numbers" => format!("{} {} {}", g(1), r.symbol, g(2)),
+                        _ => symbol_replacement(r.symbol, r.cls, g(1), g(2), g(3), g(4)),
+                    }
+                })
+                .into_owned();
+            if next == s {
+                break;
+            }
+            s = next;
+        }
+    }
+    sign_before_number_re().replace_all(&s, "$1$2$3").into_owned()
 }
 
 pub fn word_count(s: &str) -> usize {
@@ -497,5 +576,8 @@ mod tests {
         assert_eq!(spoken_symbols("Hashtag. Vacation."), "#Vacation.");
         assert_eq!(spoken_symbols("Sunset # beach and 3 # 4"), "Sunset #beach and 3 # 4");
         assert_eq!(spoken_symbols("#hashtag stays"), "#hashtag stays");
+        for (input, expected) in crate::spoken_symbols_data::TESTS {
+            assert_eq!(spoken_symbols(input), *expected, "{input}");
+        }
     }
 }
