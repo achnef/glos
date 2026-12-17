@@ -408,6 +408,9 @@ final class LevelTests: XCTestCase {
         XCTAssertEqual(TextRules.spokenSymbols("Piękny dzień hashtag wakacje hasztag Gdańsk"), "Piękny dzień #wakacje #Gdańsk")
         XCTAssertEqual(TextRules.spokenSymbols("Sunset # beach and 3 # 4"), "Sunset #beach and 3 # 4")
         XCTAssertEqual(TextRules.spokenSymbols("Hashtag. Vacation."), "#Vacation.")
+        for (input, expected) in spokenSymbolCases {
+            XCTAssertEqual(TextRules.spokenSymbols(input), expected, input)
+        }
         // Short streamed messages are finished on the phone, not on the server: the rule must run there too.
         XCTAssertEqual(CloudClient.finish(raw: "Hashtag vacation", rewritten: nil, personal: Personal()), "#vacation")
     }

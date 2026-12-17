@@ -9,6 +9,7 @@ mod context;
 mod engine;
 mod insert;
 mod languages;
+mod spoken_symbols_data;
 mod models;
 mod realtime;
 mod store;

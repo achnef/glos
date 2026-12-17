@@ -99,8 +99,58 @@ Rules:
     private val LOOSE_HASH = Regex("""(^|[\s(])#\s+(\p{L}[\p{L}\p{N}_]*)""")
 
     /** Spoken symbols for social posts: "hashtag summer" → "#summer". Same rule as cloud/lib/spoken-symbols.ts. */
-    fun spokenSymbols(text: String): String =
-        text.replace(HASHTAG_WORD) { "#" + it.groupValues[1] }.replace(LOOSE_HASH) { it.groupValues[1] + "#" + it.groupValues[2] }
+    private val SIGN_BEFORE_NUMBER = Regex("""(^|[\s(])([$€¥~])[ \t]+(\p{N})""")
+
+    private class SymbolRule(val symbol: String, val cls: String, val ctx: String, val re: Regex)
+
+    /** The rules from i18n/spoken-symbols.json (SpokenSymbolsData.kt), compiled once. */
+    private val SYMBOL_RULES: List<SymbolRule> by lazy {
+        SpokenSymbolsData.rules.map { (symbol, cls, ctx, alt) ->
+            val pattern = when (ctx) {
+                "after-number" -> """(?iu)(\p{N})[ \t]*(?:""" + alt + """)([,.:;]?)([^\p{L}\p{N}_]|$)"""
+                "between-numbers" -> """(?iu)(\p{N})[ \t]+(?:""" + alt + """)[ \t]+(\p{N})"""
+                else -> """(?iu)(^|[^\p{L}\p{N}_])([,;:]?[ \t]*)(?:""" + alt + """)([,.:;]?)([^\p{L}\p{N}_]|$)"""
+            }
+            SymbolRule(symbol, cls, ctx, Regex(pattern))
+        }
+    }
+
+    /** The text that replaces one spoken symbol name. Same logic as cloud/lib/spoken-symbols.ts. */
+    private fun symbolReplacement(symbol: String, cls: String, pre0: String, lead0: String, punct: String, tail0: String): String {
+        var pre = pre0
+        var lead = lead0
+        var tail = tail0
+        fun isSpace(c: String) = c == " " || c == "\t"
+        if (cls == "close" || cls == "join") {
+            lead = ""
+            if (isSpace(pre) || pre == "," || pre == ";" || pre == ":") pre = ""
+        }
+        val isMark = symbol == "?" || symbol == "!" || symbol == ","
+        val after = if (isMark) "" else if (cls == "close") punct else if (punct == ".") "." else ""
+        if ((cls == "open" || cls == "join") && isSpace(tail) && after.isEmpty()) tail = ""
+        return pre + lead + symbol + after + tail
+    }
+
+    /**
+     * Spoken symbols: "hashtag summer" → "#summer", "open bracket" → "[", "50 procent" → "50%", in every app
+     * language. Same rules as cloud/lib/spoken-symbols.ts (names in i18n/spoken-symbols.json).
+     */
+    fun spokenSymbols(text: String): String {
+        var s = text.replace(HASHTAG_WORD) { "#" + it.groupValues[1] }.replace(LOOSE_HASH) { it.groupValues[1] + "#" + it.groupValues[2] }
+        for (r in SYMBOL_RULES) {
+            // A match uses up the character after it, so a name right after another one needs a second pass.
+            for (pass in 0 until 4) {
+                val next = when (r.ctx) {
+                    "after-number" -> r.re.replace(s) { val v = it.groupValues; v[1] + r.symbol + v[2] + v[3] }
+                    "between-numbers" -> r.re.replace(s) { val v = it.groupValues; v[1] + " " + r.symbol + " " + v[2] }
+                    else -> r.re.replace(s) { val v = it.groupValues; symbolReplacement(r.symbol, r.cls, v[1], v[2], v[3], v[4]) }
+                }
+                if (next == s) break
+                s = next
+            }
+        }
+        return s.replace(SIGN_BEFORE_NUMBER) { it.groupValues[1] + it.groupValues[2] + it.groupValues[3] }
+    }
 
     /** Whole-word, case-insensitive replacements ("glos" → "Głos"). */
     fun applyReplacements(text: String, pairs: List<Pair<String, String>>): String {
