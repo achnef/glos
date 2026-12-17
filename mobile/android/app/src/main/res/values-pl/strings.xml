@@ -106,4 +106,7 @@
     <string name="pill_cancel">Zatrzymaj i odrzuć</string>
     <string name="pill_done">Zakończ i wstaw tekst</string>
     <string name="pill_cancelled">Anulowano</string>
+
+    <!-- share sheet -->
+    <string name="share_transcribe">Przepisz w Głos</string>
 </resources>

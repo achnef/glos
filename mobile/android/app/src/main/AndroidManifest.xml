@@ -35,6 +35,27 @@
             </intent-filter>
         </activity>
 
+        <!-- "Transcribe with Głos" in the share sheet: voice messages, recordings and audio files. -->
+        <activity
+            android:name=".TranscribeActivity"
+            android:exported="true"
+            android:label="@string/share_transcribe"
+            android:icon="@mipmap/ic_launcher"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:launchMode="standard">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/ogg" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".BubbleService"
             android:exported="true"

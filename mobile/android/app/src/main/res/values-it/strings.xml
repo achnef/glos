@@ -93,6 +93,7 @@
     <string name="pill_cancel">Interrompi e scarta</string>
     <string name="pill_done">Termina e inserisci il testo</string>
     <string name="pill_cancelled">Annullato</string>
+    <string name="share_transcribe">Trascrivi con Głos</string>
     <plurals name="kb_done_words">
         <item quantity="one">Fatto · %d parola</item>
         <item quantity="many">Fatto · %d parole</item>

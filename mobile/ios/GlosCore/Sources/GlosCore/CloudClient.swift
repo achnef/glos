@@ -100,6 +100,60 @@ public struct CloudClient: Sendable {
         return (j["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// A voice message or recording shared to Głos: the plain transcript and a readable version
+    /// (`clean`, nil when the server skipped or couldn't do it). The language is always detected.
+    public struct SharedTranscript: Sendable, Equatable {
+        public let text: String
+        public let clean: String?
+        public let language: String?
+        public var best: String { clean?.isEmpty == false ? clean! : text }
+    }
+
+    public func transcribeShared(audio: Data, fileName: String, mimeType: String, vocab: [String] = []) async throws -> SharedTranscript {
+        let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
+        var body = Data()
+        func line(_ s: String) { body.append(contentsOf: Array((s + "\r\n").utf8)) }
+        func field(_ name: String, _ value: String) {
+            line("--\(boundary)"); line("Content-Disposition: form-data; name=\"\(name)\""); line(""); line(value)
+        }
+        field("source", "shared")
+        let safeName = fileName.replacingOccurrences(of: "\"", with: "").replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: "")
+        line("--\(boundary)")
+        line("Content-Disposition: form-data; name=\"file\"; filename=\"\(safeName.isEmpty ? "audio" : safeName)\"")
+        line("Content-Type: \(mimeType.isEmpty ? "application/octet-stream" : mimeType)")
+        line("")
+        body.append(audio)
+        line("")
+        if !vocab.isEmpty { field("vocab", vocab.joined(separator: "\n")) }
+        line("--\(boundary)--")
+        let data = try await call("POST", "/audio/transcriptions", contentType: "multipart/form-data; boundary=\(boundary)", body: body, timeout: 70)
+        return try Self.parseShared(data)
+    }
+
+    /// Translates a shared message's text into `language` ("pl", "de", …).
+    public func translateShared(_ text: String, to language: String) async throws -> String {
+        let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
+        var body = Data()
+        func line(_ s: String) { body.append(contentsOf: Array((s + "\r\n").utf8)) }
+        for (name, value) in [("source", "shared"), ("translate", language), ("text", text)] {
+            line("--\(boundary)"); line("Content-Disposition: form-data; name=\"\(name)\""); line(""); line(value)
+        }
+        line("--\(boundary)--")
+        let data = try await call("POST", "/audio/transcriptions", contentType: "multipart/form-data; boundary=\(boundary)", body: body, timeout: 70)
+        guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let t = j["translation"] as? String else {
+            throw CloudError(.server, "unexpected response")
+        }
+        return t.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func parseShared(_ data: Data) throws -> SharedTranscript {
+        guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let text = j["text"] as? String else {
+            throw CloudError(.server, "unexpected response")
+        }
+        let clean = (j["clean"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return SharedTranscript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), clean: clean, language: j["language"] as? String)
+    }
+
     public func chat(system: String, user: String) async throws -> String {
         let payload: [String: Any] = [
             "temperature": 0.1,

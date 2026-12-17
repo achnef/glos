@@ -77,6 +77,30 @@ class CloudClientTest {
         assertTrue(body.contains("name=\"language\"\r\n\r\npl\r\n"))
     }
 
+    @Test fun sharedVoiceMessageKeepsItsFormatAndReturnsCleanText() {
+        serve(200, """{"text":"eee cześć będę za chwilę","clean":"Cześć, będę za chwilę.","language":"pl","words":5}""")
+        val r = CloudClient(base, "c").transcribeShared(byteArrayOf(0x4F, 0x67, 0x67, 0x53), "PTT-2026.opus", "audio/ogg", listOf("Achref"))
+        assertEquals("Cześć, będę za chwilę.", r.best)
+        assertEquals("pl", r.language)
+        val body = String(seen.single().body, Charsets.ISO_8859_1)
+        assertTrue(body.contains("name=\"source\"\r\n\r\nshared\r\n"))
+        assertTrue(body.contains("name=\"file\"; filename=\"PTT-2026.opus\"\r\nContent-Type: audio/ogg"))
+        assertTrue(body.contains("OggS"))
+        assertTrue(!body.contains("name=\"language\""))
+    }
+
+    @Test fun sharedFallsBackToPlainTranscript() {
+        serve(200, """{"text":"ok","clean":null,"language":null}""")
+        assertEquals("ok", CloudClient(base, "c").transcribeShared(ByteArray(4), "a.m4a", "audio/mp4").best)
+    }
+
+    @Test fun sharedTranslation() {
+        serve(200, """{"translation":" I'll be there in a minute. ","words":5}""")
+        assertEquals("I'll be there in a minute.", CloudClient(base, "c").translateShared("Będę za chwilę.", "en"))
+        val body = String(seen.single().body, Charsets.UTF_8)
+        assertTrue(body.contains("name=\"translate\"\r\n\r\nen\r\n"))
+    }
+
     @Test fun autoLanguageIsNotSent() {
         serve(200, """{"text":"hi"}""")
         CloudClient(base, "c").transcribe(Wav.fromPcm16(ByteArray(10)), "auto")

@@ -93,6 +93,7 @@
     <string name="pill_cancel">Зупинити й відкинути</string>
     <string name="pill_done">Завершити й вставити текст</string>
     <string name="pill_cancelled">Скасовано</string>
+    <string name="share_transcribe">Розшифрувати в Głos</string>
     <plurals name="kb_done_words">
         <item quantity="one">Готово · %d слово</item>
         <item quantity="few">Готово · %d слова</item>

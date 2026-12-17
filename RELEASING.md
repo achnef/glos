@@ -62,7 +62,7 @@ In **developer.apple.com** (Certificates, Identifiers & Profiles):
 
 1. **Identifiers → App Groups → +** → `group.app.glos`.
 2. **Identifiers → App IDs → +** → `app.glos` (enable *App Groups*, tick `group.app.glos`) and
-   `app.glos.keyboard` (same App Group).
+   `app.glos.keyboard` and `app.glos.share` (the "Transcribe with Głos" share extension), both with the same App Group.
 
 In **appstoreconnect.apple.com**:
 

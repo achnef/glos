@@ -93,6 +93,7 @@
     <string name="pill_cancel">Stoppen en weggooien</string>
     <string name="pill_done">Afronden en tekst invoegen</string>
     <string name="pill_cancelled">Geannuleerd</string>
+    <string name="share_transcribe">Uitschrijven met Głos</string>
     <plurals name="kb_done_words">
         <item quantity="one">Klaar · %d woord</item>
         <item quantity="other">Klaar · %d woorden</item>

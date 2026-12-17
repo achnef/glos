@@ -415,3 +415,23 @@ final class LevelTests: XCTestCase {
         XCTAssertEqual(CloudClient.finish(raw: "Hashtag vacation", rewritten: nil, personal: Personal()), "#vacation")
     }
 }
+
+final class SharedAudioTests: XCTestCase {
+    func testParsesTranscriptAndCleanVersion() throws {
+        let data = Data(#"{"text":" eee cześć, będę za dziesięć minut ","clean":"Cześć, będę za dziesięć minut.","language":"pl","words":7}"#.utf8)
+        let r = try CloudClient.parseShared(data)
+        XCTAssertEqual(r.text, "eee cześć, będę za dziesięć minut")
+        XCTAssertEqual(r.best, "Cześć, będę za dziesięć minut.")
+        XCTAssertEqual(r.language, "pl")
+    }
+
+    func testFallsBackToPlainTranscript() throws {
+        let r = try CloudClient.parseShared(Data(#"{"text":"ok","clean":null,"language":null}"#.utf8))
+        XCTAssertEqual(r.best, "ok")
+        XCTAssertNil(r.clean)
+    }
+
+    func testRejectsOtherResponses() {
+        XCTAssertThrowsError(try CloudClient.parseShared(Data(#"{"error":"x"}"#.utf8)))
+    }
+}

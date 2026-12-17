@@ -28,14 +28,14 @@ export async function speechToTextGuarded(file: Blob, language: string, vocab: s
   return "status" in second ? first : { ...second, retried: retry };
 }
 
-export async function speechToText(file: Blob, language: string, vocab: string[] = []): Promise<{ text: string; model: string; language?: string | null } | { status: number }> {
+export async function speechToText(file: Blob, language: string, vocab: string[] = [], fileName = "audio.wav"): Promise<{ text: string; model: string; language?: string | null } | { status: number }> {
   const models = [process.env.MISTRAL_STT_MODEL || "voxtral-mini-transcribe-3-0", "voxtral-mini-transcribe-3-0", "voxtral-small-transcribe-3-0", "voxtral-mini-latest"]
     .filter((m, i, all) => all.indexOf(m) === i);
   let lastStatus = 0;
   for (const model of models) {
     const out = new FormData();
     out.append("model", model);
-    out.append("file", file, "audio.wav");
+    out.append("file", file, fileName);
     if (KNOWN_LANGUAGES.has(language)) out.append("language", language);
     // The person's dictionary steers recognition toward their names and terms.
     for (const term of vocab) out.append("context_bias", term);
@@ -73,7 +73,8 @@ export async function speechToText(file: Blob, language: string, vocab: string[]
  * punctuation, and it decides how long people wait for longer messages. Falls back to the larger model if
  * the fast one fails. Returns null on failure (the app then keeps the plain transcript).
  */
-export async function rewriteText(system: string, user: string, temperature = 0.1): Promise<string | null> {
+export async function rewriteText(system: string, user: string, temperature = 0.1,
+  opts: { maxTokens?: number; timeoutMs?: number } = {}): Promise<string | null> {
   // Ministral 3 14B was tried: slower in practice and it rewrote Polish badly (repeated words, *markdown*),
   // so the cleanup stays on Mistral Small unless MISTRAL_REWRITE_MODEL says otherwise.
   const fast = process.env.MISTRAL_REWRITE_MODEL || process.env.MISTRAL_CHAT_MODEL || "mistral-small-latest";
@@ -86,9 +87,9 @@ export async function rewriteText(system: string, user: string, temperature = 0.
         model,
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
         temperature,
-        max_tokens: 1500,
+        max_tokens: opts.maxTokens ?? 1500,
       }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
     }).catch(() => null);
     if (!r || !r.ok) {
       console.error(`rewrite failed: model=${model} status=${r?.status ?? "network"}`);
