@@ -93,6 +93,7 @@
     <string name="pill_cancel">Zastaviť a zahodiť</string>
     <string name="pill_done">Dokončiť a vložiť text</string>
     <string name="pill_cancelled">Zrušené</string>
+    <string name="share_transcribe">Prepísať v Głos</string>
     <plurals name="kb_done_words">
         <item quantity="one">Hotovo · %d slovo</item>
         <item quantity="few">Hotovo · %d slová</item>

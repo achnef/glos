@@ -27,6 +27,7 @@ targets:
       - package: RevenueCat
       - target: GlosKeyboard
       - target: GlosWidgets
+      - target: GlosShare
     entitlements:
       path: App/Glos.entitlements
       properties:
@@ -105,3 +106,29 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.glos.widgets
         PRODUCT_NAME: GlosWidgets
+  GlosShare:
+    type: app-extension
+    platform: iOS
+    sources: [Share]
+    dependencies:
+      - package: GlosCore
+    entitlements:
+      path: Share/Share.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.glos]
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: Głos
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            # Voice messages (WhatsApp/Telegram Opus), Voice Memos and other audio files; one at a time.
+            NSExtensionActivationRule: "SUBQUERY (extensionItems, $extensionItem, SUBQUERY ($extensionItem.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"public.audio\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"org.xiph.opus\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"org.xiph.ogg\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"org.xiph.oga\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"com.apple.m4a-audio\").@count == 1).@count == 1"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.glos.share
+        PRODUCT_NAME: GlosShare

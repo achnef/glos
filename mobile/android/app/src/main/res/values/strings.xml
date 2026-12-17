@@ -109,4 +109,7 @@
     <string name="pill_cancel">Stop and discard</string>
     <string name="pill_done">Finish and insert the text</string>
     <string name="pill_cancelled">Cancelled</string>
+
+    <!-- share sheet -->
+    <string name="share_transcribe">Transcribe with Głos</string>
 </resources>

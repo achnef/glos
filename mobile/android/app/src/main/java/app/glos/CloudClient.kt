@@ -40,6 +40,30 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
         return parseTranscript(call("POST", "/audio/transcriptions", ct, form.build(), 30_000))
     }
 
+    /** A voice message or recording shared to Głos: plain transcript and a readable version ([clean], null when skipped). */
+    data class SharedTranscript(val text: String, val clean: String?, val language: String?) {
+        val best: String get() = clean?.takeIf { it.isNotBlank() } ?: text
+    }
+
+    /** The language is always detected: the speaker is usually someone else. */
+    fun transcribeShared(audio: ByteArray, fileName: String, mimeType: String, vocab: List<String> = emptyList()): SharedTranscript {
+        val safe = fileName.replace(Regex("[\"\r\n]"), "").ifBlank { "audio" }
+        val form = Multipart().field("source", "shared").file("file", safe, mimeType.ifBlank { "application/octet-stream" }, audio)
+        if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
+        return parseShared(call("POST", "/audio/transcriptions", form.contentType, form.build(), 70_000))
+    }
+
+    /** Translates a shared message's text into [language] ("pl", "de", …). */
+    fun translateShared(text: String, language: String): String {
+        val form = Multipart().field("source", "shared").field("translate", language).field("text", text)
+        val body = call("POST", "/audio/transcriptions", form.contentType, form.build(), 70_000)
+        return try {
+            JSONObject(body).getString("translation").trim()
+        } catch (e: org.json.JSONException) {
+            throw CloudError(CloudError.Kind.SERVER, "unexpected response")
+        }
+    }
+
     fun chat(system: String, user: String): String {
         val payload = JSONObject()
             .put("temperature", 0.1)
@@ -148,6 +172,17 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
 
         fun parseTranscript(body: String): String = try {
             JSONObject(body).optString("text", "").trim()
+        } catch (e: org.json.JSONException) {
+            throw CloudError(CloudError.Kind.SERVER, "unexpected response")
+        }
+
+        fun parseShared(body: String): SharedTranscript = try {
+            val j = JSONObject(body)
+            SharedTranscript(
+                j.getString("text").trim(),
+                if (j.isNull("clean")) null else j.optString("clean").trim(),
+                if (j.isNull("language")) null else j.optString("language").ifBlank { null },
+            )
         } catch (e: org.json.JSONException) {
             throw CloudError(CloudError.Kind.SERVER, "unexpected response")
         }

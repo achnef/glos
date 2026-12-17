@@ -93,6 +93,7 @@
     <string name="pill_cancel">Parar e descartar</string>
     <string name="pill_done">Terminar e inserir o texto</string>
     <string name="pill_cancelled">Cancelado</string>
+    <string name="share_transcribe">Transcrever com o Głos</string>
     <plurals name="kb_done_words">
         <item quantity="one">Concluído · %d palavra</item>
         <item quantity="many">Concluído · %d palavras</item>

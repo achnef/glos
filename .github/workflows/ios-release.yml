@@ -1,6 +1,6 @@
 name: iOS TestFlight
 
-# Archives the iPhone/iPad app with its keyboard and uploads it to TestFlight.
+# Archives the iPhone/iPad app with its keyboard, widgets and share extension and uploads it to TestFlight.
 # Runs on every merge to main that touches the iPhone app, on version tags (v1.2.3),
 # or by hand from the Actions tab.
 on:
@@ -75,6 +75,7 @@ jobs:
           APP=build/Glos.xcarchive/Products/Applications/Glos.app
           codesign --force --sign - --entitlements Keyboard/Keyboard.entitlements "$APP/PlugIns/GlosKeyboard.appex"
           codesign --force --sign - "$APP/PlugIns/GlosWidgets.appex"
+          codesign --force --sign - --entitlements Share/Share.entitlements "$APP/PlugIns/GlosShare.appex"
           codesign --force --sign - --entitlements App/Glos.entitlements "$APP"
           codesign -d --entitlements - "$APP"
 
