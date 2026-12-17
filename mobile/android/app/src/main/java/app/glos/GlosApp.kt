@@ -113,7 +113,14 @@ fun GlosApp(a: MainActivity, tick: Int) {
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Box(Modifier.widthIn(max = 760.dp).fillMaxSize().padding(bottom = if (editing) 0.dp else 84.dp)) {
+            // Room for the floating tab pill. The pill sits above the system navigation bar (gesture line or the
+            // three buttons), so the screens clear that too; otherwise buttons at the bottom (the Notes mic, the
+            // Words +) end up behind the pill.
+            Box(
+                Modifier.widthIn(max = 760.dp).fillMaxSize()
+                    .then(if (editing) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)))
+                    .padding(bottom = if (editing) 0.dp else 84.dp),
+            ) {
                 when (tab) {
                     Tab4.HOME -> HomeScreen(a, tick)
                     Tab4.NOTES -> NotesScreen(a, tick) { editing = it }
