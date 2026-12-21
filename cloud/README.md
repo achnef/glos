@@ -21,6 +21,7 @@ Audio and text are not logged or stored by this server.
 | `FIREBASE_AUTH_DOMAIN` | Optional. Defaults to `<project id>.firebaseapp.com` |
 | `MISTRAL_STT_MODEL` | Optional, default `voxtral-mini-transcribe-3-0` (Voxtral 3, supports Polish) |
 | `MISTRAL_CHAT_MODEL` | Optional, default `mistral-small-latest` |
+| `GLOS_INFLECT` | Optional trial, off unless `1`. Dictionary words keep the grammatical ending the speaker said ("z Kowalczykiem", not "z Kowalczyk"). Check it first with `cloud/eval/inflection-eval.ts`. |
 
 ## Deploy
 
