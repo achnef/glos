@@ -59,6 +59,12 @@ final class ShareModel: ObservableObject {
             phase = .failed(L("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first."))
             return
         }
+        // A link (no recording attached): Dropbox, Google Drive, a podcast .mp3… The server lets Mistral download it.
+        let hasMedia = attachments.contains { p in [UTType.audio, .audiovisualContent].contains { p.hasItemConformingToTypeIdentifier($0.identifier) } }
+        if !hasMedia, let link = await Self.sharedLink(attachments) {
+            await transcribe(link: link)
+            return
+        }
         guard let provider = attachments.first(where: { p in [UTType.audio, .audiovisualContent, .fileURL, .data].contains { p.hasItemConformingToTypeIdentifier($0.identifier) } }) else {
             phase = .failed(L("Tu nie ma nagrania do przepisania.", "There’s no recording here to transcribe."))
             return
@@ -92,6 +98,55 @@ final class ShareModel: ObservableObject {
         } catch {
             phase = .failed(L("Nie udało się otworzyć tego nagrania.", "Couldn’t open this recording."))
         }
+    }
+
+    private func transcribe(link: String) async {
+        do {
+            let token = try await Account.shared.bearer()
+            let r = try await CloudClient(server: Shared.server, code: token).transcribeSharedLink(link, vocab: Store.shared.personal.vocab)
+            guard !r.text.isEmpty else {
+                phase = .failed(L("Nie usłyszałem tu żadnych słów.", "I couldn’t hear any words in this."))
+                return
+            }
+            result = r
+            phase = .done
+        } catch let e as CloudError {
+            if e.kind == .server, e.message.hasSuffix("422") {
+                phase = .failed(L("Linków z YouTube, TikToka, Instagrama i podobnych serwisów nie da się przepisać. Udostępnij link do pliku audio lub wideo.",
+                                  "Links from YouTube, TikTok, Instagram and similar sites can’t be transcribed. Share a link to an audio or video file."))
+            } else if e.kind == .server, e.message.hasSuffix("415") || e.message.hasSuffix("400") {
+                phase = .failed(L("Nie udało się pobrać nagrania z tego linku. Musi to być publiczny link do pliku audio lub wideo.",
+                                  "Couldn’t get a recording from this link. It must be a public link to an audio or video file."))
+            } else {
+                phase = .failed(Self.message(e))
+            }
+        } catch {
+            phase = .failed(Self.message(CloudError(.network, error.localizedDescription)))
+        }
+    }
+
+    /// The first web link among the shared items (a URL, or text that contains one).
+    private static func sharedLink(_ attachments: [NSItemProvider]) async -> String? {
+        for p in attachments {
+            for type in [UTType.url, .plainText] where p.hasItemConformingToTypeIdentifier(type.identifier) {
+                let item: NSSecureCoding? = try? await withCheckedThrowingContinuation { cont in
+                    p.loadItem(forTypeIdentifier: type.identifier) { item, error in
+                        if let error { cont.resume(throwing: error) } else { cont.resume(returning: item) }
+                    }
+                }
+                let text: String?
+                switch item {
+                case let u as URL: text = u.isFileURL ? nil : u.absoluteString
+                case let s as String: text = s
+                case let d as Data: text = String(data: d, encoding: .utf8)
+                default: text = nil
+                }
+                if let text, let range = text.range(of: #"https?://[^\s<>"']+"#, options: .regularExpression) {
+                    return String(text[range])
+                }
+            }
+        }
+        return nil
     }
 
     func translate(to lang: String) {
@@ -135,7 +190,11 @@ final class ShareModel: ObservableObject {
         switch e.kind {
         case .noCode, .badCode: return L("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first.")
         case .tooLong: return L("To nagranie jest za długie.", "This recording is too long.")
-        case .limit: return L("Limit słów wykorzystany. Szczegóły w aplikacji Głos.", "Word limit reached. Details in the Głos app.")
+        case .limit:
+            if let s = CloudClient.shortfall(message: e.message) {
+                return L("To nagranie ma około \(s.estimate) słów, a zostało Ci \(s.left).", "This recording is about \(s.estimate) words, but you have \(s.left) words left.")
+            }
+            return L("Limit słów wykorzystany. Szczegóły w aplikacji Głos.", "Word limit reached. Details in the Głos app.")
         case .network: return L("Brak połączenia z internetem.", "No internet connection.")
         case .server:
             return e.message.hasSuffix("415")
@@ -219,6 +278,11 @@ struct ShareView: View {
         case .done:
             VStack(spacing: 12) {
                 header
+                if model.result?.truncated == true {
+                    Text(L("Zatrzymano na limicie słów.", "Stopped at your word limit."))
+                        .font(.footnote.weight(.semibold)).foregroundColor(muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 ScrollView {
                     Text(model.shown)
                         .font(.body).foregroundColor(ink)

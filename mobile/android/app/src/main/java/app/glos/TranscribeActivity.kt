@@ -81,8 +81,12 @@ class TranscribeActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { GlosTheme { Screen() } }
         val uri = sharedUri(intent)
-        if (uri == null) phase = Phase.Failed(t("Tu nie ma nagrania do przepisania.", "There’s no recording here to transcribe."))
-        else start(uri)
+        val link = if (uri == null) sharedLink(intent) else null
+        when {
+            uri != null -> start(uri)
+            link != null -> startLink(link)
+            else -> phase = Phase.Failed(t("Tu nie ma nagrania do przepisania.", "There’s no recording here to transcribe."))
+        }
     }
 
     private fun t(pl: String, en: String) = UIText.pick(this, pl, en)
@@ -93,6 +97,39 @@ class TranscribeActivity : ComponentActivity() {
         Build.VERSION.SDK_INT >= 33 -> i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         else -> i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
     } ?: i?.data
+
+    /** The first web link in shared text ("Listen: https://…"). */
+    private fun sharedLink(i: Intent?): String? =
+        i?.getStringExtra(Intent.EXTRA_TEXT)?.let { Regex("https?://[^\\s<>\"']+").find(it)?.value }
+
+    private fun startLink(link: String) {
+        val account = Account(this)
+        if (!account.ready()) {
+            phase = Phase.Failed(t("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first."))
+            return
+        }
+        Thread {
+            val next: Phase = try {
+                val r = CloudClient(Prefs(this).serverUrl, account.bearer()).transcribeSharedLink(link, Dictation.vocab(this))
+                if (r.text.isBlank()) Phase.Failed(t("Nie usłyszałem tu żadnych słów.", "I couldn’t hear any words in this."))
+                else { main.post { result = r }; Phase.Done }
+            } catch (e: CloudError) {
+                val m = e.message.orEmpty()
+                Phase.Failed(when {
+                    e.kind == CloudError.Kind.SERVER && m.endsWith("422") -> t(
+                        "Linków z YouTube, TikToka, Instagrama i podobnych serwisów nie da się przepisać. Udostępnij link do pliku audio lub wideo.",
+                        "Links from YouTube, TikTok, Instagram and similar sites can’t be transcribed. Share a link to an audio or video file.")
+                    e.kind == CloudError.Kind.SERVER && (m.endsWith("415") || m.endsWith("400")) -> t(
+                        "Nie udało się pobrać nagrania z tego linku. Musi to być publiczny link do pliku audio lub wideo.",
+                        "Couldn’t get a recording from this link. It must be a public link to an audio or video file.")
+                    else -> message(e)
+                })
+            } catch (_: Exception) {
+                Phase.Failed(t("Głos Cloud nie odpowiedział. Spróbuj ponownie.", "Głos Cloud didn’t respond. Try again."))
+            }
+            main.post { phase = next }
+        }.start()
+    }
 
     private fun start(uri: Uri) {
         val account = Account(this)
@@ -150,7 +187,9 @@ class TranscribeActivity : ComponentActivity() {
     private fun message(e: CloudError): String = when (e.kind) {
         CloudError.Kind.NO_CODE, CloudError.Kind.BAD_CODE -> t("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first.")
         CloudError.Kind.TOO_LONG -> t("To nagranie jest za długie (do około 30 minut wiadomości głosowej).", "This recording is too long (up to about 30 minutes of voice message).")
-        CloudError.Kind.LIMIT -> t("Limit słów wykorzystany. Szczegóły w aplikacji Głos.", "Word limit reached. Details in the Głos app.")
+        CloudError.Kind.LIMIT -> CloudClient.shortfall(e)?.let { (est, left) ->
+            t("To nagranie ma około $est słów, a zostało Ci $left.", "This recording is about $est words, but you have $left words left.")
+        } ?: t("Limit słów wykorzystany. Szczegóły w aplikacji Głos.", "Word limit reached. Details in the Głos app.")
         CloudError.Kind.NETWORK -> t("Brak połączenia z internetem.", "No internet connection.")
         CloudError.Kind.SERVER ->
             if (e.message?.endsWith("415") == true) t("Tego formatu nie da się przepisać.", "This format can’t be transcribed.")
@@ -231,6 +270,10 @@ class TranscribeActivity : ComponentActivity() {
                                 }
                             }
                         }
+                    }
+                    if (result?.truncated == true) {
+                        Text(t("Zatrzymano na limicie słów.", "Stopped at your word limit."), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(Modifier.height(8.dp))
                     Box(

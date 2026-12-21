@@ -106,6 +106,8 @@ public struct CloudClient: Sendable {
         public let text: String
         public let clean: String?
         public let language: String?
+        /// The recording was longer than the words left: the text stops at the limit.
+        public var truncated: Bool = false
         public var best: String { clean?.isEmpty == false ? clean! : text }
     }
 
@@ -130,6 +132,23 @@ public struct CloudClient: Sendable {
         return try Self.parseShared(data)
     }
 
+    /// A public link to an audio or video file (Dropbox, Google Drive, a podcast .mp3…). The server lets
+    /// Mistral download it, so there is no 4 MB limit. YouTube, TikTok and the like come back as server error 422.
+    public func transcribeSharedLink(_ url: String, vocab: [String] = []) async throws -> SharedTranscript {
+        let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
+        var body = Data()
+        func line(_ s: String) { body.append(contentsOf: Array((s + "\r\n").utf8)) }
+        var fields = [("source", "shared"), ("url", url)]
+        if !vocab.isEmpty { fields.append(("vocab", vocab.joined(separator: "\n"))) }
+        for (name, value) in fields {
+            line("--\(boundary)"); line("Content-Disposition: form-data; name=\"\(name)\""); line(""); line(value)
+        }
+        line("--\(boundary)--")
+        // Long recordings take a while: the server may need up to 5 minutes.
+        let data = try await call("POST", "/audio/transcriptions", contentType: "multipart/form-data; boundary=\(boundary)", body: body, timeout: 310)
+        return try Self.parseShared(data)
+    }
+
     /// Translates a shared message's text into `language` ("pl", "de", …).
     public func translateShared(_ text: String, to language: String) async throws -> String {
         let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
@@ -151,7 +170,8 @@ public struct CloudClient: Sendable {
             throw CloudError(.server, "unexpected response")
         }
         let clean = (j["clean"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return SharedTranscript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), clean: clean, language: j["language"] as? String)
+        return SharedTranscript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), clean: clean, language: j["language"] as? String,
+                                truncated: j["truncated"] as? Bool ?? false)
     }
 
     public func chat(system: String, user: String) async throws -> String {
@@ -303,6 +323,19 @@ public struct CloudClient: Sendable {
         return TextRules.spokenSymbols(TextRules.applyReplacements(text, personal.replacements))
     }
 
+    /// A recording refused before transcribing: about `estimate` words, `left` words left in the plan.
+    public static func shortfall(_ data: Data) -> (estimate: Int, left: Int)? {
+        guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let e = (j["estimate"] as? NSNumber)?.intValue, let l = (j["left"] as? NSNumber)?.intValue else { return nil }
+        return (e, l)
+    }
+
+    /// Parses `CloudError.message` of a refused recording ("estimate=1200 left=300").
+    public static func shortfall(message: String) -> (estimate: Int, left: Int)? {
+        let n = message.split(separator: " ").compactMap { $0.split(separator: "=").last.flatMap { Int($0) } }
+        return message.hasPrefix("estimate=") && n.count == 2 ? (n[0], n[1]) : nil
+    }
+
     public static func error(forStatus status: Int) -> CloudError {
         switch status {
         case 401: return CloudError(.badCode, "invalid access code")
@@ -331,7 +364,10 @@ public struct CloudClient: Sendable {
         }
         let (data, response) = result
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw Self.error(forStatus: status) }
+        guard (200..<300).contains(status) else {
+            if status == 429, let s = Self.shortfall(data) { throw CloudError(.limit, "estimate=\(s.estimate) left=\(s.left)") }
+            throw Self.error(forStatus: status)
+        }
         if path == "/dictate", recordTiming {
             // Where the server spent its time, for the keyboard's "Done" line ("stt;dur=812, rewrite;dur=1043, …").
             Shared.lastServerTiming = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Server-Timing") ?? ""

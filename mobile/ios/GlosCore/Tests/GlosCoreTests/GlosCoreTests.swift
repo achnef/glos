@@ -431,6 +431,17 @@ final class SharedAudioTests: XCTestCase {
         XCTAssertNil(r.clean)
     }
 
+    func testTruncatedAndShortfall() throws {
+        let r = try CloudClient.parseShared(Data(#"{"text":"a b c","clean":null,"language":"pl","truncated":true}"#.utf8))
+        XCTAssertTrue(r.truncated)
+        let s = CloudClient.shortfall(Data(#"{"error":"not enough words left","estimate":1200,"left":300}"#.utf8))
+        XCTAssertEqual(s?.estimate, 1200)
+        XCTAssertEqual(s?.left, 300)
+        XCTAssertEqual(CloudClient.shortfall(message: "estimate=1200 left=300")?.left, 300)
+        XCTAssertNil(CloudClient.shortfall(message: "limit reached"))
+        XCTAssertNil(CloudClient.shortfall(Data(#"{"error":"weekly limit reached"}"#.utf8)))
+    }
+
     func testRejectsOtherResponses() {
         XCTAssertThrowsError(try CloudClient.parseShared(Data(#"{"error":"x"}"#.utf8)))
     }

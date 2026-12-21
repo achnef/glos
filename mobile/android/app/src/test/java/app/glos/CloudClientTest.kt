@@ -94,6 +94,26 @@ class CloudClientTest {
         assertEquals("ok", CloudClient(base, "c").transcribeShared(ByteArray(4), "a.m4a", "audio/mp4").best)
     }
 
+    @Test fun sharedLinkSendsUrlNotFile() {
+        serve(200, """{"text":"witam w podcaście","clean":"Witam w podcaście.","language":"pl"}""")
+        assertEquals("Witam w podcaście.", CloudClient(base, "c").transcribeSharedLink("https://example.com/ep1.mp3").best)
+        val body = String(seen.single().body, Charsets.UTF_8)
+        assertTrue(body.contains("name=\"url\"\r\n\r\nhttps://example.com/ep1.mp3\r\n"))
+        assertTrue(!body.contains("name=\"file\""))
+    }
+
+    @Test fun sharedRefusedWhenTooLongForThePlan() {
+        serve(429, """{"error":"not enough words left","estimate":1200,"left":300}""")
+        val e = try { CloudClient(base, "c").transcribeSharedLink("https://example.com/a.mp3"); null } catch (e: CloudError) { e }
+        assertEquals(CloudError.Kind.LIMIT, e?.kind)
+        assertEquals(Pair(1200, 300), CloudClient.shortfall(e!!))
+    }
+
+    @Test fun sharedTruncatedAtTheLimit() {
+        serve(200, """{"text":"a b","clean":null,"language":"pl","truncated":true}""")
+        assertTrue(CloudClient(base, "c").transcribeSharedLink("https://example.com/a.mp3").truncated)
+    }
+
     @Test fun sharedTranslation() {
         serve(200, """{"translation":" I'll be there in a minute. ","words":5}""")
         assertEquals("I'll be there in a minute.", CloudClient(base, "c").translateShared("Będę za chwilę.", "en"))
