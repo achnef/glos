@@ -12,6 +12,10 @@ git tag v0.2.0 && git push origin v0.2.0
 | **Android release** | Signed `.aab` and `.apk` | Google Play (internal testing) + `.apk` on the GitHub Release |
 | **iOS TestFlight** | iPhone + iPad app with the Głos keyboard | TestFlight |
 
+**Build (Windows and Mac) also publishes by itself** on every merge to `main` that changes the desktop app:
+a new public release `v<major>.<minor>.<run number>` (major and minor from `src-tauri/tauri.conf.json`), made the
+"latest" release only after both installers have uploaded. The website's download links always get the newest one.
+
 **Android release also runs by itself** on every merge to `main` that changes `mobile/android/` (signed `.apk` in the run's artifacts; Google Play internal testing once `PLAY_SERVICE_ACCOUNT_JSON` is set).
 
 **iOS TestFlight also runs by itself** on every merge to `main` that changes `mobile/ios/`, using the version in `mobile/ios/project.yml` and a new build number each time.
