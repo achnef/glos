@@ -194,7 +194,7 @@ private fun Header(title: String, sub: String? = null) {
 internal fun Section(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(Tokens.Radius.lg),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) { Column(Modifier.padding(20.dp)) { content() } }
 }
@@ -232,7 +232,7 @@ private fun HomeScreen(a: MainActivity, tick: Int) {
                 value = query, onValueChange = { query = it }, singleLine = true,
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 placeholder = { Text(t("Szukaj w podyktowanych tekstach", "Search your dictations")) },
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(Tokens.Radius.md),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             )
         }
@@ -359,7 +359,7 @@ private fun StatsHero(a: MainActivity, s: Stats) {
         (6 downTo 0).map { ago -> f.format(Date(System.currentTimeMillis() - ago * 86_400_000L)).uppercase() }
     }
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(26.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(Tokens.Radius.lg))
             .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(22.dp)) {
@@ -377,7 +377,7 @@ private fun StatsHero(a: MainActivity, s: Stats) {
                 s.days.forEachIndexed { i, v ->
                     val h by animateFloatAsState(if (v == 0) 0.06f else v / max.toFloat(), tween(700, delayMillis = i * 60), label = "bar$i")
                     Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        Box(Modifier.fillMaxWidth().fillMaxHeight(h * 0.78f).clip(RoundedCornerShape(6.dp)).background(if (i == 6) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)))
+                        Box(Modifier.fillMaxWidth().fillMaxHeight(h * 0.78f).clip(RoundedCornerShape(Tokens.Radius.sm)).background(if (i == 6) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)))
                         Text(dayNames[i], color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
@@ -393,7 +393,7 @@ private fun StatsHero(a: MainActivity, s: Stats) {
 
 @Composable
 private fun MiniStat(m: Modifier, value: String, label: String) {
-    Column(m.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(m.clip(RoundedCornerShape(Tokens.Radius.md)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -405,7 +405,7 @@ private fun TryCard(a: MainActivity) {
     Section {
         Text(a.t("Wypróbuj", "Try it"), style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
-            value = text, onValueChange = { text = it }, minLines = 3, shape = RoundedCornerShape(16.dp),
+            value = text, onValueChange = { text = it }, minLines = 3, shape = RoundedCornerShape(Tokens.Radius.md),
             placeholder = { Text(a.getString(R.string.try_hint)) },
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
         )
@@ -419,7 +419,7 @@ private fun HistoryRow(a: MainActivity, h: HistoryItem, onDelete: () -> Unit) {
     var copied by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).animateContentSize().clickable { open = !open },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(Tokens.Radius.lg),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
@@ -541,7 +541,7 @@ private fun WordsScreen(a: MainActivity, tick: Int) {
 @Composable
 private fun EntryRow(first: String, second: String?, onDelete: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(Tokens.Radius.md))
             .background(MaterialTheme.colorScheme.surfaceContainer).padding(start = 16.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -599,7 +599,7 @@ private fun ToneCard(a: MainActivity, key: String, title: String, apps: String) 
                 FilterChip(selected = tone == id, onClick = { tone = id; a.prefs.setTone(key, id); a.background { a.account.pushSettings() } }, label = { Text(label) })
             }
         }
-        Box(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(14.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(Tokens.Radius.md)).background(MaterialTheme.colorScheme.primaryContainer).padding(14.dp)) {
             Text(sample, color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -633,9 +633,9 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                 TextButton(onClick = { showServer = !showServer }, contentPadding = PaddingValues(0.dp)) { Text(t("Kod bety i serwer", "Beta code and server")) }
                 AnimatedVisibility(showServer) {
                     Column {
-                        OutlinedTextField(code, { code = it.trim(); a.prefs.accessCode = code; a.refresh() }, singleLine = true, shape = RoundedCornerShape(14.dp),
+                        OutlinedTextField(code, { code = it.trim(); a.prefs.accessCode = code; a.refresh() }, singleLine = true, shape = RoundedCornerShape(Tokens.Radius.md),
                             label = { Text(t("Kod dostępu (opcjonalnie)", "Access code (optional)")) }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(server, { server = it; a.prefs.serverUrl = it }, singleLine = true, shape = RoundedCornerShape(14.dp),
+                        OutlinedTextField(server, { server = it; a.prefs.serverUrl = it }, singleLine = true, shape = RoundedCornerShape(Tokens.Radius.md),
                             label = { Text(t("Serwer", "Server")) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Button(onClick = {

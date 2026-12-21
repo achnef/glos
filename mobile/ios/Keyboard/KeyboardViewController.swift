@@ -301,7 +301,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         lastInserted = nil
         undoChip.isHidden = true
         state = .listening
-        mic.backgroundColor = .systemRed
+        mic.backgroundColor = UIColor(DesignTokens.Colors.record)
         mic.tintColor = .white
         mic.setImage(UIImage(systemName: "stop.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .bold)), for: .normal)
         setStatus("")

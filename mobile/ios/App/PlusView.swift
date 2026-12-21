@@ -142,7 +142,11 @@ struct PlusView: View {
                                     if p.packageType == .annual { Text(L("2 miesiące gratis", "2 months free")).font(.caption).foregroundStyle(.secondary) }
                                 }
                                 Spacer()
+                                // The one cobalt button on this screen: the yearly plan.
                                 Text(p.storeProduct.localizedPriceString).font(.headline)
+                                    .foregroundStyle(p.packageType == .annual ? Color.onAccent : Color.primary)
+                                    .padding(.horizontal, p.packageType == .annual ? 14 : 0).padding(.vertical, p.packageType == .annual ? 6 : 0)
+                                    .background(p.packageType == .annual ? Color.glosBlue : Color.clear, in: Capsule())
                             }
                         }
                         .disabled(m.busy)

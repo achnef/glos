@@ -20,6 +20,10 @@ extension Color {
     static let accentSoftStrong = Color(DesignTokens.Colors.listen)
     static let success = Color(DesignTokens.Colors.success)
     static let record = Color(DesignTokens.Colors.record)
+    static let recordInk = Color(DesignTokens.Colors.recordInk)
+    static let ink = Color(DesignTokens.Colors.ink)
+    /// Text on cobalt: white in light mode, ink in dark mode.
+    static let onAccent = Color(DesignTokens.Colors.onBrand)
     static let warning = Color(DesignTokens.Colors.warning)
 }
 
@@ -28,16 +32,17 @@ extension Font {
     static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .serif) }
 }
 
-/// Black capsule button (white in dark mode).
+/// Ink capsule button (paper text). `main: true` is the one cobalt button per screen (60/30/10).
 struct PillButtonStyle: ButtonStyle {
     var compact = false
+    var main = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(compact ? .subheadline.weight(.semibold) : .headline)
-            .foregroundStyle(Color(.systemBackground))
+            .foregroundStyle(main ? Color.onAccent : Color.paper)
             .padding(.horizontal, compact ? 14 : 28)
             .frame(height: compact ? 34 : 52)
-            .background(Color.primary, in: Capsule())
+            .background(main ? Color.glosBlue : Color.ink, in: Capsule())
             .opacity(configuration.isPressed ? 0.75 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -243,12 +248,12 @@ struct HomeView: View {
                 Text(L("iPhone nie pozwala klawiaturom używać mikrofonu, więc słucha aplikacja Głos. Włącz sesję i dyktuj w dowolnej aplikacji.",
                        "iPhone doesn’t let keyboards use the microphone, so the Głos app listens. Start a session, then dictate in any app."))
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                if let err = session.lastError { Text(err).font(.subheadline).foregroundStyle(.red).multilineTextAlignment(.center) }
-                Button(L("Włącz", "Start"), action: start).buttonStyle(PillButtonStyle())
+                if let err = session.lastError { Text(err).font(.subheadline).foregroundStyle(Color.recordInk).multilineTextAlignment(.center) }
+                Button(L("Włącz", "Start"), action: start).buttonStyle(PillButtonStyle(main: true))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 28).padding(.horizontal, 22)
-            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous))
         }
     }
 
@@ -344,8 +349,8 @@ struct StatsCarousel: View {
         VStack(spacing: 14) { content() }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 18)
-            .background(Color.sheet, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(Color.primary.opacity(0.06)))
+            .background(Color.sheet, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous).stroke(Color.primary.opacity(0.06)))
             .padding(.horizontal, 2)
     }
 
@@ -361,11 +366,11 @@ struct StatsCarousel: View {
                 ForEach(0..<7, id: \.self) { i in
                     let done = stats.days[i] > 0
                     VStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: DesignTokens.Radius.sm, style: .continuous)
                             .fill(done ? Color.accentSoftStrong : Color.primary.opacity(0.06))
                             .frame(height: 34)
                             .overlay {
-                                if i == 6 { RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.primary.opacity(0.5), lineWidth: 1.5) }
+                                if i == 6 { RoundedRectangle(cornerRadius: DesignTokens.Radius.sm, style: .continuous).stroke(Color.primary.opacity(0.5), lineWidth: 1.5) }
                             }
                         Text(dayLabel(6 - i)).font(.caption2.weight(.medium)).foregroundStyle(done ? .primary : .secondary)
                     }
@@ -386,7 +391,7 @@ struct StatsCarousel: View {
             HStack(alignment: .bottom, spacing: 10) {
                 ForEach(0..<7, id: \.self) { i in
                     VStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        RoundedRectangle(cornerRadius: DesignTokens.Radius.sm, style: .continuous)
                             .fill(i == 6 ? Color.primary : Color.primary.opacity(0.18))
                             .frame(height: max(6, 80 * CGFloat(stats.days[i]) / CGFloat(maxDay)))
                         Text(dayLabel(6 - i)).font(.caption2).foregroundStyle(.secondary)
@@ -421,7 +426,7 @@ struct StatsCarousel: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: DesignTokens.Radius.md, style: .continuous))
     }
 
     /// Short weekday name, `ago` days before today.
@@ -463,7 +468,7 @@ struct HistoryList: View {
                             HistoryRow(item: h)
                         }
                     }
-                    .background(Color.sheet, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .background(Color.sheet, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous))
                 }
             }
         }
@@ -527,7 +532,7 @@ struct HistoryRow: View {
                             .background(Color.record.opacity(0.1), in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.recordInk)
                 }
                 .transition(.opacity)
             }
@@ -602,7 +607,7 @@ struct VoiceCard: View {
                 .font(.system(size: 30, weight: .medium))
                 .foregroundStyle(Color.primary)
                 .frame(width: 76, height: 76)
-                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(Color.accentSoft, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.title3.weight(.semibold))
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)
@@ -612,8 +617,8 @@ struct VoiceCard: View {
             Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(.tertiary)
         }
         .padding(18)
-        .background(Color.sheet, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(Color.sheet, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous))
     }
 }
 
@@ -723,7 +728,7 @@ struct ToneCard: View {
             Text(sample)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
-                .background(Color.accentSoft.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Color.accentSoft.opacity(0.6), in: RoundedRectangle(cornerRadius: DesignTokens.Radius.md, style: .continuous))
                 .animation(.easeInOut, value: tone)
         }
         .card()
@@ -943,7 +948,7 @@ struct LoginSheet: View {
                                 }
                             }
                     }
-                    if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(good ? .green : .red) }
+                    if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(good ? Color.success : Color.recordInk) }
                 }
                 Section {
                     Button(primaryTitle) { primary() }.disabled(!canSubmit || busy)
@@ -1028,7 +1033,7 @@ private struct CardStyle: ViewModifier {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
-            .background(Color.sheet, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .background(Color.sheet, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous))
     }
 }
 

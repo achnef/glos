@@ -19,11 +19,13 @@ public enum DesignTokens {
         public static let surfaceRaised = Pair(0xFFFFFF, 0x262624)
         public static let surfaceSunken = Pair(0xEBEBE6, 0x1C1C1A)
         public static let surfaceHigh = Pair(0xFFFFFF, 0x302F2C)
+        public static let surfaceSubtle = Pair(0xF8F8F5, 0x1C1C1A)
         public static let line = Pair(0xE6E5DF, 0x33322F)
         public static let lineStrong = Pair(0xC9C8C1, 0x4A4945)
         public static let ink = Pair(0x141413, 0xF3F3EF)
         public static let inkMuted = Pair(0x5E5D59, 0xB5B4AE)
         public static let inkFaint = Pair(0x8A8984, 0x6E6D68)
+        public static let inkHover = Pair(0x2B2B29, 0xDCDCD6)
         public static let brand = Pair(0x141413, 0xF3F3EF)
         public static let onBrand = Pair(0xFFFFFF, 0x141413)
         public static let brandSoft = Pair(0xE6EBFF, 0x262F5C)
@@ -32,8 +34,13 @@ public enum DesignTokens {
         public static let listenSoft = Pair(0xEEF1FF, 0x1A2450)
         public static let record = Pair(0xE5484D, 0xF06A6A)
         public static let recordSoft = Pair(0xFDE8E8, 0x3D1A1A)
+        public static let recordInk = Pair(0xB4282D, 0xF06A6A)
         public static let success = Pair(0x12A26B, 0x5CC27F)
+        public static let successSoft = Pair(0xEEF7F1, 0x15301F)
+        public static let successInk = Pair(0x0C6B47, 0x5CC27F)
         public static let warning = Pair(0xD9821E, 0xF0A35E)
+        public static let warningSoft = Pair(0xFFF3E0, 0x3D2A14)
+        public static let warningInk = Pair(0x9A5A0F, 0xF0A35E)
     }
 
     public enum Keyboard {

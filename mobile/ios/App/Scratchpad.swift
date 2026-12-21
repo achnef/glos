@@ -107,8 +107,8 @@ struct NoteCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .background(Color.sheet, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Color.sheet, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.lg, style: .continuous))
     }
 }
 

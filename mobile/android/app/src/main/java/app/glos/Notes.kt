@@ -95,7 +95,7 @@ fun NotesScreen(a: MainActivity, tick: Int, onEditing: (Boolean) -> Unit) {
                     items(notes, key = { it.id }) { n ->
                         val rest = n.text.lines().drop(1).joinToString(" ").trim()
                         Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.Radius.lg)).background(MaterialTheme.colorScheme.surfaceContainer)
                                 .clickable { open = n.id }.padding(20.dp),
                         ) {
                             Text(n.title.ifBlank { t("Nowa notatka", "New note") }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -5,11 +5,13 @@
     <color name="surface_raised">#262624</color>
     <color name="surface_sunken">#1C1C1A</color>
     <color name="surface_high">#302F2C</color>
+    <color name="surface_subtle">#1C1C1A</color>
     <color name="line">#33322F</color>
     <color name="line_strong">#4A4945</color>
     <color name="ink">#F3F3EF</color>
     <color name="ink_muted">#B5B4AE</color>
     <color name="ink_faint">#6E6D68</color>
+    <color name="ink_hover">#DCDCD6</color>
     <color name="brand">#F3F3EF</color>
     <color name="on_brand">#141413</color>
     <color name="brand_soft">#262F5C</color>
@@ -18,8 +20,13 @@
     <color name="listen_soft">#1A2450</color>
     <color name="record">#F06A6A</color>
     <color name="record_soft">#3D1A1A</color>
+    <color name="record_ink">#F06A6A</color>
     <color name="success">#5CC27F</color>
+    <color name="success_soft">#15301F</color>
+    <color name="success_ink">#5CC27F</color>
     <color name="warning">#F0A35E</color>
+    <color name="warning_soft">#3D2A14</color>
+    <color name="warning_ink">#F0A35E</color>
     <color name="kb_background">#2B2B2B</color>
     <color name="kb_key">#6B6B6B</color>
     <color name="kb_key_alt">#424242</color>
