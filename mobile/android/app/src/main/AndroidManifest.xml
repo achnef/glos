@@ -35,7 +35,7 @@
             </intent-filter>
         </activity>
 
-        <!-- "Transcribe with Głos" in the share sheet: voice messages, recordings and audio files. -->
+        <!-- "Transcribe with Głos" in the share sheet: voice messages, recordings, audio files and videos. -->
         <activity
             android:name=".TranscribeActivity"
             android:exported="true"
@@ -53,6 +53,12 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/ogg" />
+            </intent-filter>
+            <!-- Video messages and recordings: Głos transcribes their sound. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
 

@@ -5,7 +5,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// "Transcribe with Głos" in the share sheet: a voice message (WhatsApp, Telegram, Signal), a Voice Memos
-/// recording or an audio file becomes text, with a readable clean-up, translation, Copy and Save to Notes.
+/// recording, an audio file or a video (its sound) becomes text, with a readable clean-up, translation, Copy and Save to Notes.
 /// The account token comes from the App Group, like the keyboard. Nothing is kept on the server.
 final class ShareViewController: UIViewController {
     private let model = ShareModel()
@@ -71,6 +71,7 @@ final class ShareModel: ObservableObject {
                 if cleanup { try? FileManager.default.removeItem(at: url) }
                 url = m4a; cleanup = true
             }
+            // Videos (round video messages, screen recordings) were turned into their sound above.
             let data = try Data(contentsOf: url)
             guard data.count <= Self.maxBytes else {
                 phase = .failed(L("To nagranie jest za długie (do około 30 minut wiadomości głosowej).", "This recording is too long (up to about 30 minutes of voice message)."))
