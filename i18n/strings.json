@@ -8325,5 +8325,16 @@
   "it": "Interrotto al tuo limite di parole.",
   "pt": "Parado no seu limite de palavras.",
   "nl": "Gestopt bij je woordlimiet."
+ },
+ "Taking longer than usual. You can type; your text will be offered when it’s ready": {
+  "uk": "Це триває довше, ніж зазвичай. Можете друкувати; текст буде запропоновано, щойно він буде готовий",
+  "cs": "Trvá to déle než obvykle. Můžete psát; text vám nabídneme, až bude hotový",
+  "sk": "Trvá to dlhšie než zvyčajne. Môžete písať; text vám ponúkneme, keď bude hotový",
+  "de": "Das dauert länger als sonst. Du kannst tippen; dein Text wird angeboten, sobald er fertig ist",
+  "es": "Está tardando más de lo normal. Puedes escribir; te ofreceremos el texto cuando esté listo",
+  "fr": "Cela prend plus de temps que d’habitude. Vous pouvez taper ; votre texte sera proposé dès qu’il sera prêt",
+  "it": "Ci vuole più del solito. Puoi scrivere; il testo ti verrà proposto quando è pronto",
+  "pt": "Está a demorar mais do que o habitual. Pode escrever; o texto será sugerido quando estiver pronto",
+  "nl": "Dit duurt langer dan normaal. Je kunt typen; je tekst wordt aangeboden zodra hij klaar is"
  }
 }

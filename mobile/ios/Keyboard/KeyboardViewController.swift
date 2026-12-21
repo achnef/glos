@@ -68,6 +68,20 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         if hasFullAccess && !webMicBroken { webMic.prepare(in: view) }
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // iOS holds back touches near the screen edges for its own swipe gestures (home bar, app switching).
+        // In a keyboard that delays, and sometimes loses, taps on the outer keys and the bottom row.
+        var v: UIView? = view
+        while let current = v {
+            current.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
+            v = current.superview
+        }
+        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
+        // Never come back with the keys switched off (they are off only while listening or writing).
+        if state == .idle { showKeys() }
+    }
+
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         keys.showsGlobe = needsInputModeSwitchKey
@@ -311,11 +325,15 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         mic.alpha = 0.4
         panel.showWriting(L("Piszę…", "Writing…"))
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        timeout = Timer.scheduledTimer(withTimeInterval: 40, repeats: false) { [weak self] _ in
+        // Slow answer: give the keys back after 15 s instead of locking the keyboard. The dictation keeps going,
+        // and its text is offered with the "ready" chip when it arrives.
+        timeout = Timer.scheduledTimer(withTimeInterval: 15, repeats: false) { [weak self] _ in
             guard let self, self.state == .writing else { return }
+            if !self.usingInPlace { Shared.keepResultAfterId = self.lastResultId }
             self.state = .idle
             self.showKeys()
-            self.flash(L("Głos nie odpowiedział. Spróbuj ponownie", "Głos didn't respond. Try again"))
+            self.flash(L("Trwa dłużej niż zwykle. Możesz pisać, tekst pojawi się, gdy będzie gotowy",
+                         "Taking longer than usual. You can type; your text will be offered when it’s ready"), seconds: 5)
         }
         if usingInPlace {
             let style = Shared.style
@@ -603,6 +621,8 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     private func showIdle() {
         guard state == .idle else { return }
         resetMic()
+        // Self-heal: idle always means typable keys.
+        if !keys.isUserInteractionEnabled || !panel.isHidden { showKeys() }
         if !hasFullAccess {
             status.text = L("Włącz „Pełny dostęp” dla Głosu", "Turn on “Full Access” for Głos")
         } else if !Account.shared.ready {
