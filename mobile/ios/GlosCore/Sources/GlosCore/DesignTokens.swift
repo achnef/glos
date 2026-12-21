@@ -28,7 +28,7 @@ public enum DesignTokens {
         public static let onBrand = Pair(0xFFFFFF, 0x141413)
         public static let brandSoft = Pair(0xE6EBFF, 0x262F5C)
         public static let listen = Pair(0x3355FF, 0x8EA0FF)
-        public static let listenDeep = Pair(0x1F33B8, 0x8EA0FF)
+        public static let listenDeep = Pair(0x1F33B8, 0xB4C0FF)
         public static let listenSoft = Pair(0xEEF1FF, 0x1A2450)
         public static let record = Pair(0xE5484D, 0xF06A6A)
         public static let recordSoft = Pair(0xFDE8E8, 0x3D1A1A)
@@ -42,8 +42,8 @@ public enum DesignTokens {
         public static let keyAlt = Pair(0xADB3BC, 0x424242)
         public static let keyPressed = Pair(0xC4C8CF, 0x555555)
         public static let keyInk = Pair(0x141414, 0xFFFFFF)
-        public static let action = Pair(0x3355FF, 0x3355FF)
-        public static let onAction = Pair(0xFFFFFF, 0xFFFFFF)
+        public static let action = Pair(0x3355FF, 0x8EA0FF)
+        public static let onAction = Pair(0xFFFFFF, 0x141413)
     }
 
     public enum Radius {

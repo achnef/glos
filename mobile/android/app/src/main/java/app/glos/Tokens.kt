@@ -23,7 +23,7 @@ object Tokens {
     val onBrand = Pair(Color(0xFFFFFFFF), Color(0xFF141413))
     val brandSoft = Pair(Color(0xFFE6EBFF), Color(0xFF262F5C))
     val listen = Pair(Color(0xFF3355FF), Color(0xFF8EA0FF))
-    val listenDeep = Pair(Color(0xFF1F33B8), Color(0xFF8EA0FF))
+    val listenDeep = Pair(Color(0xFF1F33B8), Color(0xFFB4C0FF))
     val listenSoft = Pair(Color(0xFFEEF1FF), Color(0xFF1A2450))
     val record = Pair(Color(0xFFE5484D), Color(0xFFF06A6A))
     val recordSoft = Pair(Color(0xFFFDE8E8), Color(0xFF3D1A1A))
@@ -36,8 +36,8 @@ object Tokens {
         val keyAlt = Pair(Color(0xFFADB3BC), Color(0xFF424242))
         val keyPressed = Pair(Color(0xFFC4C8CF), Color(0xFF555555))
         val keyInk = Pair(Color(0xFF141414), Color(0xFFFFFFFF))
-        val action = Pair(Color(0xFF3355FF), Color(0xFF3355FF))
-        val onAction = Pair(Color(0xFFFFFFFF), Color(0xFFFFFFFF))
+        val action = Pair(Color(0xFF3355FF), Color(0xFF8EA0FF))
+        val onAction = Pair(Color(0xFFFFFFFF), Color(0xFF141413))
     }
 
     object Radius {

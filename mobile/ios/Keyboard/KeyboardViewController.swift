@@ -1203,8 +1203,10 @@ final class KeyCap: UIView {
         let blue = UIColor(rgb: dark ? k.action.dark : k.action.light)
         if prominent {
             backgroundColor = pressed ? (dark ? normal : alt) : blue
-            label.textColor = .white
-            icon.tintColor = .white
+            // White on cobalt in light mode, ink on light cobalt in dark mode (contrast, design/tokens.json).
+            let on = pressed ? UIColor.label : UIColor(rgb: dark ? k.onAction.dark : k.onAction.light)
+            label.textColor = on
+            icon.tintColor = on
         } else {
             let base = special ? alt : normal
             backgroundColor = pressed ? (special ? normal : alt) : base
@@ -1297,7 +1299,7 @@ final class AltsView: UIView {
         selected = options.indices.contains(i) ? options[i] : nil
         for (j, l) in labels.enumerated() {
             l.backgroundColor = j == i ? UIColor(DesignTokens.Keyboard.action) : .clear
-            l.textColor = j == i ? .white : .label
+            l.textColor = j == i ? UIColor(DesignTokens.Keyboard.onAction) : .label
         }
     }
 }

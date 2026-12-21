@@ -308,6 +308,42 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
 @media (min-width:821px){.mnav{display:none!important}}
 .final-card .btn.primary{background:var(--bg);color:var(--ink)}
 .final-card .btn.primary:hover{background:#ffffff}
+
+/* ---- Accent (60/30/10): paper 60, ink 30, cobalt 10. Cobalt is the voice: the one button that starts it,
+   the words it writes, the bar in the logo. Everything else stays paper and ink, so cobalt is where the eye goes.
+   See council/COLOUR-ACCENT-RECOMMENDATION.md. Contrast: white on #3355FF 5.41, #3355FF on paper 4.86. ---- */
+.btn.primary{background:var(--listen);color:#fff;box-shadow:0 10px 24px -10px rgba(51,85,255,.65),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn.primary:hover{background:var(--listen-deep);box-shadow:0 14px 30px -10px rgba(51,85,255,.7),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn.primary::before{content:"";width:3px;height:12px;border-radius:2px;background:currentColor;box-shadow:5px -3px 0 currentColor,10px 1px 0 currentColor;margin-right:12px;opacity:.9;flex:none}
+/* The menu's "join" repeats the hero's action: ink, so each screen has one cobalt button. */
+.top .btn.primary.join,.mnav a.btn{background:var(--ink);color:var(--bg);box-shadow:none}
+.top .btn.primary.join::before,.mnav a.btn::before{display:none}
+.top .btn.primary.join:hover{background:#2b2b29}
+/* Logo: three ink bars become two paper bars and one cobalt "voice" bar. */
+.mark i:nth-child(2){background:var(--listen)}
+/* Hero: the rotating app name is the spoken word, drawn in cobalt with a voice line under it. */
+.hero::before{background:radial-gradient(closest-side,rgba(51,85,255,.11),rgba(51,85,255,0))}
+.rot{position:relative}
+.rot::after{content:"";position:absolute;left:.04em;right:.04em;bottom:-.04em;height:.07em;border-radius:99px;background:repeating-linear-gradient(90deg,var(--listen) 0 .12em,transparent .12em .2em);transform-origin:left;transform:scaleX(1);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.rot.out::after{transform:scaleX(0)}
+.form:focus-within{box-shadow:0 0 0 2px var(--listen),0 10px 30px -12px rgba(51,85,255,.35)}
+/* Cobalt is kept for the voice: labels, ticks and icons go back to ink. */
+.eyebrow{color:var(--ink-muted)}
+.ticks li::before,.plan li::before{border-color:var(--ink)}
+.feature .ico{background:var(--surface-sunken);color:var(--ink)}
+.who span{background:var(--surface-raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.badge-new b{background:var(--ink);color:var(--bg)}
+/* Pricing: Plus is the one cobalt card. */
+.plan.main{box-shadow:0 0 0 2px var(--listen),0 24px 50px -24px rgba(51,85,255,.45)}
+.plan .pop{background:var(--listen);color:#fff}
+/* Final call: an ink stage with a cobalt glow and the cobalt button. */
+.final-card{background:var(--ink)}
+.final-card::before{top:-220px;background:radial-gradient(closest-side,rgba(51,85,255,.42),rgba(51,85,255,0))}
+.final-card .btn.primary{background:var(--listen);color:#fff}
+.final-card .btn.primary:hover{background:var(--listen-deep)}
+/* On dark sections, cobalt text is the light tint (#8EA0FF on ink 7.57); #3355FF text there is 3.41. */
+.privacy a,.final-card a{color:var(--night-listen)}
+@media (prefers-reduced-motion:reduce){.rot::after{transition:none}}
 </style>
 </head>
 <body>
@@ -322,7 +358,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
       <a class="link" href="#cennik" data-i18n="navPricing">Cennik</a>
       <select class="lang-pick" aria-label="Język / Language"><option value="pl">Polski</option><option value="en">English</option><option value="uk">Українська</option><option value="cs">Čeština</option><option value="sk">Slovenčina</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option></select>
       <a class="link" href="/login.html" data-i18n="navLogin">Zaloguj się</a>
-      <a class="btn primary small join" href="#beta" data-i18n="navJoin">Dołącz do bety</a>
+      <a class="btn primary small join" href="#beta" data-track="nav" data-i18n="navJoin">Dołącz do bety</a>
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><span></span><span></span></button>
     </nav>
   </div>
@@ -331,7 +367,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
     <a href="#prywatnosc" data-i18n="navPrivacy">Prywatność</a>
     <a href="#cennik" data-i18n="navPricing">Cennik</a>
     <a href="/login.html" data-i18n="navLogin">Zaloguj się</a>
-    <a class="btn primary" href="#beta" data-i18n="navJoin">Dołącz do bety</a>
+    <a class="btn primary" href="#beta" data-track="menu" data-i18n="navJoin">Dołącz do bety</a>
   </nav>
 </header>
 
@@ -344,7 +380,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
       <form class="form js-waitlist" novalidate>
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
         <input type="email" name="email" required autocomplete="email" data-i18n-ph="emailPh" placeholder="twoj@email.pl" aria-label="E-mail">
-        <button class="btn primary" type="submit" data-i18n="joinBtn">Dołącz do bety</button>
+        <button class="btn primary" type="submit" data-track="hero" data-i18n="joinBtn">Dołącz do bety</button>
       </form>
       <p class="note" role="status" aria-live="polite"></p>
       <div class="platforms">
@@ -359,7 +395,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
           <div class="chat">
             <div class="side js-side" aria-hidden="true"></div>
             <div class="main" aria-hidden="true">
-              <div class="head"><span class="av js-av2" style="background:#3355ff">M</span><span><span class="js-who2">Marta</span><small class="js-sub">Messenger</small></span></div>
+              <div class="head"><span class="av js-av2" style="background:#5e5d59">M</span><span><span class="js-who2">Marta</span><small class="js-sub">Messenger</small></span></div>
               <div class="msgs js-msgs"><div class="msg in">O której będziesz? Zaczynamy o 18:30.</div></div>
               <div class="composer"><span class="js-typed"></span><span class="caret"></span><span class="ph js-ph" data-i18n="phMsg">Napisz wiadomość…</span></div>
             </div>
@@ -401,7 +437,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
       <p class="sub" data-i18n="exSub">Głos rozumie, kiedy się poprawiasz, zapisuje kwoty i daty po polsku i zostawia angielskie słowa z polskimi końcówkami.</p>
       <div class="ex-grid">
         <div class="ex reveal">
-          <div class="ctx"><span class="av" style="width:22px;height:22px;font-size:11px;background:#3355ff">M</span>Messenger</div>
+          <div class="ctx"><span class="av" style="width:22px;height:22px;font-size:11px;background:#5e5d59">M</span>Messenger</div>
           <div class="said" data-i18n-html="ex1said"><s>no więc yyy</s> będę za dziesięć minut <s>nie czekaj</s> za piętnaście</div>
           <div class="arrow"></div>
           <div class="got" data-i18n-html="ex1got">Będę za piętnaście minut</div>
@@ -541,7 +577,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
           <div class="price">0 zł</div>
           <p class="for" data-i18n="p1for">Na start i do krótkich wiadomości</p>
           <ul><li data-i18n="p1a">7 dni próby: 10 000 słów, wszystko jak w Plus</li><li data-i18n="p1b">Potem 1 000 słów tygodniowo</li><li data-i18n="p1c">Polski i angielski, rozpoznawane same</li></ul>
-          <a class="btn ghost" href="#beta" data-i18n="joinBtn">Dołącz do bety</a>
+          <a class="btn ghost" href="#beta" data-track="free" data-i18n="joinBtn">Dołącz do bety</a>
         </div>
         <div class="plan main reveal">
           <span class="pop" data-i18n="popular">Najczęściej wybierany</span>
@@ -549,14 +585,14 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
           <div class="price">39 zł<small data-i18n="perMonth"> / miesiąc</small></div>
           <p class="for" data-i18n="p2for">Dla osób, które piszą dużo</p>
           <ul><li data-i18n="p2a">Dyktowanie bez limitu*</li><li data-i18n="p2b">Polecenia głosowe i własne style</li><li data-i18n="p2c">iPhone, Android, Mac i Windows na jednym koncie</li><li data-i18n="p2d">Albo 390 zł za rok (2 miesiące gratis)</li></ul>
-          <a class="btn primary" href="#beta" data-i18n="joinBtn">Dołącz do bety</a>
+          <a class="btn primary" href="#beta" data-track="plus" data-i18n="joinBtn">Dołącz do bety</a>
         </div>
         <div class="plan reveal">
           <h3 data-i18n="p3h">Zespoły</h3>
           <div class="price" data-i18n="soon">Wkrótce</div>
           <p class="for" data-i18n="p3for">Kancelarie, gabinety, firmy</p>
           <ul><li data-i18n="p3a">Wspólny słownik i style</li><li data-i18n="p3b">Wymuszenie trybu prywatnego</li><li data-i18n="p3c">Faktura VAT i umowa powierzenia danych</li></ul>
-          <a class="btn ghost" href="#beta" data-i18n="contact">Zapisz zespół na betę</a>
+          <a class="btn ghost" href="#beta" data-track="teams" data-i18n="contact">Zapisz zespół na betę</a>
         </div>
       </div>
       <p class="pnote" data-i18n-html="pnote">Ceny brutto (z VAT). * Uczciwe korzystanie: po 100 000 słów w miesiącu dyktowanie działa wolniej (bez tekstu na żywo), a po 170 000 słów wraca od 1. dnia następnego miesiąca. To ok. 40 minut mówienia dziennie. Szczegóły w <a href="/terms.html">regulaminie</a>.</p>
@@ -584,7 +620,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
         <form class="form js-waitlist" novalidate>
           <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
           <input type="email" name="email" required autocomplete="email" data-i18n-ph="emailPh" placeholder="twoj@email.pl" aria-label="E-mail">
-          <button class="btn primary" type="submit" data-i18n="joinBtn">Dołącz do bety</button>
+          <button class="btn primary" type="submit" data-track="final" data-i18n="joinBtn">Dołącz do bety</button>
         </form>
         <p class="note" role="status" aria-live="polite"></p>
       </div>
@@ -697,7 +733,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
   // Demo scenes: the headline's app name follows the scene on screen.
   var SCENES = {
     pl: [
-      {app:"Messenger", where:"Messengerze", who:"Marta", av:"M", color:"#3355ff", mode:"Czat", inMsg:"O której będziesz? Zaczynamy o 18:30.",
+      {app:"Messenger", where:"Messengerze", who:"Marta", av:"M", color:"#5e5d59", mode:"Czat", inMsg:"O której będziesz? Zaczynamy o 18:30.",
        raw:[["no więc yyy",1],["będę za dziesięć minut",0],["nie czekaj",1],["za piętnaście",0]], tags:["Usunięto „yyy”","Zastosowano poprawkę"], out:"Będę za piętnaście minut"},
       {app:"Slack", where:"Slacku", who:"Kuba", av:"K", color:"#f2a14a", mode:"Czat", inMsg:"Jak tam deploy?",
        raw:[["zmergowałem pull requesta",0],["eee",1],["i zrobię deploy na staging po lunchu",0]], tags:["Usunięto „eee”","Angielskie terminy zachowane"], out:"Zmergowałem PR-a i zrobię deploy na staging po lunchu."},
@@ -707,7 +743,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
        raw:[["kupię makaron",0],["yyy",1],["parmezan i może wino",0]], tags:["Usunięto „yyy”","Interpunkcja"], out:"Kupię makaron, parmezan i może wino"}
     ],
     en: [
-      {app:"Messenger", where:"Messenger", who:"Marta", av:"M", color:"#3355ff", mode:"Chat", inMsg:"What time will you get here? We start at 6:30.",
+      {app:"Messenger", where:"Messenger", who:"Marta", av:"M", color:"#5e5d59", mode:"Chat", inMsg:"What time will you get here? We start at 6:30.",
        raw:[["so um",1],["I'll be there in ten minutes",0],["no wait",1],["fifteen",0]], tags:["Fillers removed","Correction applied"], out:"I'll be there in fifteen minutes"},
       {app:"Slack", where:"Slack", who:"Kuba", av:"K", color:"#f2a14a", mode:"Chat", inMsg:"How's the release going?",
        raw:[["I merged the pull request",0],["uh",1],["and I'll deploy to staging after lunch",0]], tags:["Filler removed","Tech terms kept"], out:"Merged the PR, deploying to staging after lunch."},
@@ -722,7 +758,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
   (function(){
     function sc(where, mode, s1, s2, s3, s4){
       return [
-        {app:"Messenger", where:where[0], who:"Marta", av:"M", color:"#3355ff", mode:mode[0], inMsg:s1[0], raw:s1[1], tags:s1[2], out:s1[3]},
+        {app:"Messenger", where:where[0], who:"Marta", av:"M", color:"#5e5d59", mode:mode[0], inMsg:s1[0], raw:s1[1], tags:s1[2], out:s1[3]},
         {app:"Slack", where:where[1], who:"Kuba", av:"K", color:"#f2a14a", mode:mode[0], inMsg:s2[0], raw:s2[1], tags:s2[2], out:s2[3]},
         {app:"Gmail", where:where[2], who:"Anna Nowak", av:"A", color:"#9b6bff", mode:mode[1], inMsg:s3[0], raw:s3[1], tags:s3[2], out:s3[3]},
         {app:"WhatsApp", where:where[3], who:"Tomek", av:"T", color:"#2bb3a3", mode:mode[0], inMsg:s4[0], raw:s4[1], tags:s4[2], out:s4[3]}
@@ -809,7 +845,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
   })();
 
   // ---------- app marquee ----------
-  var APPS = [["Messenger","#3355ff"],["WhatsApp","#25b366"],["Slack","#9b6bff"],["Gmail","#e5484d"],["Teams","#5b5fc7"],["Outlook","#1f7ae0"],["Word","#2b5fb4"],["Notion","#0b1020"],["Discord","#5865f2"],["Telegram","#2aa5e0"],["ChatGPT","#0f9d7a"],["Claude","#c96442"],["VS Code","#1f8ad2"],["Signal","#3a76f0"]];
+  var APPS = [["Messenger","#5e5d59"],["WhatsApp","#25b366"],["Slack","#9b6bff"],["Gmail","#e5484d"],["Teams","#5b5fc7"],["Outlook","#1f7ae0"],["Word","#2b5fb4"],["Notion","#0b1020"],["Discord","#5865f2"],["Telegram","#2aa5e0"],["ChatGPT","#0f9d7a"],["Claude","#c96442"],["VS Code","#1f8ad2"],["Signal","#3a76f0"]];
   var chips = APPS.map(function(a){ return '<span class="app-chip"><i style="background:' + a[1] + '">' + a[0].charAt(0) + '</i>' + a[0] + '</span>'; }).join("");
   document.querySelector(".js-track").innerHTML = chips + chips;
 
@@ -918,6 +954,12 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
     runRace();
   }
 
+  // ---------- click counts (anonymous: which button, which day; no cookies) ----------
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("[data-track]");
+    if (!b || !navigator.sendBeacon) return;
+    try { navigator.sendBeacon("/v1/waitlist", new Blob([JSON.stringify({ event: "click", id: b.getAttribute("data-track") })], { type: "application/json" })); } catch (_) {}
+  });
   // ---------- waitlist ----------
   document.querySelectorAll(".js-waitlist").forEach(function(form){
     var note = form.nextElementSibling;
