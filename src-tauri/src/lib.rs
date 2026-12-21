@@ -381,7 +381,10 @@ fn process(
             streamed = stream
                 .end(Duration::from_millis(2500))
                 .map(|t| t.trim().to_string())
-                .filter(|t| !t.is_empty());
+                .filter(|t| !t.is_empty())
+                // Automatic language: a stream in a language the person doesn't speak is dropped, and the
+                // recording goes to the server, which checks the language and redoes it.
+                .filter(|t| !(lang.is_empty() && languages::is_wrong_language(t, &settings.spoken_languages)));
         } else {
             stream.cancel();
         }

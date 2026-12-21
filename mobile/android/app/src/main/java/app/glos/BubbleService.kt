@@ -415,7 +415,7 @@ class BubbleService : AccessibilityService() {
             if (st != null && !st.failed) {
                 st.append(pcm.copyOfRange(sent, pcm.size))
                 val t = st.end(2_500)?.trim()
-                if (!t.isNullOrEmpty()) result = Dictation.run(this, prefs, pcm, pkg, durationMs = Wav.durationMs(pcm.size), streamed = t)
+                if (!t.isNullOrEmpty()) result = Dictation.run(this, prefs, pcm, pkg, durationMs = Wav.durationMs(pcm.size), streamedText = t)
             } else st?.cancel()
             val outcome = result ?: Dictation.run(this, prefs, pcm, pkg)
             main.post { if (myJob == job) deliver(outcome) }

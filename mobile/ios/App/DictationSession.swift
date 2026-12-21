@@ -429,7 +429,11 @@ final class DictationSession: ObservableObject {
                     stream.append(Array(samples[sent...]))
                     let waitStart = Date()
                     if let t = await stream.end(timeout: 2.5)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
-                        streamed = t
+                        // Automatic language: a stream that came out in a language the person doesn't speak is
+                        // dropped, and the recording goes to the server, which checks the language and redoes it.
+                        if !(language.isEmpty && Languages.isWrongLanguage(t, spoken: Shared.spokenLanguages)) {
+                            streamed = t
+                        }
                     }
                     Shared.lastLiveWaitMs = Int(Date().timeIntervalSince(waitStart) * 1000)
                 }

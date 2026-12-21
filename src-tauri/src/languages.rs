@@ -46,6 +46,40 @@ fn letters(lang: &str) -> &'static str {
     }
 }
 
+/// Whether a transcript is in a language the person doesn't speak (automatic mode): letters in a writing
+/// system none of their languages uses, or common words that clearly belong to another language. Same rule as
+/// the server's language guard; used to drop a streamed transcript and send the recording instead.
+pub fn is_wrong_language(text: &str, spoken: &[String]) -> bool {
+    let langs: Vec<&String> = spoken.iter().filter(|l| is_known(l)).collect();
+    if langs.is_empty() {
+        return false;
+    }
+    let cyrillic_ok = langs.iter().any(|l| l.as_str() == "uk");
+    let (mut letters, mut foreign) = (0usize, 0usize);
+    for c in text.chars().filter(|c| c.is_alphabetic()) {
+        letters += 1;
+        let u = c as u32;
+        let arabic = matches!(u, 0x0600..=0x06FF | 0x0750..=0x077F | 0x08A0..=0x08FF | 0xFB50..=0xFDFF | 0xFE70..=0xFEFF);
+        let latin = matches!(u, 0x0000..=0x024F | 0x1E00..=0x1EFF);
+        let cyrillic = matches!(u, 0x0400..=0x04FF);
+        if !(arabic || latin || (cyrillic && cyrillic_ok)) {
+            foreign += 1;
+        }
+    }
+    if letters > 0 && foreign as f64 / letters as f64 > 0.2 {
+        return true;
+    }
+    let lower = text.to_lowercase();
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphabetic() && c != '\'').filter(|w| !w.is_empty()).collect();
+    if words.len() < 4 {
+        return false;
+    }
+    let score = |lang: &str| words.iter().filter(|w| stopwords(lang).contains(w)).count();
+    let ours = langs.iter().map(|l| score(l)).max().unwrap_or(0);
+    let other = AVAILABLE.iter().filter(|l| !langs.iter().any(|s| s.as_str() == **l)).map(|l| score(l)).max().unwrap_or(0);
+    other >= 3 && other >= 2 * ours + 1
+}
+
 /// The language a finished dictation was in, among the person's languages. None when unclear.
 pub fn detect(text: &str, spoken: &[String]) -> Option<String> {
     if spoken.len() <= 1 {
@@ -161,6 +195,16 @@ mod tests {
             r = record(Some("pl".into()), &r);
         }
         assert_eq!(r.len(), 20);
+    }
+
+    #[test]
+    fn wrong_language_for_the_spoken_set() {
+        let mine: Vec<String> = ["ar", "fr", "pl", "en"].iter().map(|s| s.to_string()).collect();
+        assert!(is_wrong_language("hola, no sé si está muy bien para el viernes, gracias", &mine));
+        assert!(is_wrong_language("ich bin nicht sicher, aber das ist sehr gut, danke", &mine));
+        assert!(!is_wrong_language("je suis en retard, merci pour la réunion", &mine));
+        assert!(!is_wrong_language("Cześć, będę za dziesięć minut, dzięki", &mine));
+        assert!(!is_wrong_language("شنوة أحوالك اليوم؟ نجي بعد عشرة دقايق", &mine));
     }
 
     #[test]

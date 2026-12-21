@@ -126,7 +126,10 @@ export function retryLanguage(hint: string, languages: string[], first?: { text:
       (!code && foreignByWords(first.text, languages.filter((l) => l !== "ar")) === "mt");
     if (looksArabic) return "ar";
   }
+  // Not Arabic: a Latin or Cyrillic language was misheard, so Arabic is never the retry (forcing Arabic on
+  // French speech writes it out in Arabic letters).
   const h = hint.trim().toLowerCase();
-  if (languages.includes(h)) return h;
-  return languages[0] ?? null;
+  const others = languages.filter((l) => l !== "ar");
+  if (others.includes(h)) return h;
+  return others[0] ?? (first ? null : languages[0] ?? null);
 }
