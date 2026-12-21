@@ -278,7 +278,7 @@ class TranscribeActivity : ComponentActivity() {
                     Spacer(Modifier.height(8.dp))
                     Box(
                         Modifier.weight(1f).fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Tokens.Radius.lg))
                             .verticalScroll(rememberScrollState()).padding(16.dp),
                     ) {
                         SelectionContainer { Text(shown, fontSize = 17.sp, lineHeight = 24.sp) }

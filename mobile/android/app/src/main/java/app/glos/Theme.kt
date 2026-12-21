@@ -30,7 +30,8 @@ fun GlosTheme(content: @Composable () -> Unit) {
         primary = c(Tokens.brand), onPrimary = c(Tokens.onBrand),
         primaryContainer = c(Tokens.brandSoft), onPrimaryContainer = c(Tokens.ink),
         secondaryContainer = c(Tokens.brandSoft), onSecondaryContainer = c(Tokens.ink),
-        tertiary = c(Tokens.listen),
+        // Cobalt: listening and the one main button per screen. Text on it: white (light) / ink (dark).
+        tertiary = c(Tokens.listen), onTertiary = c(Tokens.onBrand),
         background = c(Tokens.surface), onBackground = c(Tokens.ink),
         surface = c(Tokens.surface), onSurface = c(Tokens.ink),
         surfaceVariant = c(Tokens.surfaceRaised), onSurfaceVariant = c(Tokens.inkMuted),

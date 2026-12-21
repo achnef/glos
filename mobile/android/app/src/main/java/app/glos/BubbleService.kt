@@ -140,7 +140,7 @@ class BubbleService : AccessibilityService() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             maxWidth = minOf((260 * dp).toInt(), resources.displayMetrics.widthPixels - (32 * dp).toInt())
             setPadding((14 * dp).toInt(), (8 * dp).toInt(), (14 * dp).toInt(), (8 * dp).toInt())
-            background = GradientDrawable().apply { cornerRadius = 18 * dp; setColor(getColor(R.color.surface_raised)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
+            background = GradientDrawable().apply { cornerRadius = Tokens.Radius.lg.value * dp; setColor(getColor(R.color.surface_raised)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
             elevation = 4 * dp
             visibility = View.GONE
             setOnClickListener { labelAction?.invoke() }

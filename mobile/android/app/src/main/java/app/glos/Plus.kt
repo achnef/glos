@@ -5,9 +5,11 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -94,24 +96,29 @@ fun PlanSection(a: MainActivity, tick: Int) {
         if (i.billing && !i.isPaid && packages.isNotEmpty()) {
             Text(t("Przejdź na Plus", "Get Plus"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp))
             packages.forEach { p ->
-                OutlinedButton(
-                    onClick = {
-                        busy = true
-                        Purchases.sharedInstance.purchaseWith(PurchaseParams.Builder(a, p).build(),
-                            onError = { _, cancelled -> busy = false; if (!cancelled) message = t("Zakup się nie udał. Nic nie zostało pobrane.", "The purchase didn't go through. You weren't charged.") },
-                            onSuccess = { _, _ -> busy = false; message = t("Dziękujemy! Plus jest aktywny na wszystkich Twoich urządzeniach.", "Thank you! Plus is active on all your devices."); waitForPlus() })
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                ) {
+                // The one cobalt button on this screen: the yearly plan (60/30/10). Monthly stays outlined ink.
+                val annual = p.packageType == PackageType.ANNUAL
+                val buy = {
+                    busy = true
+                    Purchases.sharedInstance.purchaseWith(PurchaseParams.Builder(a, p).build(),
+                        onError = { _, cancelled -> busy = false; if (!cancelled) message = t("Zakup się nie udał. Nic nie zostało pobrane.", "The purchase didn't go through. You weren't charged.") },
+                        onSuccess = { _, _ -> busy = false; message = t("Dziękujemy! Plus jest aktywny na wszystkich Twoich urządzeniach.", "Thank you! Plus is active on all your devices."); waitForPlus() })
+                }
+                val label: @Composable RowScope.() -> Unit = {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(if (p.packageType == PackageType.ANNUAL) t("Plus na rok", "Plus yearly") else t("Plus na miesiąc", "Plus monthly"), fontWeight = FontWeight.SemiBold)
-                            if (p.packageType == PackageType.ANNUAL) Text(t("2 miesiące gratis", "2 months free"), style = MaterialTheme.typography.bodySmall)
+                            Text(if (annual) t("Plus na rok", "Plus yearly") else t("Plus na miesiąc", "Plus monthly"), fontWeight = FontWeight.SemiBold)
+                            if (annual) Text(t("2 miesiące gratis", "2 months free"), style = MaterialTheme.typography.bodySmall)
                         }
                         Text(p.product.price.formatted, fontWeight = FontWeight.SemiBold)
                     }
                 }
+                val mod = Modifier.fillMaxWidth().padding(top = 8.dp)
+                if (annual) Button(
+                    onClick = buy, enabled = !busy, modifier = mod,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary),
+                    content = label,
+                ) else OutlinedButton(onClick = buy, enabled = !busy, modifier = mod, content = label)
             }
             Text(t("Dyktowanie bez limitu* na Androidzie, iPhonie, Macu i Windows. Subskrypcja odnawia się sama; anulujesz ją w Google Play.\n* Po 100 000 słów w miesiącu dyktowanie działa wolniej, po 170 000 wraca od 1. dnia następnego miesiąca.",
                    "Unlimited dictation* on Android, iPhone, Mac and Windows. The subscription renews automatically; cancel it in Google Play.\n* After 100,000 words in a month dictation is slower; after 170,000 it resumes on the 1st of the next month."),
