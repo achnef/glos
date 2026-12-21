@@ -7,6 +7,8 @@ a{color:var(--ink)}
 .brand{display:flex;align-items:center;gap:10px;font:700 20px/1 var(--display);letter-spacing:-.01em;color:var(--ink);text-decoration:none}
 .mark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:flex;align-items:center;justify-content:center;gap:2.5px}
 .mark i{display:block;width:3px;border-radius:2px;background:var(--bg)}
+/* Logo: two paper bars and one cobalt "voice" bar, as on the homepage and in the apps. */
+.mark i:nth-child(2){background:var(--listen)}
 .top .right{margin-left:auto;display:flex;gap:8px;align-items:center}
 .lang{display:inline-flex;background:#ebebe6;border-radius:var(--radius-pill);padding:3px}
 .lang button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--ink-2);padding:5px 11px;border-radius:var(--radius-pill);cursor:pointer}
