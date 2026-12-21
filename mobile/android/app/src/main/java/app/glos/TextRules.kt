@@ -75,12 +75,16 @@ Rules:
     /** Added only when the person speaks a language other than Polish and English (shorter, faster prompt otherwise). */
     const val OTHER_LANGUAGES_RULE = "Other languages (Ukrainian, Czech, Slovak, German, Spanish, French, Italian, Portuguese, Dutch) follow the same rules: keep them exactly as spoken and never translate; fix their own letters and accents (ä ö ü ß, é è ç, ñ, ã õ, č ř š ž ě ů, ľ ĺ ô, і ї є ґ); remove their fillers (äh, ähm, euh, eh, ehm, este, cioè, ну); write numbers and money by their conventions (German \"1.200 €\", French \"1 200 €\"); formal means their polite form (Sie, vous, usted, Lei, u, Vy, Ви), casual their familiar form (du, tu, tú, je, ty, ти)."
 
+    /** Added when the person speaks Arabic. */
+    const val ARABIC_RULE = "Arabic (any dialect: Tunisian, Moroccan, Algerian, Libyan, Egyptian, Levantine, Gulf, Iraqi and others) follows the same rules: keep the speaker's own dialect and words exactly, never turn dialect into Modern Standard Arabic and never translate; write it in Arabic script with Arabic punctuation (، ؛ ؟); keep French or English words exactly as spoken, in Latin letters; remove fillers (ممم، اممم، آآ، euh); use the digits 0-9."
+
     fun speaksOtherLanguages(languages: List<String>) = languages.any { it != "pl" && it != "en" }
 
     fun systemPrompt(style: Style, tone: Tone? = null, words: List<String> = emptyList(), languages: List<String> = emptyList()): String {
         val sb = StringBuilder("$BASE_PROMPT\nMode (${style.name.lowercase()}): ${style.prompt}\n")
         sb.append(tone?.rule ?: formalityRule(style.formality))
         if (speaksOtherLanguages(languages)) sb.append("\n").append(OTHER_LANGUAGES_RULE)
+        if ("ar" in languages) sb.append("\n").append(ARABIC_RULE)
         val w = words.map { it.trim() }.filter { it.isNotEmpty() }.take(80)
         if (w.isNotEmpty()) sb.append("\nWhen the speaker says one of these names or terms, spell it exactly like this (inflect it when grammar needs it). Never put one of them in place of a different word the speaker said, and never add digits or symbols to a spoken word: ").append(w.joinToString(", ")).append(".")
         return sb.toString()

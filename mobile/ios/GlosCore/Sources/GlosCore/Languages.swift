@@ -5,7 +5,7 @@ import Foundation
 /// "Bydgoszcz" Polish, while the other spoken languages still come through when clearly spoken.
 public enum Languages {
     /// Languages people can choose (Polish and English first; the rest are newer and less tested).
-    public static let available = ["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"]
+    public static let available = ["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl", "ar"]
 
     /// Every language the speech side understands, so a setting from a newer app version still works.
     public static let known: Set<String> = Set(available)
@@ -41,6 +41,8 @@ public enum Languages {
         "de": ["ß", "ö", "ü"],
         "cs": ["ř", "ů", "ě"],
         "sk": ["ľ", "ĺ", "ŕ"],
+        // Arabic script is Arabic's alone among these languages (any dialect).
+        "ar": Set("ابتثجحخدذرزسشصضطظعغفقكلمنهويةءأإآىؤئ"),
         "uk": ["і", "ї", "є", "ґ", "а", "б", "в", "г", "д", "е", "ж", "з", "и", "й", "к", "л", "м", "н", "о", "п", "р", "с", "т", "у", "ф", "х", "ц", "ч", "ш", "щ", "ь", "ю", "я"],
     ]
 
