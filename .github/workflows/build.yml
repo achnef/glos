@@ -147,6 +147,25 @@ jobs:
         with:
           releaseId: ${{ needs.release.outputs.id }}
 
+      # Fixed names, so one link always downloads the newest installer:
+      # https://github.com/achnef/glos/releases/latest/download/Glos-Windows.exe (also Glos-Windows.msi, Glos-Mac.dmg)
+      - name: Attach installers with fixed names
+        if: needs.release.outputs.id != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ID: ${{ needs.release.outputs.id }}
+        run: |
+          up() { [ -f "$1" ] && gh api -X POST -H "Content-Type: application/octet-stream" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$2" --input "$1" --jq .browser_download_url; }
+          b=src-tauri/target/release/bundle
+          if [ "$RUNNER_OS" = Windows ]; then
+            up "$(ls $b/nsis/*.exe | head -1)" Glos-Windows.exe
+            up "$(ls $b/msi/*.msi | head -1)" Glos-Windows.msi
+          else
+            up "$(ls $b/dmg/*.dmg | head -1)" Glos-Mac.dmg
+          fi
+
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:

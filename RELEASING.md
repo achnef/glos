@@ -14,7 +14,9 @@ git tag v0.2.0 && git push origin v0.2.0
 
 **Build (Windows and Mac) also publishes by itself** on every merge to `main` that changes the desktop app:
 a new public release `v<major>.<minor>.<run number>` (major and minor from `src-tauri/tauri.conf.json`), made the
-"latest" release only after both installers have uploaded. The website's download links always get the newest one.
+"latest" release only after both installers have uploaded. Direct links that always download the newest installer:
+`https://github.com/achnef/glos/releases/latest/download/Glos-Windows.exe` (or `Glos-Windows.msi`, `Glos-Mac.dmg`),
+and for Android `https://github.com/achnef/glos/releases/download/android-latest/Glos-Android.apk`.
 
 **Android release also runs by itself** on every merge to `main` that changes `mobile/android/` (signed `.apk` in the run's artifacts; Google Play internal testing once `PLAY_SERVICE_ACCOUNT_JSON` is set).
 
