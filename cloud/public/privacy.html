@@ -51,7 +51,7 @@ td{color:var(--ink-2)}
   <ul>
     <li>Głos używa mikrofonu tylko wtedy, gdy sam zaczniesz dyktować (skrót klawiszowy, dymek, klawiatura lub przycisk). Dźwięk jest zachowywany tylko podczas dyktowania.</li>
     <li>Na iPhonie klawiatury nie mogą używać mikrofonu, więc gdy włączysz <b>sesję dyktowania</b>, aplikacja Głos trzyma mikrofon otwarty w tle (widać pomarańczową kropkę), żeby klawiatura reagowała od razu. Dźwięk poza dyktowaniem nie jest nigdzie zapisywany ani wysyłany. Sesja kończy się sama po czasie wybranym w ustawieniach albo gdy ją wyłączysz.</li>
-    <li>W trybie <b>Głos Cloud</b> nagranie trafia szyfrowanym połączeniem na nasz serwer we Frankfurcie (Vercel, region UE), a stamtąd do Mistral AI (Francja), który zamienia je na tekst i porządkuje interpunkcję. Wynik wraca do aplikacji.</li>
+    <li>W trybie <b>Głos Cloud</b> nagranie trafia szyfrowanym połączeniem na nasz serwer we Frankfurcie (Vercel, region UE), a stamtąd do Mistral AI (Francja), który zamienia je na tekst i porządkuje interpunkcję. Mowa po arabsku jest dodatkowo rozpoznawana przez Deepgram w UE. Wynik wraca do aplikacji.</li>
     <li>Nie zapisujemy nagrań ani podyktowanego tekstu na naszych serwerach i nie zapisujemy ich w logach. Mistral przetwarza je, aby zwrócić wynik. Zgodnie z warunkami Mistral dane mogą być przechowywane przez Mistral do 30 dni wyłącznie w celu wykrywania nadużyć, a następnie są usuwane. Nie są używane do trenowania modeli.</li>
     <li>Na iPhonie <b>podgląd na żywo</b> (słowa pojawiające się podczas mówienia) korzysta z rozpoznawania mowy Apple działającego <b>wyłącznie na telefonie</b>. Nic nie jest wysyłane do Apple; gotowy tekst nadal tworzy Głos Cloud.</li>
     <li><b>Mikrofon w klawiaturze:</b> na iPhonie klawiatura Głos nagrywa sama, tylko gdy trzymasz lub stukasz mikrofon, i od razu wyłącza go po zakończeniu. Jeśli to niemożliwe, nagrywa aplikacja Głos w tle.</li>
@@ -80,6 +80,7 @@ td{color:var(--ink-2)}
     <tr><th>Dostawca</th><th>Do czego</th><th>Gdzie</th></tr>
     <tr><td>Vercel</td><td>Serwer Głos Cloud i strona</td><td>Frankfurt (UE)</td></tr>
     <tr><td>Mistral AI</td><td>Rozpoznawanie mowy, porządkowanie tekstu, funkcje AI w notatkach</td><td>Francja (UE)</td></tr>
+    <tr><td>Deepgram</td><td>Rozpoznawanie mowy w języku arabskim (punkt końcowy w UE, bez używania nagrań do ulepszania modeli)</td><td>UE</td></tr>
     <tr><td>Upstash</td><td>Słownik, style, notatki, limity, lista oczekujących</td><td>Frankfurt (UE)</td></tr>
     <tr><td>Google Firebase</td><td>Logowanie i e-maile logowania</td><td>Google, na podstawie standardowych klauzul umownych UE</td></tr>
     <tr><td>RevenueCat</td><td>Stan subskrypcji Plus (identyfikator konta, plan, daty). Bez nagrań i tekstu.</td><td>USA, na podstawie standardowych klauzul umownych UE</td></tr>
@@ -116,7 +117,7 @@ td{color:var(--ink-2)}
   <ul>
     <li>Głos uses the microphone only when you start dictating (shortcut, bubble, keyboard or button). Sound is kept only while you dictate.</li>
     <li>On iPhone, keyboards cannot use the microphone, so while a <b>dictation session</b> is on, the Głos app keeps the microphone open in the background (you see the orange dot) so the keyboard can respond instantly. Sound outside dictation is never saved or sent. The session ends by itself after the time you choose in settings, or when you turn it off.</li>
-    <li>With <b>Głos Cloud</b>, the recording travels over an encrypted connection to our server in Frankfurt (Vercel, EU region) and on to Mistral AI (France), which turns it into text and fixes punctuation. The result goes back to the app.</li>
+    <li>With <b>Głos Cloud</b>, the recording travels over an encrypted connection to our server in Frankfurt (Vercel, EU region) and on to Mistral AI (France), which turns it into text and fixes punctuation. Arabic speech is also transcribed by Deepgram in the EU. The result goes back to the app.</li>
     <li>We don't store recordings or dictated text on our servers, and we don't write them to logs. Mistral processes them to return the result. Under Mistral's terms, data may be kept by Mistral for up to 30 days solely for abuse monitoring and is then deleted. It is not used to train models.</li>
     <li>On iPhone, the <b>live preview</b> (words appearing while you speak) uses Apple's speech recognition running <b>only on the phone</b>. Nothing is sent to Apple; the final text still comes from Głos Cloud.</li>
     <li><b>Microphone in the keyboard:</b> on iPhone the Głos keyboard records by itself, only while you hold or tap the microphone, and turns it off as soon as you finish. If that isn't possible, the Głos app records in the background.</li>
@@ -145,6 +146,7 @@ td{color:var(--ink-2)}
     <tr><th>Provider</th><th>Used for</th><th>Where</th></tr>
     <tr><td>Vercel</td><td>Głos Cloud server and website</td><td>Frankfurt (EU)</td></tr>
     <tr><td>Mistral AI</td><td>Speech recognition, text cleanup, AI actions in notes</td><td>France (EU)</td></tr>
+    <tr><td>Deepgram</td><td>Speech recognition for Arabic (EU endpoint, recordings not used to improve models)</td><td>EU</td></tr>
     <tr><td>Upstash</td><td>Dictionary, styles, notes, limits, waitlist</td><td>Frankfurt (EU)</td></tr>
     <tr><td>Google Firebase</td><td>Sign-in and sign-in emails</td><td>Google, under EU Standard Contractual Clauses</td></tr>
     <tr><td>RevenueCat</td><td>Plus subscription status (account id, plan, dates). No recordings or text.</td><td>USA, under EU Standard Contractual Clauses</td></tr>

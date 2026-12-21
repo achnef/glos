@@ -2,7 +2,7 @@ import { json } from "../../../lib/common.js";
 import { addUsage, authorize, standing, type Caller, type Standing } from "../../../lib/auth.js";
 import { pausedBody, wordsLeft } from "../../../lib/plans.js";
 import { probeLink } from "../../../lib/link-probe.js";
-import { rewriteText, speechToText, speechToTextGuarded, vocabList } from "../../../lib/stt.js";
+import { arabicPass, rewriteText, speechToText, speechToTextGuarded, vocabList } from "../../../lib/stt.js";
 import { parseLanguages } from "../../../lib/language-guard.js";
 import { hintWords } from "../../../lib/dictionary-guard.js";
 import { audioFileName, chunkText, CLEANUP_PROMPT, estimateSeconds, estimateWords, firstWords, formatOfType, linkTarget, MAX_REWRITE_WORDS, translatePrompt, wordCount } from "../../../lib/shared-audio.js";
@@ -111,7 +111,10 @@ async function sharedAudio(form: FormData, caller: Caller, plan: Standing): Prom
 
   const t0 = Date.now();
   // A link that isn't a recording, or that Mistral couldn't download, also comes back as 400/422 → 415.
-  const stt = await speechToText(source, "", hintWords(vocabList(String(form.get("vocab") || ""))), name);
+  const vocab = hintWords(vocabList(String(form.get("vocab") || "")));
+  const first = await speechToText(source, "", vocab, name);
+  // Arabic voice messages go to the Arabic model (see arabicPass).
+  const stt = "status" in first ? first : await arabicPass(source, first, vocab);
   if ("status" in stt) return json({ error: `speech service error ${stt.status}` }, stt.status === 400 || stt.status === 422 ? 415 : 502);
   let text = stt.text.trim();
   // The estimate was too low: stop at the limit, and count only what is returned.
