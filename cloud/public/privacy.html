@@ -64,6 +64,7 @@ td{color:var(--ink-2)}
     <li>Konto jest opcjonalne. Logowanie obsługuje Firebase Authentication (Google): przechowuje Twój adres e-mail, identyfikator konta i sposób logowania (Google, Apple, e-mail).</li>
     <li>Słownik (słowa, zamiany, fragmenty), wybrane style pisania, liczba słów w tygodniu oraz <b>notatki z Notatnika (Scratchpad)</b> są przechowywane w bazie Upstash Redis we Frankfurcie, aby synchronizować je między urządzeniami. Notatki są synchronizowane tylko, gdy jesteś zalogowany.</li>
     <li>Historia dyktowania nie jest synchronizowana. Zostaje tylko na Twoich urządzeniach i możesz ją w każdej chwili wyczyścić lub wyłączyć w ustawieniach.</li>
+    <li>Aby prowadzić usługę i zapobiegać nadużyciom, przy koncie zapisujemy też datę pierwszego i ostatniego użycia, rodzaj aplikacji (np. iPhone, Android, komputer) oraz liczbę podyktowanych słów. Widzi je tylko administrator Głosu. Nie widzi on treści dyktowania, notatek ani słownika. Dzienne łączne liczby słów i aktywnych kont są anonimowe i przechowywane do 400 dni.</li>
   </ul>
 
   <h2>Dymek na Androidzie (usługa ułatwień dostępu)</h2>
@@ -130,6 +131,7 @@ td{color:var(--ink-2)}
     <li>An account is optional. Sign-in is handled by Firebase Authentication (Google), which stores your email address, account ID and sign-in method (Google, Apple, email).</li>
     <li>Your dictionary (words, replacements, snippets), chosen writing styles, weekly word count and <b>Scratchpad notes</b> are stored in Upstash Redis in Frankfurt so they sync between your devices. Notes sync only while you are signed in.</li>
     <li>Dictation history is not synced. It stays on your devices, and you can clear it or turn it off in settings at any time.</li>
+    <li>To run the service and prevent abuse, we also record with your account the date you first and last used Głos, which kind of app you use (for example iPhone, Android, computer) and how many words you dictate. Only the Głos administrator sees this. They don't see what you dictate, your notes or your dictionary. Daily totals of words and active accounts are anonymous and kept for up to 400 days.</li>
   </ul>
 
   <h2>Android bubble (Accessibility service)</h2>

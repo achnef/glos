@@ -21,6 +21,19 @@ export async function cmd(db: Db, args: (string | number)[]): Promise<unknown> {
   return data.result;
 }
 
+/** Several commands in one round trip (Upstash /pipeline). A failed command gives null, not an exception. */
+export async function pipe(db: Db, cmds: (string | number)[][]): Promise<unknown[]> {
+  if (!cmds.length) return [];
+  const r = await fetch(`${db.url}/pipeline`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${db.token}`, "content-type": "application/json" },
+    body: JSON.stringify(cmds),
+  });
+  if (!r.ok) throw new Error(`redis ${r.status}`);
+  const data = (await r.json()) as { result?: unknown; error?: string }[];
+  return data.map((d) => (d && !d.error ? d.result : null));
+}
+
 /** Keys for one account. */
 export const key = {
   dict: (uid: string) => `glos:u:${uid}:dict`,
@@ -34,4 +47,20 @@ export const key = {
   trial: (uid: string) => `glos:u:${uid}:trial`,
   revenue: (quarter: string) => `glos:revenue:${quarter}`,
   link: (sid: string) => `glos:link:${sid}`,
+  // Admin and statistics. Counts and account details only, never what anyone said or wrote.
+  blocked: (uid: string) => `glos:u:${uid}:blocked`,
+  /** Hash: email, created (first seen, ms), seen (last seen, ms), platform. */
+  user: (uid: string) => `glos:user:${uid}`,
+  /** Sorted set of account ids by first seen (ms). */
+  users: "glos:users",
+  /** Sorted set of account ids by last seen (ms). */
+  seen: "glos:seen",
+  /** HyperLogLog of accounts active that day (YYYY-MM-DD). */
+  dau: (day: string) => `glos:dau:${day}`,
+  /** Hash for one day: words, w:<platform>. */
+  day: (day: string) => `glos:day:${day}`,
+  /** Hash per beta code label: seen, platform. */
+  code: (id: string) => `glos:code:${id}`,
+  /** List of admin actions, newest first (JSON). */
+  audit: "glos:audit",
 };

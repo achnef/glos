@@ -47,3 +47,23 @@ The beta form posts to `POST /v1/waitlist`, which stores emails in Upstash Redis
 Firebase Authentication signs people in (Google, Apple, email + password, email link). The apps never talk to
 Firebase directly: they call `/v1/auth/*` here. Synced data (dictionary, styles, plan, weekly usage) lives in the
 same Upstash Redis as the waitlist, keyed by Firebase user id, so there is no database to set up and no SQL to run.
+
+## Admin page
+
+`/admin.html` shows accounts, activity, words, estimated Mistral cost, revenue this quarter, beta codes, the waitlist
+and server settings, and lets an admin set Plus or Team by hand, reset a trial or word counts, block an account or
+delete its synced data. Every change is logged (Log tab).
+
+1. In Vercel add `GLOS_ADMIN_EMAILS` = your email (comma-separated for more people) and redeploy.
+2. Open `https://<domain>/admin.html` and sign in with that account. The email must be verified (Google sign-in is).
+
+The API behind it is `GET/POST /v1/admin`, served by `api/v1/config.ts` (the Hobby plan allows 12 functions).
+It shows counts and account details only, never notes, dictionary entries or dictated text.
+
+Statistics start when this is deployed: each account gets a small record (email, first and last seen, platform)
+when an app calls the server, and each day keeps anonymous totals (active accounts, words by platform) for 400 days.
+Platform is guessed from the User-Agent. Plan and block changes reach the apps within about 5 minutes (sign-in cache).
+Deleting someone's synced data does not remove their Firebase sign-in; do that in the Firebase console.
+
+Optional: `GLOS_COST_PER_10K_PLN` (default 1.4) for the cost estimate.
+

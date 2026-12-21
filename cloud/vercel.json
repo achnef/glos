@@ -23,6 +23,10 @@
       "destination": "/api/v1/config?hook=revenuecat"
     },
     {
+      "source": "/v1/admin",
+      "destination": "/api/v1/config?hook=admin"
+    },
+    {
       "source": "/v1/(.*)",
       "destination": "/api/v1/$1"
     }
