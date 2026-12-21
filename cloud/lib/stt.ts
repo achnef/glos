@@ -1,5 +1,6 @@
 import { mistralKey, MISTRAL } from "./common.js";
 import { offTarget, retryLanguage } from "./language-guard.js";
+import { deepgramArabic, deepgramForArabic, isPlainArabic } from "./deepgram.js";
 
 /** Languages the apps may send as the speech hint (their main or forced language). */
 const KNOWN_LANGUAGES = new Set(["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl", "ar"]);
@@ -17,15 +18,40 @@ export function vocabList(raw: string): string[] {
  */
 export async function speechToTextGuarded(file: Blob, language: string, vocab: string[], languages: string[], hint: string):
   Promise<{ text: string; model: string; retried?: string } | { status: number }> {
+  // Arabic chosen as the only language: straight to the Arabic model.
+  if (language === "ar" && deepgramForArabic()) {
+    const dg = await deepgramArabic(file, vocab);
+    if (!("status" in dg)) return dg;
+  }
   const first = await speechToText(file, language, vocab);
-  if ("status" in first || KNOWN_LANGUAGES.has(language) || languages.length === 0) return first;
-  if (!offTarget(first.text, first.language, languages)) return first;
+  if ("status" in first) return first;
+  if (KNOWN_LANGUAGES.has(language) || languages.length === 0) return arabicPass(file, first, vocab);
+  if (!offTarget(first.text, first.language, languages)) return arabicPass(file, first, vocab);
   const retry = retryLanguage(hint, languages, first);
   if (!retry) return first;
   // Only the decision is logged (never the audio or text).
   console.log(`language guard: retry lang=${retry} detected=${first.language ?? "none"}`);
+  if (retry === "ar" && deepgramForArabic()) {
+    const dg = await deepgramArabic(file, vocab);
+    if (!("status" in dg)) return { ...dg, retried: retry };
+  }
   const second = await speechToText(file, retry, vocab);
   return "status" in second ? first : { ...second, retried: retry };
+}
+
+/**
+ * Arabic goes to Deepgram's Arabic model (better with dialects), everything else stays on Mistral: when
+ * Mistral's transcript is plain Arabic, Deepgram transcribes the same audio again. Mixed Arabic with French
+ * or English keeps Mistral's text (Deepgram's Arabic model is Arabic-only). Any Deepgram failure keeps
+ * Mistral's text too.
+ */
+export async function arabicPass<T extends { text: string; model: string; language?: string | null }>(
+  file: Blob | { url: string }, first: T, vocab: string[]): Promise<T | { text: string; model: string; language: string }> {
+  if (!deepgramForArabic() || !isPlainArabic(first.text)) return first;
+  const dg = await deepgramArabic(file, vocab);
+  if ("status" in dg || !dg.text.trim()) return first;
+  console.log("arabic: deepgram");
+  return dg;
 }
 
 /** `file` is the audio itself, or `{ url }` for a public link that Mistral downloads (no size limit on our side). */
