@@ -74,7 +74,9 @@ test("Arabic script with a wrong guess retries in Arabic for Arabic speakers", (
 
 test("French from an Arabic and French speaker passes; Arabic is a valid main language", () => {
   assert.equal(offTarget("Bonjour, je suis en retard, désolé.", "fr", arFr), false);
-  assert.equal(retryLanguage("ar", ["ar", "en"], { text: "hello", language: "de" }), "ar");
+  // Main language Arabic, but the speech was misheard as German (Latin script): retry in English, not Arabic.
+  assert.equal(retryLanguage("ar", ["ar", "en"], { text: "hallo und danke", language: "de" }), "en");
+  assert.equal(retryLanguage("ar", ["ar", "en"], { text: "شنوة", language: "fa" }), "ar");
 });
 
 test("Polish written down as Portuguese without a guess is caught", () => {
