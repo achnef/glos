@@ -81,8 +81,12 @@ class TranscribeActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { GlosTheme { Screen() } }
         val uri = sharedUri(intent)
-        if (uri == null) phase = Phase.Failed(t("Tu nie ma nagrania do przepisania.", "There’s no recording here to transcribe."))
-        else start(uri)
+        val link = if (uri == null) sharedLink(intent) else null
+        when {
+            uri != null -> start(uri)
+            link != null -> startLink(link)
+            else -> phase = Phase.Failed(t("Tu nie ma nagrania do przepisania.", "There’s no recording here to transcribe."))
+        }
     }
 
     private fun t(pl: String, en: String) = UIText.pick(this, pl, en)
@@ -93,6 +97,39 @@ class TranscribeActivity : ComponentActivity() {
         Build.VERSION.SDK_INT >= 33 -> i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         else -> i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
     } ?: i?.data
+
+    /** The first web link in shared text ("Listen: https://…"). */
+    private fun sharedLink(i: Intent?): String? =
+        i?.getStringExtra(Intent.EXTRA_TEXT)?.let { Regex("https?://[^\\s<>\"']+").find(it)?.value }
+
+    private fun startLink(link: String) {
+        val account = Account(this)
+        if (!account.ready()) {
+            phase = Phase.Failed(t("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first."))
+            return
+        }
+        Thread {
+            val next: Phase = try {
+                val r = CloudClient(Prefs(this).serverUrl, account.bearer()).transcribeSharedLink(link, Dictation.vocab(this))
+                if (r.text.isBlank()) Phase.Failed(t("Nie usłyszałem tu żadnych słów.", "I couldn’t hear any words in this."))
+                else { main.post { result = r }; Phase.Done }
+            } catch (e: CloudError) {
+                val m = e.message.orEmpty()
+                Phase.Failed(when {
+                    e.kind == CloudError.Kind.SERVER && m.endsWith("422") -> t(
+                        "Linków z YouTube, TikToka, Instagrama i podobnych serwisów nie da się przepisać. Udostępnij link do pliku audio lub wideo.",
+                        "Links from YouTube, TikTok, Instagram and similar sites can’t be transcribed. Share a link to an audio or video file.")
+                    e.kind == CloudError.Kind.SERVER && (m.endsWith("415") || m.endsWith("400")) -> t(
+                        "Nie udało się pobrać nagrania z tego linku. Musi to być publiczny link do pliku audio lub wideo.",
+                        "Couldn’t get a recording from this link. It must be a public link to an audio or video file.")
+                    else -> message(e)
+                })
+            } catch (_: Exception) {
+                Phase.Failed(t("Głos Cloud nie odpowiedział. Spróbuj ponownie.", "Głos Cloud didn’t respond. Try again."))
+            }
+            main.post { phase = next }
+        }.start()
+    }
 
     private fun start(uri: Uri) {
         val account = Account(this)

@@ -53,6 +53,17 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
         return parseShared(call("POST", "/audio/transcriptions", form.contentType, form.build(), 70_000))
     }
 
+    /**
+     * A public link to an audio or video file (Dropbox, Google Drive, a podcast .mp3…): the server lets Mistral
+     * download it, so there is no 4 MB limit. YouTube, TikTok and the like come back as "server error 422".
+     */
+    fun transcribeSharedLink(url: String, vocab: List<String> = emptyList()): SharedTranscript {
+        val form = Multipart().field("source", "shared").field("url", url)
+        if (vocab.isNotEmpty()) form.field("vocab", vocab.joinToString("\n"))
+        // Long recordings take a while: the server may need up to 5 minutes.
+        return parseShared(call("POST", "/audio/transcriptions", form.contentType, form.build(), 310_000))
+    }
+
     /** Translates a shared message's text into [language] ("pl", "de", …). */
     fun translateShared(text: String, language: String): String {
         val form = Multipart().field("source", "shared").field("translate", language).field("text", text)

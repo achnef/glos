@@ -28,14 +28,16 @@ export async function speechToTextGuarded(file: Blob, language: string, vocab: s
   return "status" in second ? first : { ...second, retried: retry };
 }
 
-export async function speechToText(file: Blob, language: string, vocab: string[] = [], fileName = "audio.wav"): Promise<{ text: string; model: string; language?: string | null } | { status: number }> {
+/** `file` is the audio itself, or `{ url }` for a public link that Mistral downloads (no size limit on our side). */
+export async function speechToText(file: Blob | { url: string }, language: string, vocab: string[] = [], fileName = "audio.wav"): Promise<{ text: string; model: string; language?: string | null } | { status: number }> {
   const models = [process.env.MISTRAL_STT_MODEL || "voxtral-mini-transcribe-3-0", "voxtral-mini-transcribe-3-0", "voxtral-small-transcribe-3-0", "voxtral-mini-latest"]
     .filter((m, i, all) => all.indexOf(m) === i);
   let lastStatus = 0;
   for (const model of models) {
     const out = new FormData();
     out.append("model", model);
-    out.append("file", file, fileName);
+    if (file instanceof Blob) out.append("file", file, fileName);
+    else out.append("file_url", file.url);
     if (KNOWN_LANGUAGES.has(language)) out.append("language", language);
     // The person's dictionary steers recognition toward their names and terms.
     for (const term of vocab) out.append("context_bias", term);

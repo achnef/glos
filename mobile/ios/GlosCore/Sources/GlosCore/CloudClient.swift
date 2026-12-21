@@ -130,6 +130,23 @@ public struct CloudClient: Sendable {
         return try Self.parseShared(data)
     }
 
+    /// A public link to an audio or video file (Dropbox, Google Drive, a podcast .mp3…). The server lets
+    /// Mistral download it, so there is no 4 MB limit. YouTube, TikTok and the like come back as server error 422.
+    public func transcribeSharedLink(_ url: String, vocab: [String] = []) async throws -> SharedTranscript {
+        let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"
+        var body = Data()
+        func line(_ s: String) { body.append(contentsOf: Array((s + "\r\n").utf8)) }
+        var fields = [("source", "shared"), ("url", url)]
+        if !vocab.isEmpty { fields.append(("vocab", vocab.joined(separator: "\n"))) }
+        for (name, value) in fields {
+            line("--\(boundary)"); line("Content-Disposition: form-data; name=\"\(name)\""); line(""); line(value)
+        }
+        line("--\(boundary)--")
+        // Long recordings take a while: the server may need up to 5 minutes.
+        let data = try await call("POST", "/audio/transcriptions", contentType: "multipart/form-data; boundary=\(boundary)", body: body, timeout: 310)
+        return try Self.parseShared(data)
+    }
+
     /// Translates a shared message's text into `language` ("pl", "de", …).
     public func translateShared(_ text: String, to language: String) async throws -> String {
         let boundary = "GlosBoundary\(UInt64(Date().timeIntervalSince1970 * 1000))"

@@ -94,6 +94,14 @@ class CloudClientTest {
         assertEquals("ok", CloudClient(base, "c").transcribeShared(ByteArray(4), "a.m4a", "audio/mp4").best)
     }
 
+    @Test fun sharedLinkSendsUrlNotFile() {
+        serve(200, """{"text":"witam w podcaście","clean":"Witam w podcaście.","language":"pl"}""")
+        assertEquals("Witam w podcaście.", CloudClient(base, "c").transcribeSharedLink("https://example.com/ep1.mp3").best)
+        val body = String(seen.single().body, Charsets.UTF_8)
+        assertTrue(body.contains("name=\"url\"\r\n\r\nhttps://example.com/ep1.mp3\r\n"))
+        assertTrue(!body.contains("name=\"file\""))
+    }
+
     @Test fun sharedTranslation() {
         serve(200, """{"translation":" I'll be there in a minute. ","words":5}""")
         assertEquals("I'll be there in a minute.", CloudClient(base, "c").translateShared("Będę za chwilę.", "en"))

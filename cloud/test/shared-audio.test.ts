@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { audioFileName, chunkText, translatePrompt, wordCount } from "../lib/shared-audio.ts";
+import { audioFileName, chunkText, linkTarget, translatePrompt, wordCount } from "../lib/shared-audio.ts";
 
 test("WhatsApp and Telegram voice messages are sent as Ogg", () => {
   assert.equal(audioFileName("PTT-20261217-WA0003.opus", ""), "audio.ogg");
@@ -49,4 +49,30 @@ test("never more than the piece limit", () => {
   const pieces = chunkText(text, 100, 8);
   assert.equal(pieces.length, 8);
   assert.equal(pieces.reduce((n, p) => n + wordCount(p), 0), wordCount(text));
+});
+
+test("direct file links pass through as https", () => {
+  assert.deepEqual(linkTarget("https://example.com/podcast/ep1.mp3"), { url: "https://example.com/podcast/ep1.mp3" });
+  assert.deepEqual(linkTarget("http://example.com/a.mp4"), { url: "https://example.com/a.mp4" });
+  assert.deepEqual(linkTarget("Posłuchaj: https://example.com/x.m4a."), { url: "https://example.com/x.m4a" });
+});
+
+test("Dropbox and Google Drive share links become direct downloads", () => {
+  assert.deepEqual(linkTarget("https://www.dropbox.com/scl/fi/abc/talk.mp3?rlkey=k&dl=0"), { url: "https://www.dropbox.com/scl/fi/abc/talk.mp3?rlkey=k&dl=1" });
+  assert.deepEqual(linkTarget("https://drive.google.com/file/d/1AbC-d_9/view?usp=sharing"),
+    { url: "https://drive.usercontent.google.com/download?id=1AbC-d_9&export=download&confirm=t" });
+});
+
+test("video platforms are refused", () => {
+  for (const l of ["https://www.youtube.com/watch?v=x", "https://youtu.be/x", "https://m.youtube.com/shorts/x", "https://vm.tiktok.com/x",
+    "https://www.instagram.com/reel/x", "https://fb.watch/x", "https://open.spotify.com/episode/x"]) {
+    assert.deepEqual(linkTarget(l), { error: "platform" }, l);
+  }
+});
+
+test("local, odd or missing links are refused", () => {
+  for (const l of ["", "no link here", "ftp://example.com/a.mp3", "https://localhost/a.mp3", "https://192.168.1.5/a.mp3",
+    "https://user:pw@example.com/a.mp3", "https://intranet/a.mp3", "https://[::1]/a.mp3", "https://x.local/a.mp3"]) {
+    assert.deepEqual(linkTarget(l), { error: "invalid" }, l);
+  }
 });

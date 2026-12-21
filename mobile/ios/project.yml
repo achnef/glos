@@ -126,8 +126,8 @@ targets:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
           NSExtensionAttributes:
-            # Voice messages (WhatsApp/Telegram Opus), Voice Memos, other audio files and videos (their sound); one at a time.
-            NSExtensionActivationRule: "SUBQUERY (extensionItems, $extensionItem, SUBQUERY ($extensionItem.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"public.audio\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"org.xiph.opus\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"org.xiph.ogg\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"org.xiph.oga\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"com.apple.m4a-audio\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"public.movie\").@count == 1).@count == 1"
+            # Voice messages (WhatsApp/Telegram Opus), Voice Memos, other audio files, videos (their sound) and links to them.
+            NSExtensionActivationRule: "SUBQUERY (extensionItems, $extensionItem, SUBQUERY ($extensionItem.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"public.audio\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"org.xiph.opus\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"org.xiph.ogg\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"org.xiph.oga\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"com.apple.m4a-audio\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"public.movie\" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO \"public.url\").@count >= 1).@count == 1"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.glos.share

@@ -72,3 +72,46 @@ export function chunkText(text: string, maxWords = 600, maxPieces = 8): string[]
 export function wordCount(text: string): number {
   return text.split(/\s+/).filter(Boolean).length;
 }
+
+/** Longest transcript that is cleaned up or translated (8 pieces of 600 words, in parallel). */
+export const MAX_REWRITE_WORDS = 4800;
+
+// Video and music platforms: their terms forbid downloading, Apple rejects apps that do it, and they block servers.
+const PLATFORMS = [
+  "youtube.com", "youtu.be", "youtube-nocookie.com", "tiktok.com", "instagram.com", "facebook.com", "fb.watch",
+  "fb.com", "messenger.com", "x.com", "twitter.com", "vimeo.com", "dailymotion.com", "twitch.tv", "spotify.com",
+  "soundcloud.com", "music.apple.com", "podcasts.apple.com", "netflix.com", "linkedin.com", "threads.net", "snapchat.com",
+];
+
+/**
+ * A link someone shared to Głos, as a URL Mistral can download the recording from.
+ * Share links of Dropbox and Google Drive become their direct-download form.
+ * "platform": YouTube, TikTok and the like (not supported); "invalid": not a public https link.
+ */
+export function linkTarget(raw: string): { url: string } | { error: "platform" | "invalid" } {
+  const found = /https?:\/\/[^\s<>"']+/i.exec(raw.trim())?.[0]?.replace(/[).,;!?]+$/, "");
+  if (!found || found.length > 2083) return { error: "invalid" };
+  let u: URL;
+  try {
+    u = new URL(found);
+  } catch {
+    return { error: "invalid" };
+  }
+  const host = u.hostname.toLowerCase().replace(/^www\.|^m\.|^mobile\./, "");
+  if (PLATFORMS.some((p) => host === p || host.endsWith("." + p))) return { error: "platform" };
+  // Only public web addresses: no local machines, IP addresses or credentials in the link.
+  if (u.username || u.password || !host.includes(".") || /^[\d.]+$/.test(host) || host.includes(":") ||
+      host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return { error: "invalid" };
+  if (u.protocol === "http:") u.protocol = "https:";
+  if (u.protocol !== "https:") return { error: "invalid" };
+
+  if (host === "dropbox.com" || host.endsWith(".dropbox.com")) {
+    u.searchParams.delete("dl");
+    u.searchParams.set("dl", "1");
+  }
+  if (host === "drive.google.com") {
+    const id = /\/file\/d\/([\w-]+)/.exec(u.pathname)?.[1] ?? u.searchParams.get("id");
+    if (id) return { url: `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t` };
+  }
+  return { url: u.toString() };
+}
