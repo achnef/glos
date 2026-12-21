@@ -181,7 +181,15 @@ jobs:
     if: needs.release.outputs.id != ''
     runs-on: ubuntu-latest
     steps:
-      - name: Make the release public and the latest
+      # Two merges close together build in parallel and can finish in either order: only the higher version
+      # becomes "latest", so the fixed download links never fall back to an older build.
+      - name: Make the release public (and the latest, if it is the newest version)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/${{ needs.release.outputs.id }}" -F draft=false -f make_latest=true --jq '.html_url'
+          MINE: ${{ needs.release.outputs.version }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || echo v0.0.0)
+          newest=$(printf '%s\n%s\n' "${latest#v}" "$MINE" | sort -V | tail -1)
+          [ "$newest" = "$MINE" ] && make=true || make=false
+          echo "Current latest: $latest. This release: v$MINE. Latest: $make."
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/${{ needs.release.outputs.id }}" -F draft=false -f make_latest=$make --jq '.html_url'
