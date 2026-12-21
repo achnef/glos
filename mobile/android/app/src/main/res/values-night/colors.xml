@@ -14,7 +14,7 @@
     <color name="on_brand">#141413</color>
     <color name="brand_soft">#262F5C</color>
     <color name="listen">#8EA0FF</color>
-    <color name="listen_deep">#8EA0FF</color>
+    <color name="listen_deep">#B4C0FF</color>
     <color name="listen_soft">#1A2450</color>
     <color name="record">#F06A6A</color>
     <color name="record_soft">#3D1A1A</color>
@@ -25,6 +25,6 @@
     <color name="kb_key_alt">#424242</color>
     <color name="kb_key_pressed">#555555</color>
     <color name="kb_key_ink">#FFFFFF</color>
-    <color name="kb_action">#3355FF</color>
-    <color name="kb_on_action">#FFFFFF</color>
+    <color name="kb_action">#8EA0FF</color>
+    <color name="kb_on_action">#141413</color>
 </resources>

@@ -39,7 +39,7 @@
   --night-on-brand: #141413;
   --night-brand-soft: #262f5c;
   --night-listen: #8ea0ff;
-  --night-listen-deep: #8ea0ff;
+  --night-listen-deep: #b4c0ff;
   --night-listen-soft: #1a2450;
   --night-record: #f06a6a;
   --night-record-soft: #3d1a1a;
@@ -76,7 +76,7 @@
     --on-brand: #141413;
     --brand-soft: #262f5c;
     --listen: #8ea0ff;
-    --listen-deep: #8ea0ff;
+    --listen-deep: #b4c0ff;
     --listen-soft: #1a2450;
     --record: #f06a6a;
     --record-soft: #3d1a1a;
@@ -87,8 +87,8 @@
     --kb-key-alt: #424242;
     --kb-key-pressed: #555555;
     --kb-key-ink: #ffffff;
-    --kb-action: #3355ff;
-    --kb-on-action: #ffffff;
+    --kb-action: #8ea0ff;
+    --kb-on-action: #141413;
     --shadow-popover: 0 8px 28px rgba(0, 0, 0, 0.45);
   }
 }

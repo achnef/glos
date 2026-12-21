@@ -224,7 +224,8 @@ class KeysView(context: Context, attrs: AttributeSet? = null) : View(context, at
             keyPaint.color = if (pressed) (if (base == normal) alt else normal) else base
             canvas.drawRoundRect(k.rect.left, k.rect.top + dp, k.rect.right, k.rect.bottom + dp, radius, radius, shadowPaint)
             canvas.drawRoundRect(k.rect, radius, radius, keyPaint)
-            val fg = if (prominent) Color.WHITE else ink
+            // White on cobalt in light mode, ink on light cobalt in dark mode (contrast, design/tokens.json).
+            val fg = if (prominent) Tokens.Keyboard.onAction.pick(dark).toArgb() else ink
             val icon = when (k.kind) {
                 Kind.Delete -> iconDelete
                 Kind.Globe -> iconGlobe
