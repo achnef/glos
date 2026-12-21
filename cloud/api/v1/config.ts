@@ -1,6 +1,7 @@
 import { json } from "../../lib/common.js";
 import { firebase } from "../../lib/firebase.js";
 import { revenuecatRevenue, revenuecatWebhook } from "../../lib/revenuecat.js";
+import { adminGet, adminPost } from "../../lib/admin.js";
 
 // /v1/billing/revenuecat is served here too (vercel.json rewrite): Vercel's Hobby plan allows at most
 // 12 functions per deployment, and a 13th made every production deployment fail.
@@ -9,12 +10,19 @@ const isRevenuecat = (req: Request) => {
   return u.searchParams.get("hook") === "revenuecat" || u.pathname.endsWith("/billing/revenuecat");
 };
 
+// /v1/admin (the admin page's API) is served here for the same reason.
+const isAdmin = (req: Request) => {
+  const u = new URL(req.url);
+  return u.searchParams.get("hook") === "admin" || u.pathname.endsWith("/v1/admin");
+};
+
 // Public value: the Google web client of the glos-9eccc Firebase project (overridable with GOOGLE_WEB_CLIENT_ID).
 const GLOS_GOOGLE_CLIENT = "224796172924-qjgokd9no99cskchrn88188s9ud8aabh.apps.googleusercontent.com";
 
 // Public settings the website and apps need to sign people in. Firebase web config is public by design.
 export async function GET(req: Request): Promise<Response> {
   if (isRevenuecat(req)) return revenuecatRevenue(req);
+  if (isAdmin(req)) return adminGet(req);
   const fb = firebase();
   return json({
     accounts: !!fb,
@@ -33,5 +41,6 @@ export async function GET(req: Request): Promise<Response> {
 
 export async function POST(req: Request): Promise<Response> {
   if (isRevenuecat(req)) return revenuecatWebhook(req);
+  if (isAdmin(req)) return adminPost(req);
   return json({ error: "method not allowed" }, 405);
 }

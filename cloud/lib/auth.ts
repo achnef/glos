@@ -1,20 +1,21 @@
 // Who is calling Głos Cloud: a signed-in Firebase user, or a beta access code.
 import { json, mistralKey } from "./common.js";
 import { firebase, idt } from "./firebase.js";
-import { cmd, key, redis } from "./redis.js";
+import { cmd, key, pipe, redis } from "./redis.js";
+import { dayWords, platformOf, touch, type Platform } from "./activity.js";
 import { decide, monthKey, weekStart, type Standing } from "./plans.js";
 
 export type { Standing } from "./plans.js";
 
 export type Caller =
-  | { kind: "code"; id: string }
-  | { kind: "user"; id: string; email: string; plan: string };
+  | { kind: "code"; id: string; platform?: Platform }
+  | { kind: "user"; id: string; email: string; plan: string; blocked?: boolean; platform?: Platform };
 
 /** AI actions and command mode (chat requests) per caller per day, always on. */
 const AI_DAILY_REQUESTS = Number(process.env.GLOS_AI_DAILY_REQUESTS) || 200;
 
 /** Short, non-reversible label for an access code, used only as a usage-counter key. */
-async function codeId(code: string): Promise<string> {
+export async function codeId(code: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
   return "code-" + Array.from(new Uint8Array(digest)).slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -39,24 +40,38 @@ async function userFromToken(token: string): Promise<Caller | null> {
   const u = data?.users?.[0] as { localId?: string; email?: string } | undefined;
   if (status !== 200 || !u?.localId) return null;
   let plan = "free";
+  let blocked = false;
   const db = redis();
-  if (db) plan = ((await cmd(db, ["GET", key.plan(u.localId)]).catch(() => null)) as string | null) || "free";
-  const caller: Caller = { kind: "user", id: u.localId, email: u.email || "", plan };
+  if (db) {
+    const v = ((await cmd(db, ["MGET", key.plan(u.localId), key.blocked(u.localId)]).catch(() => null)) as (string | null)[] | null) || [];
+    plan = v[0] || "free";
+    blocked = !!v[1];
+  }
+  const caller: Caller = { kind: "user", id: u.localId, email: u.email || "", plan, blocked };
   if (cache.size > 500) cache.clear();
   cache.set(token, { caller, until: Date.now() + 5 * 60_000 });
   return caller;
 }
 
-/** Returns the caller, or an error Response (401 / 500). */
-export async function authorize(req: Request): Promise<Caller | Response> {
+/** Returns the caller, or an error Response (401 / 403 / 500). An account blocked on the admin page gets 403. */
+export async function authorize(req: Request, opts: { allowBlocked?: boolean } = {}): Promise<Caller | Response> {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!mistralKey()) return json({ error: "server not configured" }, 500);
   if (!token) return json({ error: "sign in required" }, 401);
   const codes = (process.env.GLOS_ACCESS_CODES || "").split(",").map((c) => c.trim()).filter(Boolean);
-  if (codes.some((c) => safeEqual(c, token))) return { kind: "code", id: await codeId(token) };
+  const platform = platformOf(req.headers.get("user-agent"));
+  if (codes.some((c) => safeEqual(c, token))) {
+    const caller: Caller = { kind: "code", id: await codeId(token), platform };
+    void touch(caller, platform);
+    return caller;
+  }
   try {
     const user = await userFromToken(token);
-    if (user) return user;
+    if (user && user.kind === "user") {
+      if (user.blocked && !opts.allowBlocked) return json({ error: "account blocked" }, 403);
+      void touch(user, platform);
+      return { ...user, platform };
+    }
   } catch {
     return json({ error: "auth service unavailable" }, 503);
   }
@@ -113,12 +128,13 @@ export async function addUsage(caller: Caller, words: number, s?: Standing, now 
   const mo = key.month(caller.id, monthKey(now));
   const cmds: (string | number)[][] = [["INCRBY", wk, words], ["EXPIRE", wk, 60 * 86400], ["INCRBY", mo, words], ["EXPIRE", mo, 70 * 86400]];
   if (s?.plan === "trial") cmds.push(["INCRBY", key.trial(caller.id), words]);
-  await Promise.all(cmds.map((c) => cmd(db, c))).catch(() => {});
+  cmds.push(...dayWords(words, caller.platform || "other", now));
+  await pipe(db, cmds).catch(() => {});
 }
 
 /** For endpoints that need a signed-in person (not a beta code). */
-export async function requireUser(req: Request): Promise<{ id: string; email: string; plan: string; token: string } | Response> {
-  const caller = await authorize(req);
+export async function requireUser(req: Request, opts: { allowBlocked?: boolean } = {}): Promise<{ id: string; email: string; plan: string; token: string } | Response> {
+  const caller = await authorize(req, opts);
   if (caller instanceof Response) return caller;
   if (caller.kind !== "user") return json({ error: "sign in required" }, 401);
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();

@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Głos</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f3f3ef">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
+<link rel="stylesheet" href="/auth.css">
+<style>
+main{max-width:1180px;margin:4px auto 60px;padding:0 24px}
+.tabs{max-width:720px;margin:6px 0 22px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.card{padding:20px 22px}
+.stat .k{font-size:13px;color:var(--ink-2);font-weight:600}
+.stat .v{font:400 34px/1.1 var(--display);letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:13px;color:var(--ink-3)}
+.bar{height:8px;border-radius:999px;background:#ebebe6;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:#3355ff;border-radius:999px}
+.bar.warn i{background:#d9821e}.bar.bad i{background:#e5484d}
+.chart{width:100%;height:150px;display:block;margin-top:10px}
+.chart rect{fill:#3355ff}.chart rect.sg{fill:#12a26b}
+.chart text{font:11px var(--sans);fill:#8a8984}
+.legend{font-size:13px;color:var(--ink-2)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pill{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;background:#f3f3ef;border-radius:999px;padding:5px 11px}
+.pill b{font-variant-numeric:tabular-nums}
+.p-plus,.p-team{background:#e6ebff;color:#1f33b8}.p-trial{background:#fff3e0;color:#9a5a0f}.p-free,.p-beta{background:#f3f3ef}.p-code{background:#eef7f1;color:#0c6b47}
+.p-blocked,.p-paused{background:#fde8e8;color:#b4282d}.p-slow{background:#fff3e0;color:#9a5a0f}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input{max-width:340px;padding:10px 14px}
+.toolbar select{font:inherit;font-size:14px;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
+.tablewrap{overflow:auto;border-radius:18px;box-shadow:0 0 0 1px var(--line);background:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2);font-weight:600;background:#fafaf7;position:sticky;top:0;cursor:pointer;user-select:none}
+th.on::after{content:" ↓"}th.on.asc::after{content:" ↑"}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f8f8f5}
+tr.static{cursor:default}
+.muted3{color:var(--ink-3)}
+dialog{border:0;border-radius:24px;padding:0;max-width:640px;width:calc(100% - 32px);box-shadow:0 40px 80px -30px rgba(20,20,19,.5)}
+dialog:focus,dialog:focus-visible{outline:none}
+dialog::backdrop{background:rgba(20,20,19,.35)}
+.dlg{padding:24px 26px}
+.dlg h2{word-break:break-all}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:14px;margin:14px 0}
+.kv dt{color:var(--ink-2)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts .btn{height:38px;padding:0 14px;font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.row select,.row input{width:auto;font:inherit;font-size:14px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
+.sect{font-size:13px;font-weight:600;color:var(--ink-2);margin:18px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.mini{display:flex;gap:4px;align-items:flex-end;height:46px;margin-top:6px}
+.mini i{flex:1;background:#3355ff;border-radius:3px 3px 0 0;min-height:2px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--red);font-weight:600}
+.gate{max-width:460px;margin:60px auto;padding:30px}
+@media (max-width:900px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span>Głos admin</a>
+  <div class="right">
+    <span class="muted small" id="who"></span>
+    <button class="btn ghost hidden" id="b-out" style="height:38px">Sign out</button>
+  </div>
+</header>
+
+<section class="card gate hidden" id="gate">
+  <h1>Admin</h1>
+  <p class="muted" id="gate-text">Sign in with an account listed in <code>GLOS_ADMIN_EMAILS</code>.</p>
+  <button class="btn primary full" id="b-google">Sign in with Google</button>
+  <p class="small muted" style="margin-top:14px">Or <a href="/login.html">sign in another way</a>, then open <a href="/admin.html">/admin.html</a> again.</p>
+  <p class="note" id="gate-note" role="status"></p>
+</section>
+
+<main id="main" class="hidden">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="users">Users</button>
+    <button role="tab" data-tab="codes">Beta codes</button>
+    <button role="tab" data-tab="waitlist">Waitlist</button>
+    <button role="tab" data-tab="system">System</button>
+    <button role="tab" data-tab="audit">Log</button>
+  </div>
+  <p class="note" id="note" role="status" aria-live="polite"></p>
+
+  <section data-pane="overview"></section>
+  <section data-pane="users" class="hidden">
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search email or account id" autocomplete="off">
+      <select id="f-plan"><option value="">All plans</option><option>trial</option><option>free</option><option>plus</option><option>team</option><option>beta</option></select>
+      <select id="f-state"><option value="">Any state</option><option value="blocked">Blocked</option><option value="paused">Paused (limit)</option><option value="slow">Slow mode</option></select>
+      <span class="muted small" id="count"></span>
+      <button class="btn ghost" id="b-csv" style="height:38px;margin-left:auto">Export CSV</button>
+    </div>
+    <div class="tablewrap"><table id="t-users"><thead><tr>
+      <th data-k="email">Email</th><th data-k="plan">Plan</th><th data-k="platform">Platform</th>
+      <th class="n" data-k="weekWords">Words this week</th><th class="n" data-k="monthWords">Words this month</th>
+      <th data-k="seen" class="on">Last seen</th><th data-k="created">First seen</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+  <section data-pane="codes" class="hidden"></section>
+  <section data-pane="waitlist" class="hidden"></section>
+  <section data-pane="system" class="hidden"></section>
+  <section data-pane="audit" class="hidden"></section>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dlg-body"></div></dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const num = n => (Number(n) || 0).toLocaleString("en-GB");
+const zl = n => (Number(n) || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " zł";
+const when = ms => { if (!ms) return "—"; const d = Date.now() - ms; if (d < 60e3) return "just now"; if (d < 3600e3) return Math.round(d / 60e3) + " min ago"; if (d < 86400e3) return Math.round(d / 3600e3) + " h ago"; if (d < 30 * 86400e3) return Math.round(d / 86400e3) + " d ago"; return new Date(ms).toLocaleDateString("en-GB"); };
+const date = ms => ms ? new Date(ms).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—";
+const note = (t, c = "") => { const n = $("#note"); n.textContent = t; n.className = "note " + c; };
+const pill = (label, cls = label) => `<span class="pill p-${esc(cls)}">${esc(label)}</span>`;
+
+const cfg = await fetch("/v1/config").then(r => r.json()).catch(() => ({}));
+if (!cfg.firebase) { $("#gate").classList.remove("hidden"); $("#gate-text").textContent = "Accounts are not configured on this server."; throw new Error("no firebase"); }
+const auth = getAuth(initializeApp(cfg.firebase));
+let user = null;
+
+async function api(q, opt = {}) {
+  const r = await fetch("/v1/admin" + q, { ...opt, headers: { ...(opt.headers || {}), authorization: "Bearer " + await user.getIdToken(), "content-type": "application/json" } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(body.error || "request failed"), { status: r.status });
+  return body;
+}
+
+$("#b-google").onclick = async () => {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $("#gate-note").textContent = "Sign-in failed: " + (e.code || e.message); $("#gate-note").className = "note err"; }
+};
+$("#b-out").onclick = async () => { await signOut(auth); location.reload(); };
+
+onAuthStateChanged(auth, async u => {
+  user = u;
+  if (!u) { $("#gate").classList.remove("hidden"); $("#main").classList.add("hidden"); return; }
+  $("#who").textContent = u.email || ""; $("#b-out").classList.remove("hidden");
+  try { await api("?do=system"); }
+  catch (e) {
+    $("#gate").classList.remove("hidden"); $("#b-google").classList.add("hidden");
+    $("#gate-text").textContent = e.status === 403 ? `${u.email} is not an admin. Add it to GLOS_ADMIN_EMAILS in Vercel (the email must be verified).` : "Could not open admin: " + e.message;
+    return;
+  }
+  $("#gate").classList.add("hidden"); $("#main").classList.remove("hidden");
+  show(location.hash.slice(1) || "overview");
+});
+
+// ---- tabs ----
+const loaders = {};
+function show(tab) {
+  if (!loaders[tab]) tab = "overview";
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+  document.querySelectorAll("[data-pane]").forEach(p => p.classList.toggle("hidden", p.dataset.pane !== tab));
+  history.replaceState(null, "", "#" + tab);
+  note("Loading…");
+  loaders[tab]().then(() => note("")).catch(e => note(e.message, "err"));
+}
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => show(b.dataset.tab));
+
+function bars(series, field, cls = "") {
+  const W = 600, H = 150, pad = 18, n = series.length || 1, max = Math.max(1, ...series.map(s => s[field]));
+  const bw = (W - 8) / n;
+  const r = series.map((s, i) => { const h = Math.round((s[field] / max) * (H - pad - 6)); return `<rect class="${cls}" x="${(i * bw + 2).toFixed(1)}" y="${H - pad - h}" width="${Math.max(1, bw - 3).toFixed(1)}" height="${h}" rx="2"><title>${s.day}: ${num(s[field])}</title></rect>`; }).join("");
+  const first = series[0]?.day?.slice(5) || "", last = series[series.length - 1]?.day?.slice(5) || "";
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${field} per day">${r}<text x="2" y="${H - 3}">${first}</text><text x="${W - 2}" y="${H - 3}" text-anchor="end">${last}</text><text x="${W - 2}" y="11" text-anchor="end">max ${num(max)}</text></svg>`;
+}
+
+const stat = (k, v, s = "") => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+
+loaders.overview = async () => {
+  const o = await api("?do=overview");
+  const plans = Object.entries(o.plans).sort((a, b) => b[1] - a[1]).map(([p, n]) => `<span class="pill p-${esc(p)}">${esc(p)} <b>${num(n)}</b></span>`).join("") || '<span class="muted small">No accounts yet</span>';
+  const plat = Object.entries(o.platforms).sort((a, b) => b[1] - a[1]);
+  const platTotal = plat.reduce((a, [, v]) => a + v, 0) || 1;
+  const rev = o.revenue;
+  $('[data-pane="overview"]').innerHTML = `
+    <div class="grid4">
+      ${stat("Accounts", num(o.accounts), `+${num(o.newToday)} today · +${num(o.new7)} in 7 days`)}
+      ${stat("Active today", num(o.active.today), `${num(o.active.week)} in 7 days · ${num(o.active.month)} in 30`)}
+      ${stat("Words today", num(o.words.today), `${num(o.words.week)} in 7 days · ${num(o.words.month)} in 30`)}
+      ${stat("Mistral cost, 30 days", zl(o.cost.month), `estimate at ${o.cost.per10k} zł per 10k words`)}
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="legend"><b>Active accounts per day</b> · last 30 days</div>${bars(o.series, "active")}</div>
+      <div class="card"><div class="legend"><b>Words dictated per day</b> · all accounts and beta codes</div>${bars(o.series, "words")}</div>
+      <div class="card"><div class="legend"><b>New accounts per day</b></div>${bars(o.series, "signups", "sg")}</div>
+      <div class="card">
+        <div class="legend"><b>Plans</b> · as the apps see them${o.billing ? "" : " (billing is off: everyone is on the free beta)"}</div>
+        <div class="pills">${plans}${o.blocked ? pill("blocked " + o.blocked, "blocked") : ""}${o.paused ? pill("at limit " + o.paused, "paused") : ""}${o.slow ? pill("slow mode " + o.slow, "slow") : ""}</div>
+        <div class="legend" style="margin-top:18px"><b>Words by platform</b> · 30 days</div>
+        <div class="pills">${plat.map(([p, v]) => `<span class="pill">${esc(p)} <b>${Math.round(v / platTotal * 100)}%</b></span>`).join("") || '<span class="muted small">No dictation recorded yet</span>'}</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card stat"><div class="k">Money taken, ${esc(rev.quarter)} (gross)</div><div class="v">${zl(rev.grossPln)}</div>
+        <div class="bar ${rev.percent >= 100 ? "bad" : rev.percent >= 80 ? "warn" : ""}"><i style="width:${Math.min(100, rev.percent)}%"></i></div>
+        <div class="s">${rev.percent}% of the ${zl(rev.limitPln)} unregistered-business limit per quarter</div></div>
+      <div class="card stat"><div class="k">Waitlist</div><div class="v">${num(o.waitlist)}</div><div class="s"><a href="#waitlist" data-go="waitlist">See the list</a></div></div>
+    </div>
+    <p class="small muted3" style="margin-top:14px">Statistics are recorded from the day this admin update was deployed${o.since ? ` (first data: ${esc(o.since)})` : ""}. Accounts that haven't opened an app since then don't appear yet. Platform is a best guess from each app's request.</p>`;
+  document.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.go); });
+};
+
+// ---- users ----
+let users = [], sortKey = "seen", asc = false;
+loaders.users = async () => { users = (await api("?do=users")).users; renderUsers(); };
+function filtered() {
+  const q = $("#q").value.trim().toLowerCase(), fp = $("#f-plan").value, fs = $("#f-state").value;
+  return users.filter(u => (!q || u.email.includes(q) || u.uid.toLowerCase().includes(q)) && (!fp || u.plan === fp) && (!fs || (fs === "blocked" ? u.blocked : u.phase === fs)))
+    .sort((a, b) => { const x = a[sortKey] ?? "", y = b[sortKey] ?? ""; const c = typeof x === "number" || typeof y === "number" ? (Number(x) || 0) - (Number(y) || 0) : String(x).localeCompare(String(y)); return asc ? c : -c; });
+}
+function renderUsers() {
+  const list = filtered();
+  $("#count").textContent = `${num(list.length)} of ${num(users.length)}`;
+  document.querySelectorAll("#t-users th").forEach(th => { th.classList.toggle("on", th.dataset.k === sortKey); th.classList.toggle("asc", th.dataset.k === sortKey && asc); });
+  $("#t-users tbody").innerHTML = list.slice(0, 500).map(u => `<tr data-uid="${esc(u.uid)}">
+    <td>${esc(u.email || u.uid)}</td>
+    <td>${pill(u.plan)}${u.blocked ? " " + pill("blocked") : ""}${u.phase !== "full" ? " " + pill(u.phase) : ""}</td>
+    <td>${esc(u.platform || "—")}</td>
+    <td class="n">${num(u.weekWords)}</td><td class="n">${num(u.monthWords)}</td>
+    <td title="${esc(date(u.seen))}">${when(u.seen)}</td><td title="${esc(date(u.created))}">${u.created ? new Date(u.created).toLocaleDateString("en-GB") : "—"}</td></tr>`).join("")
+    || `<tr class="static"><td colspan="7" class="muted">No accounts match.</td></tr>`;
+  $("#t-users tbody").querySelectorAll("tr[data-uid]").forEach(tr => tr.onclick = () => openUser(tr.dataset.uid));
+}
+["#q", "#f-plan", "#f-state"].forEach(s => $(s).oninput = renderUsers);
+document.querySelectorAll("#t-users th").forEach(th => th.onclick = () => { if (sortKey === th.dataset.k) asc = !asc; else { sortKey = th.dataset.k; asc = th.dataset.k === "email"; } renderUsers(); });
+$("#b-csv").onclick = () => {
+  const cols = ["uid", "email", "plan", "phase", "blocked", "platform", "weekWords", "monthWords", "created", "seen"];
+  const rows = filtered().map(u => cols.map(c => (c === "created" || c === "seen") && u[c] ? new Date(u[c]).toISOString() : u[c] ?? "").map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([[cols.join(","), ...rows].join("\n") + "\n"], { type: "text/csv" }));
+  a.download = `glos-users-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+};
+
+async function openUser(uid) {
+  const d = $("#dlg"), b = $("#dlg-body");
+  b.innerHTML = '<p class="muted">Loading…</p>'; d.showModal();
+  let u;
+  try { u = await api("?do=user&uid=" + encodeURIComponent(uid)); } catch (e) { b.innerHTML = `<p class="note err">${esc(e.message)}</p>`; return; }
+  const maxW = Math.max(1, ...u.weeks.map(w => w.words));
+  const in30 = new Date(Date.now() + 30 * 86400e3).toISOString().slice(0, 10);
+  b.innerHTML = `
+    <h2>${esc(u.email || "(no email)")}</h2>
+    <div>${pill(u.plan)}${u.blocked ? " " + pill("blocked") : ""}${u.phase !== "full" ? " " + pill(u.phase) : ""}</div>
+    <dl class="kv">
+      <dt>Account id</dt><dd><code>${esc(u.uid)}</code></dd>
+      <dt>First seen</dt><dd>${date(u.created)}</dd>
+      <dt>Last seen</dt><dd>${date(u.seen)} · ${esc(u.platform || "—")}</dd>
+      <dt>Plan set on account</dt><dd>${u.setPlan ? esc(u.setPlan) + (u.setPlanUntil ? " until " + date(u.setPlanUntil) : " (no end date)") : "none (trial / free)"}</dd>
+      <dt>Words</dt><dd>${num(u.weekWords)} this week · ${num(u.monthWords)} this month${u.trialWords ? ` · ${num(u.trialWords)} in trial` : ""}</dd>
+      <dt>AI requests today</dt><dd>${num(u.aiToday)}</dd>
+      <dt>Synced data</dt><dd>${num(u.dictionaryEntries)} dictionary entries · ${num(u.notes)} notes <span class="muted3">(counts only)</span></dd>
+    </dl>
+    <div class="sect">Words per week, last 8</div>
+    <div class="mini">${u.weeks.slice().reverse().map(w => `<i style="height:${Math.round(w.words / maxW * 100)}%" title="${w.week}: ${num(w.words)}"></i>`).join("")}</div>
+    <div class="sect">Plan</div>
+    <div class="row">
+      <select id="a-plan"><option value="plus">Plus</option><option value="team">Team</option><option value="none">Remove plan</option></select>
+      <label class="small" style="margin:0;font-weight:400">until <input type="date" id="a-until" value="${in30}"></label>
+      <label class="small" style="margin:0;font-weight:400"><input type="checkbox" id="a-forever" style="width:auto"> no end date</label>
+      <button class="btn primary" id="a-set" style="height:38px;padding:0 16px">Save plan</button>
+    </div>
+    <div class="sect">Limits and access</div>
+    <div class="acts">
+      <button class="btn ghost" data-a="reset-usage">Reset this week's and month's words</button>
+      <button class="btn ghost" data-a="reset-trial">Restart trial</button>
+      ${u.blocked ? '<button class="btn ghost" data-a="unblock">Unblock</button>' : '<button class="btn danger" data-a="block">Block</button>'}
+      <button class="btn danger" data-a="wipe">Delete synced data</button>
+    </div>
+    <p class="note" id="a-note" role="status"></p>
+    ${u.audit.length ? `<div class="sect">Admin history</div><ul class="small muted" style="padding-left:18px;margin:4px 0">${u.audit.slice(0, 10).map(a => `<li>${esc(new Date(a.at).toLocaleString("en-GB"))}: ${esc(a.action)}${a.plan ? " " + esc(a.plan) : ""}${a.until ? " until " + esc(a.until.slice(0, 10)) : ""} by ${esc(a.by)}</li>`).join("")}</ul>` : ""}
+    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" id="a-close" style="height:38px">Close</button></div>`;
+  const done = async (body, msg) => {
+    const n = $("#a-note");
+    try { const r = await api("", { method: "POST", body: JSON.stringify({ uid, ...body }) }); n.textContent = msg + " " + (r.note || ""); n.className = "note ok"; users = (await api("?do=users")).users; renderUsers(); setTimeout(() => openUser(uid), 900); }
+    catch (e) { n.textContent = e.message; n.className = "note err"; }
+  };
+  $("#a-close").onclick = () => d.close();
+  $("#a-forever").onchange = e => { $("#a-until").disabled = e.target.checked; };
+  $("#a-set").onclick = () => {
+    const plan = $("#a-plan").value, forever = $("#a-forever").checked, until = $("#a-until").value;
+    if (plan !== "none" && !forever && !until) return;
+    done({ action: "plan", plan, until: plan === "none" || forever ? null : until + "T23:59:59Z" }, "Plan saved.");
+  };
+  b.querySelectorAll("[data-a]").forEach(btn => btn.onclick = () => {
+    const a = btn.dataset.a;
+    const ask = {
+      block: `Block ${u.email}? Their apps stop working (they can still delete their account).`,
+      wipe: `Delete all synced data for ${u.email} (dictionary, notes, settings, plan, usage)? This can't be undone. Their sign-in stays in Firebase; remove it in the Firebase console if needed.`,
+      "reset-trial": `Restart the 7-day trial for ${u.email}?`,
+      "reset-usage": `Reset the word counts for ${u.email}?`,
+    }[a];
+    if (ask && !confirm(ask)) return;
+    done({ action: a }, "Done.");
+  });
+}
+$("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
+
+// ---- codes ----
+loaders.codes = async () => {
+  const { codes } = await api("?do=codes");
+  $('[data-pane="codes"]').innerHTML = `
+    <p class="muted small">Beta access codes from <code>GLOS_ACCESS_CODES</code>, shown by their first 4 characters. Each is capped at ${num(codes[0]?.weeklyLimit || 20000)} words a week.</p>
+    <div class="tablewrap"><table><thead><tr><th>Code</th><th class="n">Words this week</th><th>Of weekly cap</th><th class="n">Words this month</th><th>Last used</th><th>Platform</th></tr></thead><tbody>
+    ${codes.map(c => { const p = Math.round(c.weekWords / c.weeklyLimit * 100); return `<tr class="static"><td><code>${esc(c.label)}</code></td><td class="n">${num(c.weekWords)}</td><td style="min-width:140px"><div class="bar ${p >= 100 ? "bad" : p >= 80 ? "warn" : ""}" style="margin:0"><i style="width:${Math.min(100, p)}%"></i></div></td><td class="n">${num(c.monthWords)}</td><td>${when(c.seen)}</td><td>${esc(c.platform || "—")}</td></tr>`; }).join("") || '<tr class="static"><td colspan="6" class="muted">No beta codes set.</td></tr>'}
+    </tbody></table></div>`;
+};
+
+// ---- waitlist ----
+loaders.waitlist = async () => {
+  const w = await api("?do=waitlist");
+  const ids = [...new Set(w.clicks.flatMap(d => Object.keys(d).filter(k => k !== "day")))];
+  $('[data-pane="waitlist"]').innerHTML = `
+    <div class="toolbar"><b>${num(w.count)} people</b><button class="btn ghost" id="b-wcsv" style="height:38px;margin-left:auto">Export CSV</button></div>
+    <div class="tablewrap" style="max-height:420px"><table><thead><tr><th>Email</th><th>Language</th><th>Joined</th></tr></thead><tbody>
+    ${w.people.map(p => `<tr class="static"><td>${esc(p.email)}</td><td>${esc(p.lang)}</td><td>${esc(p.at ? new Date(p.at).toLocaleString("en-GB") : "")}</td></tr>`).join("") || '<tr class="static"><td colspan="3" class="muted">Nobody yet.</td></tr>'}
+    </tbody></table></div>
+    <h2 style="margin-top:26px">Website button clicks</h2>
+    <div class="tablewrap"><table><thead><tr><th>Day</th>${ids.map(i => `<th class="n">${esc(i)}</th>`).join("")}</tr></thead><tbody>
+    ${w.clicks.map(d => `<tr class="static"><td>${esc(d.day)}</td>${ids.map(i => `<td class="n">${num(d[i])}</td>`).join("")}</tr>`).join("") || '<tr class="static"><td class="muted">No clicks in 30 days.</td></tr>'}
+    </tbody></table></div>`;
+  $("#b-wcsv").onclick = () => {
+    const rows = w.people.map(p => [p.email, p.lang, p.at].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([["email,lang,joined", ...rows].join("\n") + "\n"], { type: "text/csv" }));
+    a.download = "glos-waitlist.csv"; a.click();
+  };
+};
+
+// ---- system ----
+loaders.system = async () => {
+  const s = await api("?do=system");
+  const yes = v => v ? '<span class="ok">on</span>' : '<span class="muted3">off</span>';
+  const set = v => v ? '<span class="ok">set</span>' : '<span class="bad">missing</span>';
+  const L = s.limits;
+  $('[data-pane="system"]').innerHTML = `
+    <div class="grid2" style="margin-top:0">
+      <div class="card"><h2>Switches</h2><dl class="kv">
+        <dt>Paid plans (GLOS_BILLING)</dt><dd>${yes(s.flags.billing)}</dd>
+        <dt>Ignore sandbox purchases</dt><dd>${yes(s.flags.ignoreSandbox)}</dd>
+        <dt>Live text (GLOS_REALTIME)</dt><dd>${esc(s.flags.realtime ?? "default")}</dd>
+        <dt>Region</dt><dd>${esc(s.region)}</dd>
+        <dt>Deployed commit</dt><dd><code>${esc(s.commit || "—")}</code></dd>
+      </dl></div>
+      <div class="card"><h2>Configured</h2><dl class="kv">
+        <dt>Mistral key</dt><dd>${set(s.configured.mistral)}</dd>
+        <dt>Firebase</dt><dd>${set(s.configured.firebase)}</dd>
+        <dt>Redis</dt><dd>${set(s.configured.redis)}</dd>
+        <dt>RevenueCat webhook</dt><dd>${set(s.configured.revenuecatWebhook)}</dd>
+        <dt>RevenueCat iOS / Android</dt><dd>${set(s.configured.revenuecatIos)} / ${set(s.configured.revenuecatAndroid)}</dd>
+        <dt>Web checkout link</dt><dd>${set(s.configured.webCheckout)}</dd>
+        <dt>Beta codes / admins</dt><dd>${num(s.configured.accessCodes)} / ${num(s.configured.admins)}</dd>
+      </dl></div>
+      <div class="card"><h2>Limits</h2><dl class="kv">
+        <dt>Trial</dt><dd>${num(L.trialDays)} days, ${num(L.trialWords)} words</dd>
+        <dt>Free</dt><dd>${num(L.freeWeekly)} words a week</dd>
+        <dt>Plus</dt><dd>full speed to ${num(L.plusFull)}, paused at ${num(L.plusCap)} a month</dd>
+        <dt>Beta codes</dt><dd>${num(L.codeWeekly)} words a week</dd>
+        <dt>AI requests</dt><dd>${num(L.aiDailyRequests)} a day per account</dd>
+      </dl><p class="small muted3">Change these with the GLOS_* variables in Vercel.</p></div>
+      <div class="card"><h2>Links</h2><p class="small"><a href="https://vercel.com/dashboard" target="_blank" rel="noopener">Vercel</a> · ${s.firebaseConsole ? `<a href="${esc(s.firebaseConsole)}" target="_blank" rel="noopener">Firebase users</a> · ` : ""}<a href="https://app.revenuecat.com" target="_blank" rel="noopener">RevenueCat</a> · <a href="https://console.upstash.com" target="_blank" rel="noopener">Upstash</a> · <a href="https://console.mistral.ai" target="_blank" rel="noopener">Mistral</a></p>
+      <p class="small muted">Signed in as ${esc(s.you)}.</p></div>
+    </div>`;
+};
+
+// ---- audit ----
+loaders.audit = async () => {
+  const { audit } = await api("?do=audit");
+  $('[data-pane="audit"]').innerHTML = `
+    <p class="muted small">Every change made on this page, newest first (last 1,000 kept).</p>
+    <div class="tablewrap"><table><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Account</th></tr></thead><tbody>
+    ${audit.map(a => `<tr data-uid="${esc(a.uid)}"><td>${esc(new Date(a.at).toLocaleString("en-GB"))}</td><td>${esc(a.by)}</td><td>${esc(a.action)}${a.plan ? " " + esc(a.plan) : ""}${a.until ? " until " + esc(String(a.until).slice(0, 10)) : ""}</td><td>${esc(a.email || a.uid)}</td></tr>`).join("") || '<tr class="static"><td colspan="4" class="muted">No changes yet.</td></tr>'}
+    </tbody></table></div>`;
+  $('[data-pane="audit"] tbody').querySelectorAll("tr[data-uid]").forEach(tr => tr.onclick = () => openUser(tr.dataset.uid));
+};
+</script>
+</body>
+</html>
