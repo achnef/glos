@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { audioFileName, chunkText, linkTarget, translatePrompt, wordCount } from "../lib/shared-audio.ts";
+import { audioFileName, chunkText, estimateSeconds, estimateWords, firstWords, formatOfType, linkTarget, translatePrompt, wordCount } from "../lib/shared-audio.ts";
+import { decide, wordsLeft } from "../lib/plans.ts";
 
 test("WhatsApp and Telegram voice messages are sent as Ogg", () => {
   assert.equal(audioFileName("PTT-20261217-WA0003.opus", ""), "audio.ogg");
@@ -75,4 +76,35 @@ test("local, odd or missing links are refused", () => {
     "https://user:pw@example.com/a.mp3", "https://intranet/a.mp3", "https://[::1]/a.mp3", "https://x.local/a.mp3"]) {
     assert.deepEqual(linkTarget(l), { error: "invalid" }, l);
   }
+});
+
+test("length estimates lean long", () => {
+  // 1 MB of WhatsApp Opus ≈ 5.5 min; 1 hour of 64 kbps mp3 ≈ 28.8 MB.
+  assert.equal(estimateSeconds(1_000_000, "ogg"), 334);
+  assert.equal(estimateSeconds(28_800_000, "mp3"), 3600);
+  assert.equal(estimateWords(3600), 9000);
+  assert.equal(estimateWords(60), 150);
+});
+
+test("download types map to a format", () => {
+  assert.equal(formatOfType("audio/mpeg"), "mp3");
+  assert.equal(formatOfType("video/mp4"), "video");
+  assert.equal(formatOfType("application/ogg"), "ogg");
+  assert.equal(formatOfType("audio/x-something"), "m4a");
+  assert.equal(formatOfType("text/html; charset=utf-8"), null);
+});
+
+test("text stops after n words, keeping spacing", () => {
+  assert.equal(firstWords("Raz, dwa.\n\nTrzy cztery pięć", 3), "Raz, dwa.\n\nTrzy");
+  assert.equal(firstWords("a b", 5), "a b");
+  assert.equal(firstWords("a b", 0), "");
+});
+
+test("words left per plan", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+  const base = { kind: "user" as const, billing: true, now, since: now.getTime(), trialWords: 0, weekWords: 0, monthWords: 0 };
+  assert.equal(wordsLeft(decide({ ...base, plan: "free", since: now.getTime() - 30 * 86_400_000, weekWords: 400 }, {}), {}), 600);
+  assert.equal(wordsLeft(decide({ ...base, plan: "plus", monthWords: 120_000 }, {}), {}), 50_000); // slow mode still counts
+  assert.equal(wordsLeft(decide({ ...base, plan: "plus", monthWords: 170_000 }, {}), {}), 0);
+  assert.equal(wordsLeft(decide({ ...base, plan: "free", billing: false }, {}), {}), Infinity);
 });

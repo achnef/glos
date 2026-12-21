@@ -8303,5 +8303,27 @@
   "it": "Impossibile ottenere una registrazione da questo link. Deve essere un link pubblico a un file audio o video.",
   "pt": "Não foi possível obter uma gravação a partir deste link. Tem de ser um link público para um ficheiro de áudio ou vídeo.",
   "nl": "Kan geen opname ophalen via deze link. Het moet een openbare link naar een audio- of videobestand zijn."
+ },
+ "This recording is about {0} words, but you have {1} words left.": {
+  "uk": "Цей запис має приблизно {0} слів, а у вас залишилося {1}.",
+  "cs": "Tato nahrávka má asi {0} slov, ale zbývá vám {1}.",
+  "sk": "Táto nahrávka má asi {0} slov, ale zostáva vám {1}.",
+  "de": "Diese Aufnahme hat etwa {0} Wörter, du hast aber nur noch {1} übrig.",
+  "es": "Esta grabación tiene unas {0} palabras, pero te quedan {1}.",
+  "fr": "Cet enregistrement fait environ {0} mots, mais il ne vous en reste que {1}.",
+  "it": "Questa registrazione ha circa {0} parole, ma te ne restano {1}.",
+  "pt": "Esta gravação tem cerca de {0} palavras, mas restam-lhe {1}.",
+  "nl": "Deze opname telt ongeveer {0} woorden, maar je hebt er nog {1} over."
+ },
+ "Stopped at your word limit.": {
+  "uk": "Зупинено на ліміті слів.",
+  "cs": "Zastaveno na limitu slov.",
+  "sk": "Zastavené na limite slov.",
+  "de": "An deinem Wortlimit angehalten.",
+  "es": "Detenido en tu límite de palabras.",
+  "fr": "Arrêté à votre limite de mots.",
+  "it": "Interrotto al tuo limite di parole.",
+  "pt": "Parado no seu limite de palavras.",
+  "nl": "Gestopt bij je woordlimiet."
  }
 }

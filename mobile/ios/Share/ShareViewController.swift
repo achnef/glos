@@ -190,7 +190,11 @@ final class ShareModel: ObservableObject {
         switch e.kind {
         case .noCode, .badCode: return L("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first.")
         case .tooLong: return L("To nagranie jest za długie.", "This recording is too long.")
-        case .limit: return L("Limit słów wykorzystany. Szczegóły w aplikacji Głos.", "Word limit reached. Details in the Głos app.")
+        case .limit:
+            if let s = CloudClient.shortfall(message: e.message) {
+                return L("To nagranie ma około \(s.estimate) słów, a zostało Ci \(s.left).", "This recording is about \(s.estimate) words, but you have \(s.left) words left.")
+            }
+            return L("Limit słów wykorzystany. Szczegóły w aplikacji Głos.", "Word limit reached. Details in the Głos app.")
         case .network: return L("Brak połączenia z internetem.", "No internet connection.")
         case .server:
             return e.message.hasSuffix("415")
@@ -274,6 +278,11 @@ struct ShareView: View {
         case .done:
             VStack(spacing: 12) {
                 header
+                if model.result?.truncated == true {
+                    Text(L("Zatrzymano na limicie słów.", "Stopped at your word limit."))
+                        .font(.footnote.weight(.semibold)).foregroundColor(muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 ScrollView {
                     Text(model.shown)
                         .font(.body).foregroundColor(ink)

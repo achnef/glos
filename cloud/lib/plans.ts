@@ -92,6 +92,16 @@ export function decide(f: Facts, env: Record<string, string | undefined> = proce
   return { plan: "free", phase: paused ? "paused" : "full", words: f.weekWords, limit: L.freeWeekly, period: "week", resets: nextWeek(f.now), warn: !paused && warn(f.weekWords, L.freeWeekly) };
 }
 
+/**
+ * Words left before dictation pauses (Infinity when there is no limit). For Plus this runs to the hard cap,
+ * through slow mode, since recordings and links are uploads anyway.
+ */
+export function wordsLeft(s: Standing, env: Record<string, string | undefined> = process.env): number {
+  if (s.phase === "paused") return 0;
+  const cap = s.plan === "plus" || s.plan === "team" ? limits(env).plusCap : s.limit;
+  return cap == null ? Infinity : Math.max(0, cap - s.words);
+}
+
 /** The error the apps get when dictation is paused. Status 429 is what all apps already treat as "limit reached". */
 export function pausedBody(s: Standing) {
   const msg =

@@ -41,7 +41,7 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
     }
 
     /** A voice message or recording shared to Głos: plain transcript and a readable version ([clean], null when skipped). */
-    data class SharedTranscript(val text: String, val clean: String?, val language: String?) {
+    data class SharedTranscript(val text: String, val clean: String?, val language: String?, val truncated: Boolean = false) {
         val best: String get() = clean?.takeIf { it.isNotBlank() } ?: text
     }
 
@@ -158,6 +158,7 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
             val status = conn.responseCode
             val stream = if (status in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            if (status == 429) shortfall(text)?.let { throw CloudError(CloudError.Kind.LIMIT, "estimate=${it.first} left=${it.second}") }
             if (status !in 200..299) throw errorFor(status)
             return text
         } catch (e: CloudError) {
@@ -173,6 +174,16 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
 
     companion object {
         const val DEFAULT_SERVER = "https://glos-topaz.vercel.app/v1"
+
+        /** A recording refused before transcribing: (about this many words, words left in the plan). */
+        fun shortfall(body: String): Pair<Int, Int>? = try {
+            val j = JSONObject(body)
+            if (j.has("estimate") && j.has("left")) Pair(j.getInt("estimate"), j.getInt("left")) else null
+        } catch (e: org.json.JSONException) { null }
+
+        /** Parses the message of a refused recording ("estimate=1200 left=300"). */
+        fun shortfall(e: CloudError): Pair<Int, Int>? =
+            Regex("^estimate=(\\d+) left=(\\d+)$").find(e.message.orEmpty())?.let { Pair(it.groupValues[1].toInt(), it.groupValues[2].toInt()) }
 
         fun errorFor(status: Int): CloudError = when (status) {
             401 -> CloudError(CloudError.Kind.BAD_CODE, "invalid access code")
@@ -193,6 +204,7 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
                 j.getString("text").trim(),
                 if (j.isNull("clean")) null else j.optString("clean").trim(),
                 if (j.isNull("language")) null else j.optString("language").ifBlank { null },
+                j.optBoolean("truncated", false),
             )
         } catch (e: org.json.JSONException) {
             throw CloudError(CloudError.Kind.SERVER, "unexpected response")

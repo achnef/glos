@@ -115,3 +115,40 @@ export function linkTarget(raw: string): { url: string } | { error: "platform" |
   }
   return { url: u.toString() };
 }
+
+/** A brisk speaking pace, so estimates lean high: better to warn early than to run past the limit. */
+export const WORDS_PER_MINUTE = 150;
+
+// Typical bitrates (kbit/s) of what people share. Lower than usual where it matters, so durations lean long.
+const KBPS: Record<string, number> = { ogg: 24, webm: 24, mp3: 64, m4a: 64, wav: 256, flac: 400 };
+const VIDEO_KBPS = 1500;
+
+/** Rough length in seconds of a recording of `bytes` in `format` ("ogg", "m4a"… or "video"). */
+export function estimateSeconds(bytes: number, format: string): number {
+  const kbps = format === "video" ? VIDEO_KBPS : KBPS[format] ?? 64;
+  return Math.ceil((bytes * 8) / (kbps * 1000));
+}
+
+export function estimateWords(seconds: number): number {
+  return Math.ceil((seconds / 60) * WORDS_PER_MINUTE);
+}
+
+/** The format key for a MIME type from a download ("audio/mpeg" → "mp3", "video/mp4" → "video"), or null. */
+export function formatOfType(contentType: string): string | null {
+  const t = contentType.trim().toLowerCase();
+  if (t.startsWith("video/")) return "video";
+  if (!t.startsWith("audio/") && t !== "application/ogg") return null;
+  return audioFileName("", t === "application/ogg" ? "audio/ogg" : t)?.slice("audio.".length) ?? "m4a";
+}
+
+/** The first `n` words of `text`, keeping its spacing and line breaks. */
+export function firstWords(text: string, n: number): string {
+  if (n <= 0) return "";
+  const re = /\S+/g;
+  let m: RegExpExecArray | null;
+  let count = 0;
+  while ((m = re.exec(text))) {
+    if (++count === n) return text.slice(0, m.index + m[0].length);
+  }
+  return text;
+}
