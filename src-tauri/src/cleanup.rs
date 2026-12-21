@@ -322,6 +322,7 @@ pub fn whisper_prompt(dict: &[DictEntry], language: &str) -> String {
         "it" => "Dettatura in italiano, con la punteggiatura corretta.",
         "pt" => "Ditado em português, com a pontuação correta.",
         "nl" => "Dictaat in het Nederlands, met de juiste interpunctie.",
+        "ar" => "إملاء بالعربية كما تُنطق، بأي لهجة، مع علامات الترقيم.",
         _ => "Dyktowanie po polsku i po angielsku, z poprawną interpunkcją.",
     };
     if words.is_empty() {
@@ -334,6 +335,8 @@ pub fn whisper_prompt(dict: &[DictEntry], language: &str) -> String {
 /// The rewrite instructions for a mode (used locally and sent to Głos Cloud's one-request dictation).
 /// Added only when the person speaks a language other than Polish and English, so Polish and
 /// English dictations keep the shorter (faster) instructions.
+/// Added when the person speaks Arabic.
+const ARABIC_RULE: &str = "Arabic (any dialect: Tunisian, Moroccan, Algerian, Libyan, Egyptian, Levantine, Gulf, Iraqi and others) follows the same rules: keep the speaker's own dialect and words exactly, never turn dialect into Modern Standard Arabic and never translate; write it in Arabic script with Arabic punctuation (، ؛ ؟); keep French or English words exactly as spoken, in Latin letters; remove fillers (ممم، اممم، آآ، euh); use the digits 0-9.";
 const OTHER_LANGUAGES_RULE: &str = "Other languages (Ukrainian, Czech, Slovak, German, Spanish, French, Italian, Portuguese, Dutch) follow the same rules: keep them exactly as spoken and never translate; fix their own letters and accents (ä ö ü ß, é è ç, ñ, ã õ, č ř š ž ě ů, ľ ĺ ô, і ї є ґ); remove their fillers (äh, ähm, euh, eh, ehm, este, cioè, ну); write numbers and money by their conventions (German \"1.200 €\", French \"1 200 €\"); formal means their polite form (Sie, vous, usted, Lei, u, Vy, Ви), casual their familiar form (du, tu, tú, je, ty, ти).";
 
 pub fn speaks_other_languages(languages: &[String]) -> bool {
@@ -351,6 +354,10 @@ pub fn rewrite_prompt(dict: &[DictEntry], mode: &Mode, languages: &[String]) -> 
     if speaks_other_languages(languages) {
         system.push('\n');
         system.push_str(OTHER_LANGUAGES_RULE);
+    }
+    if languages.iter().any(|l| l == "ar") {
+        system.push('\n');
+        system.push_str(ARABIC_RULE);
     }
     if mode.shorten {
         system.push_str("\nMake it shorter and tighter, keeping every fact.");

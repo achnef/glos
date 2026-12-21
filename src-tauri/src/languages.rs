@@ -4,9 +4,9 @@
 //! Same rules as the phone apps (GlosCore/Languages.swift, Languages.kt).
 
 /// Languages people can choose (Polish and English first; the rest are newer and less tested).
-pub const AVAILABLE: [&str; 11] = ["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"];
+pub const AVAILABLE: [&str; 12] = ["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl", "ar"];
 /// Every language the speech side understands.
-pub const KNOWN: [&str; 11] = AVAILABLE;
+pub const KNOWN: [&str; 12] = AVAILABLE;
 
 pub fn is_known(code: &str) -> bool {
     KNOWN.contains(&code)
@@ -40,6 +40,8 @@ fn letters(lang: &str) -> &'static str {
         "cs" => "řůě",
         "sk" => "ľĺŕ",
         "uk" => "іїєґабвгдежзийклмнопрстуфхцчшщьюя",
+        // Arabic script is Arabic's alone among these languages (any dialect).
+        "ar" => "ابتثجحخدذرزسشصضطظعغفقكلمنهويةءأإآىؤئ",
         _ => "",
     }
 }
@@ -172,6 +174,7 @@ mod tests {
             ("pt", "Olá, chego em dez minutos, mas ainda não terminei a apresentação, obrigado"),
             ("es", "Hola, llego en diez minutos pero todavía no está lista la presentación, gracias"),
             ("pl", "Cześć, będę za dziesięć minut, ale jeszcze muszę skończyć prezentację, dzięki"),
+            ("ar", "شنوة أحوالك اليوم؟ نجي بعد عشرة دقايق"),
         ];
         for (lang, text) in cases {
             assert_eq!(detect(text, &all).as_deref(), Some(lang), "{text}");

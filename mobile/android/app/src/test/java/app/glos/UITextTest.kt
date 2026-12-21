@@ -30,6 +30,9 @@ class UITextTest {
         assertEquals("uk", Languages.detect("Привіт, я буду за десять хвилин, дякую що чекаєте", all))
         assertEquals("cs", Languages.detect("Ahoj, budu tam za deset minut, ale ještě musím dokončit prezentaci, díky", all))
         assertEquals("pl", Languages.detect("Cześć, będę za dziesięć minut, ale jeszcze muszę skończyć prezentację, dzięki", all))
+        assertEquals("ar", Languages.detect("شنوة أحوالك اليوم؟ نجي بعد عشرة دقايق", listOf("fr", "ar")))
+        assertEquals("fr", Languages.detect("Bonjour, je suis en retard, merci", listOf("fr", "ar")))
+        org.junit.Assert.assertTrue(TextRules.systemPrompt(TextRules.Style.CHAT, languages = listOf("ar", "fr")).contains("Modern Standard Arabic"))
     }
 
     @Test

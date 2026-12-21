@@ -381,6 +381,10 @@ final class LevelTests: XCTestCase {
         XCTAssertEqual(Languages.detect("Ahoj, budu tam za deset minut, ale ještě musím dokončit prezentaci, díky", among: all), "cs")
         XCTAssertEqual(Languages.detect("Ahoj, budem tam o desať minút, ale ešte musím dokončiť prezentáciu, ďakujem", among: all), "sk")
         XCTAssertEqual(Languages.detect("Cześć, będę za dziesięć minut, ale jeszcze muszę skończyć prezentację, dzięki", among: all), "pl")
+        XCTAssertEqual(Languages.detect("شنوة أحوالك اليوم؟ نجي بعد عشرة دقايق", among: ["fr", "ar"]), "ar")
+        XCTAssertEqual(Languages.detect("Bonjour, je suis en retard, merci", among: ["fr", "ar"]), "fr")
+        XCTAssertTrue(TextRules.systemPrompt(.chat, languages: ["ar", "fr"]).contains("Modern Standard Arabic"))
+        XCTAssertFalse(TextRules.systemPrompt(.chat, languages: ["pl", "en"]).contains("Arabic"))
         XCTAssertEqual(Languages.name("de", ui: "en"), "German")
         XCTAssertEqual(Languages.name("de", ui: "pl"), "Niemiecki")
     }

@@ -148,7 +148,7 @@ function renderPage(): string {
 }
 
 /** Languages the speech side understands (same list as src-tauri/src/languages.rs). */
-const SPEECH_LANGS = ["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"];
+const SPEECH_LANGS = ["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl", "ar"];
 
 /** A language's name in the app's language ("Ukrainian", "Ukraiński", "Ukrainisch"…). */
 function langName(code: string) {

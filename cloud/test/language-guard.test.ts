@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { offTarget, parseLanguages, retryLanguage } from "../lib/language-guard.ts";
+import { foreignByWords, offTarget, parseLanguages, retryLanguage } from "../lib/language-guard.ts";
 
 const plEnFr = ["pl", "en", "fr"];
 
@@ -21,7 +21,7 @@ test("the person's own languages pass", () => {
   assert.equal(offTarget("Cześć, co robisz?", null, plEnFr), false);
 });
 
-test("Arabic (Tunisian) is left alone until Arabic is a choosable language", () => {
+test("Arabic heard as Arabic is always fine, chosen or not", () => {
   assert.equal(offTarget("شنوة أحوالك اليوم", "ar", plEnFr), false);
   assert.equal(offTarget("شنوة أحوالك اليوم", null, plEnFr), false);
 });
@@ -43,9 +43,50 @@ test("retry uses the main language, else the first one", () => {
   assert.equal(retryLanguage("pl", plEnFr), "pl");
   assert.equal(retryLanguage("de", plEnFr), "pl");
   assert.equal(retryLanguage("", ["en", "pl"]), "en");
+  // A Polish speaker's wrong guess is retried in Polish, not Arabic.
+  assert.equal(retryLanguage("pl", plEnFr, { text: "Deu vizelinha", language: "pt" }), "pl");
 });
 
 test("parseLanguages keeps known codes in order", () => {
   assert.deepEqual(parseLanguages("pl, EN,xx,pl,fr"), ["pl", "en", "fr"]);
+  assert.deepEqual(parseLanguages("ar,fr"), ["ar", "fr"]);
   assert.deepEqual(parseLanguages(""), []);
+});
+
+const arFr = ["ar", "fr"];
+
+test("Arabic misheard as Persian, Urdu, Hebrew or Maltese is caught and retried in Arabic", () => {
+  for (const code of ["fa", "ur", "he", "mt"]) {
+    assert.equal(offTarget("some text", code, arFr), true, code);
+    assert.equal(retryLanguage("fr", arFr, { text: "some text", language: code }), "ar", code);
+  }
+});
+
+test("Arabic written down as Maltese without a guess is caught and retried in Arabic", () => {
+  const maltese = "jien u inti ħafna grazzi kif il li ta";
+  assert.equal(offTarget(maltese, null, arFr), true);
+  assert.equal(retryLanguage("fr", arFr, { text: maltese, language: null }), "ar");
+});
+
+test("Arabic script with a wrong guess retries in Arabic for Arabic speakers", () => {
+  assert.equal(retryLanguage("fr", arFr, { text: "شنوة أحوالك اليوم", language: "fa" }), "ar");
+});
+
+test("French from an Arabic and French speaker passes; Arabic is a valid main language", () => {
+  assert.equal(offTarget("Bonjour, je suis en retard, désolé.", "fr", arFr), false);
+  assert.equal(retryLanguage("ar", ["ar", "en"], { text: "hello", language: "de" }), "ar");
+});
+
+test("Polish written down as Portuguese without a guess is caught", () => {
+  const pt = "eu não sei mas você está muito bem obrigado";
+  assert.equal(foreignByWords(pt, ["pl", "en"]), "pt");
+  assert.equal(offTarget(pt, null, ["pl", "en"]), true);
+  assert.equal(retryLanguage("pl", ["pl", "en"], { text: pt, language: null }), "pl");
+});
+
+test("real Polish or English with no guess is not flagged", () => {
+  assert.equal(offTarget("Cześć, będę za dziesięć minut, ale jeszcze muszę coś zrobić", null, ["pl", "en"]), false);
+  assert.equal(offTarget("Hi, I will be there in ten minutes, thanks for waiting", null, ["pl", "en"]), false);
+  // A mixed Polish-English sentence is not foreign.
+  assert.equal(offTarget("Wyślij mi ten deck, please, i the numbers na jutro", null, ["pl", "en"]), false);
 });

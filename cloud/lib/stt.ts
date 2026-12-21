@@ -2,7 +2,7 @@ import { mistralKey, MISTRAL } from "./common.js";
 import { offTarget, retryLanguage } from "./language-guard.js";
 
 /** Languages the apps may send as the speech hint (their main or forced language). */
-const KNOWN_LANGUAGES = new Set(["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"]);
+const KNOWN_LANGUAGES = new Set(["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl", "ar"]);
 
 /** Speech to text through Mistral. Newest model first (Voxtral 3 supports Polish); falls back if the account can't use it. */
 /** Turns the app's "vocab" field (one term per line) into at most 100 short terms for context biasing. */
@@ -20,7 +20,7 @@ export async function speechToTextGuarded(file: Blob, language: string, vocab: s
   const first = await speechToText(file, language, vocab);
   if ("status" in first || KNOWN_LANGUAGES.has(language) || languages.length === 0) return first;
   if (!offTarget(first.text, first.language, languages)) return first;
-  const retry = retryLanguage(hint, languages);
+  const retry = retryLanguage(hint, languages, first);
   if (!retry) return first;
   // Only the decision is logged (never the audio or text).
   console.log(`language guard: retry lang=${retry} detected=${first.language ?? "none"}`);

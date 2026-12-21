@@ -8,7 +8,7 @@ package app.glos
  */
 object Languages {
     /** Languages people can choose (Polish and English first; the rest are newer and less tested). */
-    val AVAILABLE = listOf("pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl")
+    val AVAILABLE = listOf("pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl", "ar")
 
     /** Every language the speech side understands, so a setting from a newer app version still works. */
     val KNOWN = AVAILABLE.toSet()
@@ -41,6 +41,8 @@ object Languages {
         "cs" to "řůě".toSet(),
         "sk" to "ľĺŕ".toSet(),
         "uk" to "іїєґабвгдежзийклмнопрстуфхцчшщьюя".toSet(),
+        // Arabic script is Arabic's alone among these languages (any dialect).
+        "ar" to "ابتثجحخدذرزسشصضطظعغفقكلمنهويةءأإآىؤئ".toSet(),
     )
 
     /** The language a finished dictation was in, among the person's languages. Null when unclear. */
