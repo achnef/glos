@@ -389,6 +389,19 @@ final class LevelTests: XCTestCase {
         XCTAssertEqual(Languages.name("de", ui: "pl"), "Niemiecki")
     }
 
+    func testWrongLanguageForTheSpokenSet() {
+        let mine = ["ar", "fr", "pl", "en"]
+        XCTAssertTrue(Languages.isWrongLanguage("hola, no sé si está muy bien para el viernes, gracias", spoken: mine))
+        XCTAssertTrue(Languages.isWrongLanguage("ich bin nicht sicher, aber das ist sehr gut, danke", spoken: mine))
+        XCTAssertTrue(Languages.isWrongLanguage("तो यह पॉल स्के गो", spoken: mine))
+        XCTAssertFalse(Languages.isWrongLanguage("je suis en retard, merci pour la réunion", spoken: mine))
+        XCTAssertFalse(Languages.isWrongLanguage("Cześć, będę za dziesięć minut, dzięki", spoken: mine))
+        XCTAssertFalse(Languages.isWrongLanguage("شنوة أحوالك اليوم؟ نجي بعد عشرة دقايق", spoken: mine))
+        XCTAssertFalse(Languages.isWrongLanguage("ok", spoken: mine))
+        XCTAssertTrue(Languages.isWrongLanguage("Привіт, як справи, я буду за десять хвилин", spoken: mine))
+        XCTAssertFalse(Languages.isWrongLanguage("Привіт, як справи, я буду за десять хвилин", spoken: ["pl", "uk"]))
+    }
+
     func testOtherLanguageRulesOnlyWhenSpoken() {
         XCTAssertFalse(TextRules.systemPrompt(.chat, languages: ["pl", "en"]).contains("Other languages"))
         XCTAssertTrue(TextRules.systemPrompt(.chat, languages: ["pl", "de"]).contains("Other languages"))

@@ -36,6 +36,17 @@ class UITextTest {
     }
 
     @Test
+    fun wrongLanguageForTheSpokenSet() {
+        val mine = listOf("ar", "fr", "pl", "en")
+        org.junit.Assert.assertTrue(Languages.isWrongLanguage("hola, no sé si está muy bien para el viernes, gracias", mine))
+        org.junit.Assert.assertTrue(Languages.isWrongLanguage("ich bin nicht sicher, aber das ist sehr gut, danke", mine))
+        org.junit.Assert.assertFalse(Languages.isWrongLanguage("je suis en retard, merci pour la réunion", mine))
+        org.junit.Assert.assertFalse(Languages.isWrongLanguage("Cześć, będę za dziesięć minut, dzięki", mine))
+        org.junit.Assert.assertFalse(Languages.isWrongLanguage("شنوة أحوالك اليوم؟ نجي بعد عشرة دقايق", mine))
+        org.junit.Assert.assertTrue(Languages.isWrongLanguage("Привіт, як справи, я буду за десять хвилин", mine))
+    }
+
+    @Test
     fun speechHintsUseLettersOnly() {
         assertEquals("Achref", Dictation.hint("Achref05"))
         assertEquals("Kowalczyk", Dictation.hint("Kowalczyk"))

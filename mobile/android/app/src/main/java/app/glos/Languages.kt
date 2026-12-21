@@ -45,6 +45,35 @@ object Languages {
         "ar" to "ابتثجحخدذرزسشصضطظعغفقكلمنهويةءأإآىؤئ".toSet(),
     )
 
+    /**
+     * Whether a transcript is in a language the person doesn't speak (automatic mode): letters in a writing
+     * system none of their languages uses, or common words that clearly belong to another language. Same rule
+     * as the server's language guard; used to drop a streamed transcript and send the recording instead.
+     */
+    fun isWrongLanguage(text: String, spoken: List<String>): Boolean {
+        val langs = spoken.filter { it in KNOWN }
+        if (langs.isEmpty()) return false
+        var letters = 0
+        var foreign = 0
+        val cyrillicOk = "uk" in langs
+        text.codePoints().forEach { cp ->
+            if (!Character.isLetter(cp)) return@forEach
+            letters++
+            when (Character.UnicodeScript.of(cp)) {
+                Character.UnicodeScript.LATIN, Character.UnicodeScript.ARABIC -> {}
+                Character.UnicodeScript.CYRILLIC -> if (!cyrillicOk) foreign++
+                else -> foreign++
+            }
+        }
+        if (letters > 0 && foreign.toDouble() / letters > 0.2) return true
+        val words = text.lowercase().split(Regex("[^\\p{L}']+")).filter { it.isNotEmpty() }
+        if (words.size < 4) return false
+        fun score(lang: String) = words.count { it in (STOPWORDS[lang] ?: emptySet()) }
+        val ours = langs.maxOf { score(it) }
+        val other = STOPWORDS.keys.filter { it !in langs }.maxOfOrNull { score(it) } ?: 0
+        return other >= 3 && other >= 2 * ours + 1
+    }
+
     /** The language a finished dictation was in, among the person's languages. Null when unclear. */
     fun detect(text: String, spoken: List<String>): String? {
         if (spoken.size <= 1) return spoken.firstOrNull()

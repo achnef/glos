@@ -10,8 +10,11 @@ object Dictation {
     fun run(
         context: Context, prefs: Prefs, pcm: ByteArray, packageName: String?,
         styleOverride: TextRules.Style? = null, keepHistory: Boolean = true,
-        prefix: String = "", durationMs: Long? = null, streamed: String? = null,
+        prefix: String = "", durationMs: Long? = null, streamedText: String? = null,
     ): Result<String> = try {
+        // Automatic language: a stream that came out in a language the person doesn't speak is dropped, and the
+        // recording goes to the server, which checks the language and redoes it.
+        val streamed = streamedText?.takeUnless { prefs.speechLanguage.isEmpty() && Languages.isWrongLanguage(it, prefs.spokenLanguages) }
         val data = GlosData(context)
         val token = try { Account(context).bearer() } catch (e: AuthError) {
             throw CloudError(if (e.kind == AuthError.Kind.WRONG_LOGIN) CloudError.Kind.BAD_CODE else CloudError.Kind.NETWORK, e.message ?: "auth")

@@ -364,7 +364,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
                 st.append(pcm.copyOfRange(sent, pcm.size))
                 val t = st.end(2_500)?.trim()
                 if (!t.isNullOrEmpty()) {
-                    val result = Dictation.run(this, prefs, pcm, pkg, durationMs = Wav.durationMs(pcm.size), streamed = t)
+                    val result = Dictation.run(this, prefs, pcm, pkg, durationMs = Wav.durationMs(pcm.size), streamedText = t)
                     main.post { if (myJob == job) deliver(result) }
                     return@execute
                 }

@@ -46,6 +46,33 @@ public enum Languages {
         "uk": ["і", "ї", "є", "ґ", "а", "б", "в", "г", "д", "е", "ж", "з", "и", "й", "к", "л", "м", "н", "о", "п", "р", "с", "т", "у", "ф", "х", "ц", "ч", "ш", "щ", "ь", "ю", "я"],
     ]
 
+    /// Whether a transcript is in a language the person doesn't speak (automatic mode): letters in a writing
+    /// system none of their languages uses, or common words that clearly belong to another language
+    /// ("Spanish" or "German" for someone who speaks Arabic, French, Polish and English). Same rule as the
+    /// server's language guard; used to drop a streamed transcript and send the recording instead.
+    public static func isWrongLanguage(_ text: String, spoken: [String]) -> Bool {
+        let langs = spoken.filter { known.contains($0) }
+        guard !langs.isEmpty else { return false }
+        var letters = 0, foreign = 0
+        let cyrillicOK = langs.contains("uk")
+        for u in text.unicodeScalars where CharacterSet.letters.contains(u) {
+            letters += 1
+            switch u.value {
+            case 0x0600...0x06FF, 0x0750...0x077F, 0x08A0...0x08FF, 0xFB50...0xFDFF, 0xFE70...0xFEFF: break // Arabic: always fine
+            case 0x0400...0x04FF: if !cyrillicOK { foreign += 1 }
+            case 0x0000...0x024F, 0x1E00...0x1EFF: break // Latin
+            default: foreign += 1
+            }
+        }
+        if letters > 0 && Double(foreign) / Double(letters) > 0.2 { return true }
+        let words = text.lowercased().split(whereSeparator: { !$0.isLetter && $0 != "'" }).map(String.init)
+        guard words.count >= 4 else { return false }
+        func score(_ lang: String) -> Int { let stop = stopwords[lang] ?? []; return words.reduce(0) { $0 + (stop.contains($1) ? 1 : 0) } }
+        let ours = langs.map(score).max() ?? 0
+        let other = stopwords.keys.filter { !langs.contains($0) }.map(score).max() ?? 0
+        return other >= 3 && other >= 2 * ours + 1
+    }
+
     /// The language a finished dictation was in, among the person's languages. Nil when unclear.
     public static func detect(_ text: String, among spoken: [String]) -> String? {
         guard spoken.count > 1 else { return spoken.first }

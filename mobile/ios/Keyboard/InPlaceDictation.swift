@@ -90,7 +90,10 @@ final class InPlaceDictation {
                 if let stream, !stream.failed {
                     stream.append(Array(all[sent...]))
                     let waitStart = Date()
-                    if let t = await stream.end(timeout: 2.5)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
+                    if let t = await stream.end(timeout: 2.5)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty,
+                       // Automatic language: a stream in a language the person doesn't speak is dropped, and the
+                       // recording goes to the server, which checks the language and redoes it.
+                       !(language.isEmpty && Languages.isWrongLanguage(t, spoken: Shared.spokenLanguages)) {
                         streamed = t
                     }
                     Shared.lastLiveWaitMs = Int(Date().timeIntervalSince(waitStart) * 1000)
