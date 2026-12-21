@@ -51,8 +51,8 @@ import androidx.compose.ui.unit.sp
 import java.util.UUID
 
 /**
- * "Transcribe with Głos" in the share sheet: a voice message (WhatsApp, Telegram, Signal), a recording or an
- * audio file becomes text, with a readable clean-up, translation, Copy and Save to Notes. Nothing is kept on the server.
+ * "Transcribe with Głos" in the share sheet: a voice message (WhatsApp, Telegram, Signal), a recording, an
+ * audio file or a video (its sound) becomes text, with a readable clean-up, translation, Copy and Save to Notes. Nothing is kept on the server.
  */
 class TranscribeActivity : ComponentActivity() {
     private sealed interface Phase {
@@ -110,24 +110,36 @@ class TranscribeActivity : ComponentActivity() {
                         if (!c.isNull(1)) size = c.getLong(1)
                     }
                 }
-                if (size > MAX_BYTES) throw CloudError(CloudError.Kind.TOO_LONG, "too long")
-                val bytes = contentResolver.openInputStream(uri)?.use { input ->
-                    val out = java.io.ByteArrayOutputStream()
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        if (out.size() > MAX_BYTES) throw CloudError(CloudError.Kind.TOO_LONG, "too long")
-                    }
-                    out.toByteArray()
-                } ?: throw java.io.IOException("unreadable")
-                val mime = contentResolver.getType(uri) ?: intent.type ?: ""
+                var mime = contentResolver.getType(uri) ?: intent.type ?: ""
+                val bytes: ByteArray
+                if (mime.startsWith("video/")) {
+                    // Only the sound goes to the server: copied out of the video without re-encoding.
+                    if (size > MAX_VIDEO_BYTES) throw CloudError(CloudError.Kind.TOO_LONG, "too long")
+                    val audio = AudioFromVideo.extract(this, uri, MAX_BYTES)
+                    bytes = audio.bytes
+                    name = name.substringBeforeLast('.') + "." + audio.extension
+                    mime = audio.mimeType
+                } else {
+                    if (size > MAX_BYTES) throw CloudError(CloudError.Kind.TOO_LONG, "too long")
+                    bytes = contentResolver.openInputStream(uri)?.use { input ->
+                        val out = java.io.ByteArrayOutputStream()
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            if (out.size() > MAX_BYTES) throw CloudError(CloudError.Kind.TOO_LONG, "too long")
+                        }
+                        out.toByteArray()
+                    } ?: throw java.io.IOException("unreadable")
+                }
                 val r = CloudClient(Prefs(this).serverUrl, account.bearer()).transcribeShared(bytes, name, mime, Dictation.vocab(this))
                 if (r.text.isBlank()) Phase.Failed(t("Nie usłyszałem tu żadnych słów.", "I couldn’t hear any words in this."))
                 else { main.post { result = r }; Phase.Done }
             } catch (e: CloudError) {
                 Phase.Failed(message(e))
+            } catch (_: AudioFromVideo.NoSound) {
+                Phase.Failed(t("Nie usłyszałem tu żadnych słów.", "I couldn’t hear any words in this."))
             } catch (_: Exception) {
                 Phase.Failed(t("Nie udało się otworzyć tego nagrania.", "Couldn’t open this recording."))
             }
@@ -259,5 +271,7 @@ class TranscribeActivity : ComponentActivity() {
     companion object {
         /** Vercel's request limit; about 30 minutes of WhatsApp voice message. */
         const val MAX_BYTES = 4_000_000
+        /** Videos are read from the phone, not uploaded whole; only their sound must fit [MAX_BYTES]. */
+        const val MAX_VIDEO_BYTES = 500_000_000L
     }
 }
