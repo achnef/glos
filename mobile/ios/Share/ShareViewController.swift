@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// "Transcribe with Głos" in the share sheet: a voice message (WhatsApp, Telegram, Signal), a Voice Memos
+/// "Transcribe with Glosay" in the share sheet: a voice message (WhatsApp, Telegram, Signal), a Voice Memos
 /// recording, an audio file or a video (its sound) becomes text, with a readable clean-up, translation, Copy and Save to Notes.
 /// The account token comes from the App Group, like the keyboard. Nothing is kept on the server.
 final class ShareViewController: UIViewController {
@@ -56,7 +56,7 @@ final class ShareModel: ObservableObject {
 
     func start(_ attachments: [NSItemProvider]) async {
         guard Account.shared.ready else {
-            phase = .failed(L("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first."))
+            phase = .failed(L("Najpierw zaloguj się w aplikacji Głosay.", "Sign in to the Glosay app first."))
             return
         }
         // A link (no recording attached): Dropbox, Google Drive, a podcast .mp3… The server lets Mistral download it.
@@ -188,18 +188,18 @@ final class ShareModel: ObservableObject {
 
     static func message(_ e: CloudError) -> String {
         switch e.kind {
-        case .noCode, .badCode: return L("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first.")
+        case .noCode, .badCode: return L("Najpierw zaloguj się w aplikacji Głosay.", "Sign in to the Glosay app first.")
         case .tooLong: return L("To nagranie jest za długie.", "This recording is too long.")
         case .limit:
             if let s = CloudClient.shortfall(message: e.message) {
                 return L("To nagranie ma około \(s.estimate) słów, a zostało Ci \(s.left).", "This recording is about \(s.estimate) words, but you have \(s.left) words left.")
             }
-            return L("Limit słów wykorzystany. Szczegóły w aplikacji Głos.", "Word limit reached. Details in the Głos app.")
+            return L("Limit słów wykorzystany. Szczegóły w aplikacji Głosay.", "Word limit reached. Details in the Glosay app.")
         case .network: return L("Brak połączenia z internetem.", "No internet connection.")
         case .server:
             return e.message.hasSuffix("415")
                 ? L("Tego formatu nie da się przepisać.", "This format can’t be transcribed.")
-                : L("Głos Cloud nie odpowiedział. Spróbuj ponownie.", "Głos Cloud didn’t respond. Try again.")
+                : L("Głosay Cloud nie odpowiedział. Spróbuj ponownie.", "Glosay Cloud didn’t respond. Try again.")
         }
     }
 

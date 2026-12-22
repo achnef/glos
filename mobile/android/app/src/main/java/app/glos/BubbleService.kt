@@ -34,9 +34,9 @@ import android.widget.TextView
 import java.util.concurrent.Executors
 
 /**
- * The Głos bubble: floats above whatever keyboard you use (Gboard, Samsung…) whenever a text field is open.
- * Tap it (or hold it) and speak: it turns into the listening pill (✕ · wave · ✓), the same on every Głos device.
- * Audio streams to Głos Cloud while you speak, so the text lands right after ✓.
+ * The Glosay bubble: floats above whatever keyboard you use (Gboard, Samsung…) whenever a text field is open.
+ * Tap it (or hold it) and speak: it turns into the listening pill (✕ · wave · ✓), the same on every Glosay device.
+ * Audio streams to Glosay Cloud while you speak, so the text lands right after ✓.
  * This runs as an accessibility service so it can see the focused field and insert text.
  */
 class BubbleService : AccessibilityService() {
@@ -126,7 +126,7 @@ class BubbleService : AccessibilityService() {
         builtSize = prefs.bubbleSize
         val size = (prefs.bubbleSize * dp).toInt()
         bubble = FrameLayout(this).apply {
-            // Soft, light bubble with the Głos mark (like the rest of the app), not a loud coloured button.
+            // Soft, light bubble with the Glosay mark (like the rest of the app), not a loud coloured button.
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.surface_raised)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
             elevation = 4 * dp
             alpha = IDLE_ALPHA
@@ -344,7 +344,7 @@ class BubbleService : AccessibilityService() {
         startStream()
     }
 
-    // ---------- streaming (same engine as the Głos keyboard) ----------
+    // ---------- streaming (same engine as the Glosay keyboard) ----------
 
     private fun startStream() {
         val gen = ++streamGen
@@ -432,7 +432,7 @@ class BubbleService : AccessibilityService() {
                 prefs.wordsTotal = prefs.wordsTotal + n
                 flash(resources.getQuantityString(R.plurals.kb_done_words, n, n))
             } else {
-                (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Głos", text))
+                (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Glosay", text))
                 flash(getString(R.string.kb_copied), 4000)
             }
         }.onFailure { e ->
@@ -492,7 +492,7 @@ class BubbleService : AccessibilityService() {
     private fun paste(node: AccessibilityNodeInfo, text: String): Boolean {
         val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         val previous = try { cm.primaryClip } catch (_: Exception) { null }
-        val clip = ClipData.newPlainText("Głos", text)
+        val clip = ClipData.newPlainText("Glosay", text)
         // Keeps the dictated text out of the clipboard preview on Android 13+.
         if (Build.VERSION.SDK_INT >= 24) clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         cm.setPrimaryClip(clip)
@@ -519,7 +519,7 @@ class BubbleService : AccessibilityService() {
         main.postDelayed(hideLabel, ms)
     }
 
-    /** Listening: the bubble becomes the pill (✕ · wave · ✓). Idle: back to the Głos mark. */
+    /** Listening: the bubble becomes the pill (✕ · wave · ✓). Idle: back to the Glosay mark. */
     private fun setBubble(recording: Boolean) {
         if (recording) {
             wave.reset()

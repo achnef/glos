@@ -183,7 +183,7 @@ private fun NoteEditor(a: MainActivity, id: String, dictateNow: Boolean, onClose
                     }
                 }.onFailure { e ->
                     if ((e as? CloudError)?.kind == CloudError.Kind.LIMIT) flash(t("Limit słów wykorzystany. Szczegóły: Ustawienia → Twój plan.", "Word limit reached. Details: Settings → Your plan."))
-                    else flash(t("Głos Cloud nie odpowiedział.", "Głos Cloud didn’t respond."))
+                    else flash(t("Głosay Cloud nie odpowiedział.", "Glosay Cloud didn’t respond."))
                 }
             }
         }.start()

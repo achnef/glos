@@ -1,9 +1,9 @@
 import GlosCore
 import UIKit
 
-/// The Głos keyboard for iPhone: a full keyboard with a microphone in the top bar.
+/// The Glosay keyboard for iPhone: a full keyboard with a microphone in the top bar.
 /// Hold the microphone and speak (or tap it to start and tap again to finish). The keyboard records in place
-/// (`WebMic`); if that isn't possible on this phone, the Głos app's background session does the listening.
+/// (`WebMic`); if that isn't possible on this phone, the Glosay app's background session does the listening.
 final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
     private enum State { case idle, listening, writing }
     private enum Shift { case off, once, locked }
@@ -265,11 +265,11 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
 
     private func startListening() {
         if !hasFullAccess {
-            flash(L("Włącz „Pełny dostęp” dla Głosu w Ustawieniach", "Turn on “Full Access” for Głos in Settings"), seconds: 5)
+            flash(L("Włącz „Pełny dostęp” dla Głosay w Ustawieniach", "Turn on “Full Access” for Glosay in Settings"), seconds: 5)
             return
         }
         if !Account.shared.ready {
-            setStatus(L("Zaloguj się w aplikacji Głos (stuknij)", "Sign in in the Głos app (tap)"))
+            setStatus(L("Zaloguj się w aplikacji Głosay (stuknij)", "Sign in in the Glosay app (tap)"))
             return
         }
         if !Shared.sessionAlive && !webMicBroken {
@@ -284,7 +284,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         }
         guard Shared.sessionAlive else {
             // The app must be running to listen. Open it; the person comes back with “◀”.
-            setStatus(L("Mikrofon był wyłączony. Otwieram Głos: stuknij ◀ w rogu, by wrócić", "The mic was off. Opening Głos: tap ◀ in the corner to come back"))
+            setStatus(L("Mikrofon był wyłączony. Otwieram Głosay: stuknij ◀ w rogu, by wrócić", "The mic was off. Opening Glosay: tap ◀ in the corner to come back"))
             openApp()
             return
         }
@@ -348,7 +348,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         }
     }
 
-    /// In-keyboard recording isn't possible on this phone: fall back to the Głos app's background session.
+    /// In-keyboard recording isn't possible on this phone: fall back to the Glosay app's background session.
     private func inPlaceFailed() {
         webMicBroken = true
         webMic.tearDown()
@@ -361,7 +361,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         if Shared.sessionAlive {
             flash(L("Stuknij mikrofon jeszcze raz", "Tap the mic again"))
         } else {
-            setStatus(L("Otwieram Głos, by włączyć mikrofon: stuknij ◀ w rogu, by wrócić", "Opening Głos to turn on the mic: tap ◀ in the corner to come back"))
+            setStatus(L("Otwieram Głosay, by włączyć mikrofon: stuknij ◀ w rogu, by wrócić", "Opening Glosay to turn on the mic: tap ◀ in the corner to come back"))
             openApp()
         }
     }
@@ -398,11 +398,11 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         switch err {
         case "short": flash(L("Przytrzymaj trochę dłużej, gdy mówisz", "Hold a little longer while you speak"))
         case "silence", "": flash(L("Nic nie usłyszałem. Spróbuj ponownie", "Didn't hear anything. Try again"))
-        case "nocode", "badcode": setStatus(L("Zaloguj się ponownie w aplikacji Głos (stuknij)", "Sign in again in the Głos app (tap)"))
+        case "nocode", "badcode": setStatus(L("Zaloguj się ponownie w aplikacji Głosay (stuknij)", "Sign in again in the Glosay app (tap)"))
         case "toolong": flash(L("Za długie nagranie. Mów krócej niż 2 minuty", "Too long. Keep it under 2 minutes"))
-        case "limit": flash(L("Limit słów wykorzystany. Szczegóły w aplikacji Głos → Konto", "Word limit reached. See the Głos app → Account"), seconds: 6)
+        case "limit": flash(L("Limit słów wykorzystany. Szczegóły w aplikacji Głosay → Konto", "Word limit reached. See the Glosay app → Account"), seconds: 6)
         case "offline": flash(L("Brak połączenia. Sprawdź internet", "No connection. Check the internet"))
-        default: flash(L("Głos Cloud nie odpowiedział. Spróbuj ponownie", "Głos Cloud didn't respond. Try again"))
+        default: flash(L("Głosay Cloud nie odpowiedział. Spróbuj ponownie", "Glosay Cloud didn't respond. Try again"))
         }
     }
 
@@ -624,11 +624,11 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         // Self-heal: idle always means typable keys.
         if !keys.isUserInteractionEnabled || !panel.isHidden { showKeys() }
         if !hasFullAccess {
-            status.text = L("Włącz „Pełny dostęp” dla Głosu", "Turn on “Full Access” for Głos")
+            status.text = L("Włącz „Pełny dostęp” dla Głosay", "Turn on “Full Access” for Glosay")
         } else if !Account.shared.ready {
-            status.text = L("Zaloguj się w aplikacji Głos", "Sign in in the Głos app")
+            status.text = L("Zaloguj się w aplikacji Głosay", "Sign in in the Glosay app")
         } else {
-            status.text = Shared.sessionAlive ? "" : L("Stuknij mikrofon, by włączyć Głos", "Tap the mic to start Głos")
+            status.text = Shared.sessionAlive ? "" : L("Stuknij mikrofon, by włączyć Głosay", "Tap the mic to start Glosay")
         }
         if !pendingChip.isHidden { status.text = L("Ostatnie dyktowanie czeka", "Your last dictation is ready") }
     }
@@ -647,7 +647,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
 
 // MARK: - Listening panel
 
-/// Covers the keys while Głos listens or writes: a live waveform, cancel and done.
+/// Covers the keys while Glosay listens or writes: a live waveform, cancel and done.
 final class ListeningPanel: UIView {
     let wave = WaveView()
     let cancel = UIButton(type: .system)
@@ -1000,7 +1000,7 @@ final class KeysView: UIView {
                 case .delete: cap.set(image: "delete.left")
                 case .mode(let m):
                     cap.set(text: m == .letters ? "ABC" : m == .numbers ? "123" : "#+=", size: 16)
-                case .space: cap.set(text: "Głos", size: 15, dim: true)
+                case .space: cap.set(text: L("Głosay", "Glosay"), size: 15, dim: true)
                 case .ret:
                     if let t = returnKey.title { cap.set(text: t, size: 16) } else { cap.set(image: "return.left") }
                     cap.prominent = returnKey.prominent

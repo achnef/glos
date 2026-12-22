@@ -56,8 +56,8 @@ jobs:
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -1)
           if [ -z "$id" ]; then
             id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
-              -f name="Głos $VERSION" -F draft=true \
-              -f body="Głos $VERSION for Windows and Mac, built from $(git log -1 --format='%h %s')." --jq .id)
+              -f name="Glosay $VERSION" -F draft=true \
+              -f body="Glosay $VERSION for Windows and Mac, built from $(git log -1 --format='%h %s')." --jq .id)
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
@@ -94,6 +94,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
+
+      # whisper.cpp otherwise tunes itself to the build machine's own processor, which fails to compile on
+      # GitHub's Macs. With this it builds for every Apple Silicon Mac instead.
+      - name: Build whisper.cpp for every Mac, not just this machine (macOS)
+        if: runner.os == 'macOS'
+        run: echo "CMAKE_PROJECT_INCLUDE=$GITHUB_WORKSPACE/src-tauri/no-native.cmake" >> "$GITHUB_ENV"
 
       - name: Cache built-in AI engine
         uses: actions/cache@v4
@@ -148,7 +154,8 @@ jobs:
           releaseId: ${{ needs.release.outputs.id }}
 
       # Fixed names, so one link always downloads the newest installer:
-      # https://github.com/achnef/glos/releases/latest/download/Glos-Windows.exe (also Glos-Windows.msi, Glos-Mac.dmg)
+      # https://github.com/achnef/glos/releases/latest/download/Glosay-Windows.exe (also Glosay-Windows.msi, Glosay-Mac.dmg)
+      # The old Glos-* names are uploaded too, so links shared before the rename keep working.
       - name: Attach installers with fixed names
         if: needs.release.outputs.id != ''
         shell: bash
@@ -160,16 +167,18 @@ jobs:
             "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$2" --input "$1" --jq .browser_download_url; }
           b=src-tauri/target/release/bundle
           if [ "$RUNNER_OS" = Windows ]; then
-            up "$(ls $b/nsis/*.exe | head -1)" Glos-Windows.exe
-            up "$(ls $b/msi/*.msi | head -1)" Glos-Windows.msi
+            for n in Glosay Glos; do
+              up "$(ls $b/nsis/*.exe | head -1)" $n-Windows.exe
+              up "$(ls $b/msi/*.msi | head -1)" $n-Windows.msi
+            done
           else
-            up "$(ls $b/dmg/*.dmg | head -1)" Glos-Mac.dmg
+            for n in Glosay Glos; do up "$(ls $b/dmg/*.dmg | head -1)" $n-Mac.dmg; done
           fi
 
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
-          name: Glos-${{ matrix.name }}
+          name: Glosay-${{ matrix.name }}
           if-no-files-found: warn
           path: |
             src-tauri/target/release/bundle/dmg/*.dmg

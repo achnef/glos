@@ -1,4 +1,4 @@
-//! Głos — hold a shortcut, speak Polish and/or English, clean text lands at your cursor.
+//! Glosay — hold a shortcut, speak Polish and/or English, clean text lands at your cursor.
 //! Everything runs on this computer unless the person turns on Cloud-boost.
 
 mod account;
@@ -35,7 +35,7 @@ struct Session {
     app: Arc<Mutex<context::ActiveApp>>,
     selection: Arc<Mutex<Option<String>>>,
     started: Instant,
-    /// Streaming dictation (Głos Cloud): audio goes to Mistral while the person speaks.
+    /// Streaming dictation (Glosay Cloud): audio goes to Mistral while the person speaks.
     live: Arc<Mutex<Option<Arc<realtime::Stream>>>>,
 }
 
@@ -51,7 +51,7 @@ fn escape_key() -> Option<Shortcut> {
     "Escape".parse::<Shortcut>().ok()
 }
 
-/// Esc cancels, but only while Głos is listening, so it never takes Esc from other apps otherwise.
+/// Esc cancels, but only while Glosay is listening, so it never takes Esc from other apps otherwise.
 fn set_escape(app: &AppHandle, on: bool) {
     if let Some(esc) = escape_key() {
         let gs = app.global_shortcut();
@@ -87,7 +87,7 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-/// Settings with the Głos Cloud token resolved: the account token when signed in, else the beta code.
+/// Settings with the Glosay Cloud token resolved: the account token when signed in, else the beta code.
 fn with_account(store: &Store, mut s: Settings) -> Settings {
     if s.engine == "cloud" {
         s.cloud_code = account::bearer(store, &s);
@@ -104,7 +104,7 @@ fn effective_settings(app: &AppHandle, base: &Settings) -> Settings {
             s.llm_endpoint = s.cloud_url.clone();
             s.llm_api_key = s.cloud_code.trim().to_string();
             s.llm_model = "glos-cloud".into();
-            s.cloud_boost = true; // the person chose Głos Cloud
+            s.cloud_boost = true; // the person chose Glosay Cloud
         } else {
             s.llm_enabled = false;
         }
@@ -362,13 +362,13 @@ fn process(
     pill(app, "thinking", "", false);
     let t0 = Instant::now();
 
-    // Speech-to-text: Głos Cloud, or on this computer. If the cloud is unreachable and a
+    // Speech-to-text: Glosay Cloud, or on this computer. If the cloud is unreachable and a
     // local model is downloaded, fall back to it so dictation keeps working offline.
     let mut speech_cloud = false;
     let mut cloud_bytes: u64 = 0;
     let local_ready = models::is_downloaded(&st.store.models_dir(), &settings.speech_model);
     let mut raw: Option<String> = None;
-    // Set when Głos Cloud's one-request dictation answered: (rewrite or None, the mode it used).
+    // Set when Glosay Cloud's one-request dictation answered: (rewrite or None, the mode it used).
     let mut fast: Option<(Option<String>, Mode)> = None;
     let vocab = cleanup::vocab(&dict);
     let lang = speech_language(&settings);
@@ -505,7 +505,7 @@ fn process(
     } else if let Some(snippet) = cleanup::match_snippet(&raw, &dict) {
         (snippet, false, false, 0)
     } else if let Some((rewrite, fast_mode)) = fast {
-        // Głos Cloud already rewrote it in the same request; keep it only if it passes the guard.
+        // Glosay Cloud already rewrote it in the same request; keep it only if it passes the guard.
         let base = cleanup::rule_based(&raw, &settings, &dict, &fast_mode);
         match rewrite.and_then(|r| cleanup::accept_rewrite(&base, &r, &dict, &fast_mode)) {
             Some(t) => (t, true, true, 0),
@@ -1028,7 +1028,7 @@ async fn sync_notes(app: AppHandle) -> Result<(), String> {
     blocking(app, |store, s| account::sync_notes(store, s)).await
 }
 
-/// AI action on a note (tidy up, bullet points, summary, translate, email) through Głos Cloud.
+/// AI action on a note (tidy up, bullet points, summary, translate, email) through Glosay Cloud.
 #[tauri::command]
 async fn note_ai(app: AppHandle, text: String, prompt: String) -> Result<String, String> {
     blocking(app, move |store, s| {
@@ -1048,6 +1048,23 @@ fn open_url(url: String) {
     if url.starts_with("https://") {
         let _ = open::that(url);
     }
+}
+
+/// The app was called "Głos" before. "Start at login" is registered under the app's name, so once after
+/// the rename: drop the old Mac entry (it opens the old app) and register the new name if it was on.
+fn move_autostart(app: &AppHandle, dir: &std::path::Path, on: bool) {
+    let done = dir.join("renamed-to-glosay");
+    if done.exists() {
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    if let Ok(home) = app.path().home_dir() {
+        let _ = std::fs::remove_file(home.join("Library/LaunchAgents/Głos.plist"));
+    }
+    if on {
+        let _ = app.autolaunch().enable();
+    }
+    let _ = std::fs::write(done, "");
 }
 
 pub fn run() {
@@ -1072,6 +1089,7 @@ pub fn run() {
             let dir = app.path().app_data_dir().expect("app data dir");
             let store = Store::new(dir);
             let settings = store.settings();
+            move_autostart(&handle, store.dir(), settings.autostart);
 
             // Audio level -> pill waveform, at most ~25 updates per second.
             let last = Arc::new(AtomicU64::new(0));
@@ -1106,11 +1124,11 @@ pub fn run() {
 
             // Tray / menu bar icon.
             let open_i =
-                MenuItem::with_id(app, "open", "Otwórz Głos / Open Głos", true, None::<&str>)?;
+                MenuItem::with_id(app, "open", "Otwórz Głosay / Open Glosay", true, None::<&str>)?;
             let quit_i = MenuItem::with_id(app, "quit", "Zakończ / Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open_i, &quit_i])?;
             let mut tray = TrayIconBuilder::with_id("glos-tray")
-                .tooltip("Głos")
+                .tooltip("Glosay")
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => show_main(app),
@@ -1135,7 +1153,7 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Closing the main window keeps Głos running in the tray / menu bar.
+            // Closing the main window keeps Glosay running in the tray / menu bar.
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
@@ -1175,7 +1193,7 @@ pub fn run() {
             note_ai
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Głos")
+        .expect("error while building Glosay")
         .run(|app, event| {
             if let RunEvent::Exit = event {
                 app.state::<AppState>().engine.stop();

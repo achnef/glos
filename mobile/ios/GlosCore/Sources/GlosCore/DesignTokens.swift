@@ -5,7 +5,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Głos design tokens, the same as on desktop, Android and the website.
+/// Glosay design tokens, the same as on desktop, Android and the website.
 public enum DesignTokens {
     /// A colour for light and dark mode, as 0xRRGGBB.
     public struct Pair: Sendable {

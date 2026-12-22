@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Głos</string>
-    <string name="keyboard_name" translatable="false">Głos</string>
+    <string name="app_name">Glosay</string>
+    <string name="keyboard_name">Glosay</string>
     <string name="subtype_label">Polish and English</string>
 
     <!-- keyboard -->
@@ -9,17 +9,17 @@
     <string name="kb_tap_to_finish">Listening… tap to finish</string>
     <string name="kb_listening">Listening… release to finish</string>
     <string name="kb_writing">Writing…</string>
-    <string name="kb_need_code">Sign in to Głos in the app (tap here)</string>
-    <string name="kb_bad_code">Access code not accepted. Check it in the Głos app (tap here)</string>
-    <string name="kb_need_mic">Allow the microphone in the Głos app (tap here)</string>
+    <string name="kb_need_code">Sign in to Glosay in the app (tap here)</string>
+    <string name="kb_bad_code">Access code not accepted. Check it in the Glosay app (tap here)</string>
+    <string name="kb_need_mic">Allow the microphone in the Glosay app (tap here)</string>
     <string name="kb_mic_busy">The microphone is in use by another app</string>
     <string name="kb_password">Dictation is off in password fields</string>
     <string name="kb_too_short">Hold a little longer while you speak</string>
     <string name="kb_nothing_heard">Didn\'t hear anything. Try again closer to the phone</string>
     <string name="kb_too_long">Recording too long. Keep it under 2 minutes</string>
-    <string name="kb_limit">Word limit reached. See the Głos app → Settings → Your plan</string>
+    <string name="kb_limit">Word limit reached. See the Glosay app → Settings → Your plan</string>
     <string name="kb_offline">No connection. Check the internet and try again</string>
-    <string name="kb_server_error">Głos Cloud didn\'t respond. Try again</string>
+    <string name="kb_server_error">Glosay Cloud didn\'t respond. Try again</string>
     <string name="kb_copied">Copied. Paste it where you want</string>
     <string name="kb_undo">Undo</string>
     <string name="kb_undone">Removed</string>
@@ -27,7 +27,7 @@
     <string name="kb_mic">Microphone: hold to talk</string>
     <string name="kb_switch">Next keyboard</string>
     <string name="kb_space">Space</string>
-    <string name="kb_space_label">Głos</string>
+    <string name="kb_space_label">Glosay</string>
     <string name="kb_backspace">Delete</string>
     <string name="kb_enter">Enter</string>
     <plurals name="kb_done_words">
@@ -42,18 +42,18 @@
     <string name="style_prompt">AI prompt</string>
 
     <!-- setup -->
-    <string name="setup_title">Speak in any app. Głos writes.</string>
-    <string name="setup_not_ready">Four quick steps and the Głos keyboard works in Messenger, WhatsApp, Gmail and every other app.</string>
-    <string name="setup_ready">All set. Open any app, switch to the Głos keyboard and hold the microphone.</string>
+    <string name="setup_title">Speak in any app. Glosay writes.</string>
+    <string name="setup_not_ready">Four quick steps and the Glosay keyboard works in Messenger, WhatsApp, Gmail and every other app.</string>
+    <string name="setup_ready">All set. Open any app, switch to the Glosay keyboard and hold the microphone.</string>
     <plurals name="words_total">
         <item quantity="one">%d word dictated so far</item>
         <item quantity="other">%d words dictated so far</item>
     </plurals>
     <string name="step1_title">Turn on the keyboard</string>
-    <string name="step1_text">In the list, switch on Głos. Android shows a standard warning for every keyboard; Głos only sends your voice when you hold the microphone.</string>
+    <string name="step1_text">In the list, switch on Glosay. Android shows a standard warning for every keyboard; Glosay only sends your voice when you hold the microphone.</string>
     <string name="step1_button">Open keyboard settings</string>
-    <string name="step2_title">Choose Głos</string>
-    <string name="step2_text">Pick Głos as your keyboard. To go back to your usual keyboard, tap the globe key.</string>
+    <string name="step2_title">Choose Glosay</string>
+    <string name="step2_text">Pick Glosay as your keyboard. To go back to your usual keyboard, tap the globe key.</string>
     <string name="step2_button">Choose keyboard</string>
     <string name="step3_title">Allow the microphone</string>
     <string name="step3_text">The keyboard listens only while you hold the microphone button.</string>
@@ -66,8 +66,8 @@
     <string name="check_ok">Works · %1$s</string>
     <string name="check_no_code">Enter the access code first</string>
     <string name="check_bad_code">This access code is not accepted</string>
-    <string name="check_offline">No connection to Głos Cloud</string>
-    <string name="check_server">Głos Cloud didn\'t respond. Try again</string>
+    <string name="check_offline">No connection to Glosay Cloud</string>
+    <string name="check_server">Glosay Cloud didn\'t respond. Try again</string>
     <string name="server_toggle">Server address</string>
     <string name="server_hint">https://…/v1</string>
     <string name="settings_title">Settings</string>
@@ -78,31 +78,31 @@
     <string name="rewrite_label">Match the style of the app</string>
     <string name="rewrite_text">Short and casual in messengers, polite in email. Off: punctuation fixes only.</string>
     <string name="try_title">Try it here</string>
-    <string name="try_hint">Tap here, then tap the Głos bubble or the mic on the Głos keyboard</string>
-    <string name="privacy_note">Your voice is processed by Głos Cloud on EU servers (Mistral). Głos never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account if you sign in. Głos sees only the name of the app you type in, to choose the writing style.</string>
+    <string name="try_hint">Tap here, then tap the Glosay bubble or the mic on the Glosay keyboard</string>
+    <string name="privacy_note">Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account if you sign in. Glosay sees only the name of the app you type in, to choose the writing style.</string>
 
     <!-- bubble -->
-    <string name="bubble_name">Głos bubble</string>
-    <string name="bubble_desc">Głos: hold to talk</string>
-    <string name="bubble_service_desc">Shows the Głos bubble above your keyboard when you type. Hold it and speak; Głos puts the text into the field. Głos only reads the field you are typing in, only while you dictate, and never stores what is on your screen.</string>
+    <string name="bubble_name">Glosay bubble</string>
+    <string name="bubble_desc">Glosay: hold to talk</string>
+    <string name="bubble_service_desc">Shows the Glosay bubble above your keyboard when you type. Hold it and speak; Glosay puts the text into the field. Glosay only reads the field you are typing in, only while you dictate, and never stores what is on your screen.</string>
     <string name="notif_channel">Dictation</string>
-    <string name="notif_listening">Głos is listening</string>
-    <string name="setup_title2">Talk in any app. Głos writes.</string>
-    <string name="setup_not_ready2">Three quick steps and the Głos bubble appears above your keyboard in WhatsApp, Messenger, Gmail and every other app.</string>
-    <string name="setup_ready2">All set. Open any app, tap a text field and tap the Głos bubble (white, with bars) or the mic on the Głos keyboard.</string>
-    <string name="b1_title">Turn on the Głos bubble</string>
-    <string name="b1_text">In Accessibility → Installed apps, open Głos and turn it on. It lets the bubble appear above your keyboard and put text into the field. You keep your usual keyboard.</string>
+    <string name="notif_listening">Glosay is listening</string>
+    <string name="setup_title2">Talk in any app. Glosay writes.</string>
+    <string name="setup_not_ready2">Three quick steps and the Glosay bubble appears above your keyboard in WhatsApp, Messenger, Gmail and every other app.</string>
+    <string name="setup_ready2">All set. Open any app, tap a text field and tap the Glosay bubble (white, with bars) or the mic on the Glosay keyboard.</string>
+    <string name="b1_title">Turn on the Glosay bubble</string>
+    <string name="b1_text">In Accessibility → Installed apps, open Glosay and turn it on. It lets the bubble appear above your keyboard and put text into the field. You keep your usual keyboard.</string>
     <string name="b1_button">Turn on the bubble</string>
     <string name="b2_title">Allow the microphone</string>
-    <string name="b2_text">Głos listens only while you hold the bubble, or between two taps.</string>
+    <string name="b2_text">Glosay listens only while you hold the bubble, or between two taps.</string>
     <string name="b3_title">Add your access code</string>
     <string name="disclosure_title">Before you turn it on</string>
-    <string name="disclosure_text">Głos uses Android\'s accessibility service to show the bubble above your keyboard and insert your dictated text into the field you are typing in.\n\nGłos reads only the focused text field, only to insert text, and never collects, stores or shares what is on your screen. Your voice is sent to Głos Cloud (EU servers) only while you dictate, and Głos never stores it.</string>
+    <string name="disclosure_text">Glosay uses Android\'s accessibility service to show the bubble above your keyboard and insert your dictated text into the field you are typing in.\n\nGlosay reads only the focused text field, only to insert text, and never collects, stores or shares what is on your screen. Your voice is sent to Glosay Cloud (EU servers) only while you dictate, and Glosay never stores it.</string>
     <string name="disclosure_ok">I agree, open settings</string>
     <string name="disclosure_cancel">Not now</string>
     <string name="kb_option_title">Prefer a keyboard?</string>
-    <string name="kb_option_text">You can also use the Głos keyboard instead of the bubble.</string>
-    <string name="kb_option_button">Set up the Głos keyboard</string>
+    <string name="kb_option_text">You can also use the Glosay keyboard instead of the bubble.</string>
+    <string name="kb_option_button">Set up the Glosay keyboard</string>
     <string name="kb_cancel">Cancel</string>
     <string name="kb_done">Done</string>
     <string name="kb_tap_done">Listening… tap ✓ when you\'re done</string>
@@ -111,5 +111,5 @@
     <string name="pill_cancelled">Cancelled</string>
 
     <!-- share sheet -->
-    <string name="share_transcribe">Transcribe with Głos</string>
+    <string name="share_transcribe">Transcribe with Glosay</string>
 </resources>

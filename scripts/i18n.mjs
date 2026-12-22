@@ -13,7 +13,7 @@ const LANGS = ["uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl"];
 const strings = JSON.parse(fs.readFileSync(p("i18n/strings.json"), "utf8"));
 const plurals = JSON.parse(fs.readFileSync(p("i18n/plurals.json"), "utf8"));
 // Names and symbols that read the same in every language.
-const SAME = new Set(["AI", "…", "Głos", "Google", "Apple", "Plus", "PL", "EN", "MB", "Esc", "https://…/v1", "Polski", "English"]);
+const SAME = new Set(["AI", "…", "Glosay", "Google", "Apple", "Plus", "PL", "EN", "MB", "Esc", "https://…/v1", "Polski", "English"]);
 const missing = new Set();
 const tr = (en, lang) => {
   if (SAME.has(en)) return en;

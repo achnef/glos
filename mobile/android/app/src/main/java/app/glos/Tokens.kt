@@ -4,7 +4,7 @@ package app.glos
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** Głos design tokens, the same as on desktop, iPhone and the website. */
+/** Glosay design tokens, the same as on desktop, iPhone and the website. */
 object Tokens {
     class Pair(val light: Color, val dark: Color) {
         fun pick(dark: Boolean) = if (dark) this.dark else light

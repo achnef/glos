@@ -13,8 +13,8 @@ class AuthError(val kind: Kind, message: String) : Exception(message) {
 }
 
 /**
- * Głos account (Firebase sign-in through Głos Cloud). Works over plain HTTPS so the app needs no extra libraries.
- * The access token is what the app sends to Głos Cloud; it refreshes itself before it expires.
+ * Glosay account (Firebase sign-in through Glosay Cloud). Works over plain HTTPS so the app needs no extra libraries.
+ * The access token is what the app sends to Glosay Cloud; it refreshes itself before it expires.
  * All calls block: use them off the main thread.
  */
 class Account(context: Context) {
@@ -26,10 +26,10 @@ class Account(context: Context) {
     val email: String get() = p.getString("email", "") ?: ""
     val userId: String get() = p.getString("uid", "") ?: ""
 
-    /** True when Głos can dictate: signed in, or a beta access code is set. */
+    /** True when Glosay can dictate: signed in, or a beta access code is set. */
     fun ready(): Boolean = signedIn || prefs.accessCode.isNotBlank()
 
-    /** Głos Cloud base, e.g. https://glos-topaz.vercel.app/v1. Sign-in and sync go through it (it talks to Firebase). */
+    /** Glosay Cloud base, e.g. https://glos-topaz.vercel.app/v1. Sign-in and sync go through it (it talks to Firebase). */
     private fun api(): String = prefs.serverUrl.trimEnd('/')
 
     /** Google's web client id for the native Google sheet (from /v1/config), or null when not set up. */
@@ -42,7 +42,7 @@ class Account(context: Context) {
         return id
     }
 
-    /** Signs in with a Google ID token from the native sheet (exchanged for a Głos session by Głos Cloud). */
+    /** Signs in with a Google ID token from the native sheet (exchanged for a Glosay session by Glosay Cloud). */
     fun signInGoogle(idToken: String) {
         val (code, body) = auth("google", JSONObject().put("id_token", idToken))
         if (code !in 200..299) throw AuthError(AuthError.Kind.OTHER, "google $code")
@@ -109,7 +109,7 @@ class Account(context: Context) {
         p.edit().remove("access").remove("refresh").remove("exp").remove("email").remove("uid").remove("link_sid").apply()
     }
 
-    /** Token for Głos Cloud: a fresh account token when signed in, otherwise the beta access code. */
+    /** Token for Glosay Cloud: a fresh account token when signed in, otherwise the beta access code. */
     fun bearer(): String {
         if (!signedIn) return prefs.accessCode
         val exp = p.getLong("exp", 0)

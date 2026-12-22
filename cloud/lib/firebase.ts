@@ -1,4 +1,4 @@
-// Firebase Authentication over REST. Głos only uses Firebase to sign people in; the Web API key
+// Firebase Authentication over REST. Glosay only uses Firebase to sign people in; the Web API key
 // and project id are public values. No service account is needed.
 
 export type Firebase = { apiKey: string; projectId: string; authDomain: string };

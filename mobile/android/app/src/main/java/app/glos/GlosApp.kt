@@ -217,7 +217,7 @@ private fun HomeScreen(a: MainActivity, tick: Int) {
     val shown = history.filter { query.isBlank() || it.text.contains(query, true) || it.app.contains(query, true) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { Header("Głos", if (ready) t("Przytrzymaj mikrofon na klawiaturze Głos albo dymek i mów.", "Hold the mic on the Głos keyboard, or the bubble, and speak.") else null) }
+        item { Header(t("Głosay", "Glosay"), if (ready) t("Przytrzymaj mikrofon na klawiaturze Głosay albo dymek i mów.", "Hold the mic on the Glosay keyboard, or the bubble, and speak.") else null) }
         item { AnimatedVisibility(!ready) { SetupCard(a, bubble, kb, mic, code) } }
         item { StatsHero(a, stats) }
         item { TryCard(a) }
@@ -283,7 +283,7 @@ private fun SetupCard(a: MainActivity, bubble: Boolean, kb: Boolean, mic: Boolea
         // Step 1: either way works; both can be on. The bubble needs Accessibility, which Android 13+
         // marks as a restricted setting for apps installed outside Google Play.
         SetupStep(1, t("Wybierz, jak dyktować", "Choose how to dictate"),
-            t("Dymek, klawiatura Głos albo oba. Zmienisz to w Ustawieniach.", "The bubble, the Głos keyboard, or both. You can change this in Settings."), way, null) {}
+            t("Dymek, klawiatura Głosay albo oba. Zmienisz to w Ustawieniach.", "The bubble, the Glosay keyboard, or both. You can change this in Settings."), way, null) {}
         if (!way) {
             SetupOption(
                 t("Pływający dymek", "Floating bubble"),
@@ -291,13 +291,13 @@ private fun SetupCard(a: MainActivity, bubble: Boolean, kb: Boolean, mic: Boolea
                 t("Włącz", "Turn on"),
             ) { disclosure = true }
             SetupOption(
-                t("Klawiatura Głos", "Głos keyboard"),
-                if (kbEnabled) t("Jest włączona, ale piszesz inną klawiaturą. Wybierz Głos.", "It's on, but another keyboard is in use. Pick Głos.")
+                t("Klawiatura Głosay", "Glosay keyboard"),
+                if (kbEnabled) t("Jest włączona, ale piszesz inną klawiaturą. Wybierz Głosay.", "It's on, but another keyboard is in use. Pick Glosay.")
                 else t("Zamiast Twojej klawiatury, z mikrofonem.", "Replaces your keyboard, with a mic key."),
                 if (kbEnabled) t("Wybierz", "Choose") else t("Włącz", "Turn on"),
             ) { if (kbEnabled) a.pickKeyboard() else a.openKeyboardSettings() }
         }
-        SetupStep(2, t("Zezwól na mikrofon", "Allow the microphone"), t("Głos słucha tylko, gdy trzymasz mikrofon.", "Głos only listens while you hold the mic."), mic, t("Zezwól", "Allow")) { a.askMic() }
+        SetupStep(2, t("Zezwól na mikrofon", "Allow the microphone"), t("Głosay słucha tylko, gdy trzymasz mikrofon.", "Glosay only listens while you hold the mic."), mic, t("Zezwól", "Allow")) { a.askMic() }
         SetupStep(3, t("Zaloguj się", "Sign in"), t("Jedno konto na telefonie i komputerze.", "One account on your phone and computer."), code, t("Zaloguj", "Sign in")) { login = true }
     }
     if (login) LoginDialog(a) { login = false }
@@ -308,8 +308,8 @@ private fun SetupCard(a: MainActivity, bubble: Boolean, kb: Boolean, mic: Boolea
             Column {
                 Text(a.getString(R.string.disclosure_text))
                 Text(
-                    t("Jeśli przełącznik Głos jest szary („Ustawienie ograniczone”): Ustawienia → Aplikacje → Głos → ⋮ → Zezwól na ograniczone ustawienia.",
-                      "If the Głos switch is grey (\"Restricted setting\"): Settings → Apps → Głos → ⋮ → Allow restricted settings."),
+                    t("Jeśli przełącznik Głosay jest szary („Ustawienie ograniczone”): Ustawienia → Aplikacje → Głosay → ⋮ → Zezwól na ograniczone ustawienia.",
+                      "If the Glosay switch is grey (\"Restricted setting\"): Settings → Apps → Glosay → ⋮ → Allow restricted settings."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
                 )
             }
@@ -468,16 +468,16 @@ private fun WordsScreen(a: MainActivity, tick: Int) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Header(t("Słownik", "Dictionary"), t("Imiona, nazwy i terminy, które Głos ma pisać poprawnie, oraz zamiany i gotowe fragmenty tekstu.", "Names and terms Głos should spell right, plus replacements and ready-made text snippets."))
+            Header(t("Słownik", "Dictionary"), t("Imiona, nazwy i terminy, które Głosay ma pisać poprawnie, oraz zamiany i gotowe fragmenty tekstu.", "Names and terms Glosay should spell right, plus replacements and ready-made text snippets."))
             TabRow(selectedTabIndex = tab, containerColor = Color.Transparent, modifier = Modifier.padding(horizontal = 8.dp)) {
                 listOf(t("Słowa", "Words"), t("Zamiany", "Replace"), t("Fragmenty", "Snippets")).forEachIndexed { i, s ->
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(s) })
                 }
             }
             val hint = when (tab) {
-                0 -> t("Imiona, nazwy firm i terminy. Głos zapisze je poprawnie i odmieni: Kowalczyk → Kowalczyka.", "Names, brands and terms. Głos spells them right, in every form.")
-                1 -> t("Gdy Głos usłyszy pierwsze, wpisze drugie. Np. „glos” → „Głos”.", "When Głos hears the first, it writes the second.")
-                else -> t("Powiedz krótką frazę, a Głos wstawi cały tekst. Np. „mój adres”.", "Say a short phrase and Głos inserts the full text.")
+                0 -> t("Imiona, nazwy firm i terminy. Głosay zapisze je poprawnie i odmieni: Kowalczyk → Kowalczyka.", "Names, brands and terms. Glosay spells them right, in every form.")
+                1 -> t("Gdy Głosay usłyszy pierwsze, wpisze drugie. Np. „glosay” → „Głosay”.", "When Glosay hears the first, it writes the second.")
+                else -> t("Powiedz krótką frazę, a Głosay wstawi cały tekst. Np. „mój adres”.", "Say a short phrase and Glosay inserts the full text.")
             }
             Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp, 14.dp, 20.dp, 6.dp))
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
@@ -560,7 +560,7 @@ private fun StylesScreen(a: MainActivity) {
     val t = a::t
     var on by remember { mutableStateOf(a.prefs.rewrite) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { Header(t("Style", "Styles"), t("Głos pisze inaczej w czacie, inaczej w mailu. Wybierz ton dla każdego rodzaju aplikacji.", "Głos writes differently in chat and in email. Pick a tone for each kind of app.")) }
+        item { Header(t("Style", "Styles"), t("Głosay pisze inaczej w czacie, inaczej w mailu. Wybierz ton dla każdego rodzaju aplikacji.", "Glosay writes differently in chat and in email. Pick a tone for each kind of app.")) }
         item {
             Section {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -683,8 +683,8 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                         SegmentedButton(selected = lang == id, onClick = { lang = id; a.prefs.language = id; a.background { a.account.pushSettings() } }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
                     }
                 }
-                Text(t("Głos sam rozpoznaje, w którym języku mówisz, i uczy się, którego używasz najczęściej. Nie musisz niczego przełączać.",
-                       "Głos detects which language you speak and learns which one you use most. You don't need to switch anything."),
+                Text(t("Głosay sam rozpoznaje, w którym języku mówisz, i uczy się, którego używasz najczęściej. Nie musisz niczego przełączać.",
+                       "Glosay detects which language you speak and learns which one you use most. You don't need to switch anything."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
         }
@@ -700,19 +700,19 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                         SegmentedButton(selected = size == v, onClick = { size = v; a.prefs.bubbleSize = v }, shape = SegmentedButtonDefaults.itemShape(i, opts.size)) { Text(label) }
                     }
                 }
-                Text(t("Przeciągnij dymek palcem, aby go przesunąć. Zapamiętamy miejsce.", "Drag the bubble with your finger to move it. Głos remembers the spot."),
+                Text(t("Przeciągnij dymek palcem, aby go przesunąć. Zapamiętamy miejsce.", "Drag the bubble with your finger to move it. Glosay remembers the spot."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
                 if (!bubbleAllowed) OutlinedButton(onClick = { a.openAccessibility() }, modifier = Modifier.padding(top = 10.dp)) {
                     Text(t("Włącz dymek w Ułatwieniach dostępu", "Turn on the bubble in Accessibility"))
                 }
             }
         }
-        // The Głos keyboard: the other way to dictate. Both can be on at the same time.
+        // The Glosay keyboard: the other way to dictate. Both can be on at the same time.
         item {
             val kbOn = remember(tick) { a.keyboardEnabled() }
             val kbUsed = remember(tick) { a.keyboardActive() }
             Section {
-                Text(t("Klawiatura Głos", "Głos keyboard"), style = MaterialTheme.typography.titleMedium)
+                Text(t("Klawiatura Głosay", "Glosay keyboard"), style = MaterialTheme.typography.titleMedium)
                 Text(
                     when {
                         kbUsed -> t("W użyciu. Mikrofon jest na klawiaturze.", "In use. The mic is on the keyboard.")
@@ -723,15 +723,15 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                 )
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (kbOn) OutlinedButton(onClick = { a.pickKeyboard() }) { Text(t("Zmień klawiaturę", "Switch keyboard")) }
-                    OutlinedButton(onClick = { a.openKeyboardSettings() }) { Text(if (kbOn) t("Ustawienia klawiatur", "Keyboard settings") else t("Włącz klawiaturę Głos", "Turn on the Głos keyboard")) }
+                    OutlinedButton(onClick = { a.openKeyboardSettings() }) { Text(if (kbOn) t("Ustawienia klawiatur", "Keyboard settings") else t("Włącz klawiaturę Głosay", "Turn on the Glosay keyboard")) }
                 }
             }
         }
         item {
             Section {
                 ToggleRow(t("Podpowiadaj słownik rozpoznawaniu mowy", "Use the dictionary as speech hints"), speechHints) { speechHints = it; a.prefs.speechHints = it }
-                Text(t("Włączone: rozpoznawanie mowy dostaje Twoje słowa ze słownika jako podpowiedzi. Jeśli Głos często źle słyszy zwykłe słowa, wyłącz i porównaj. Słownik i tak poprawia pisownię przy porządkowaniu tekstu.",
-                       "On: speech recognition gets your dictionary words as hints. If Głos often mishears ordinary words, turn this off and compare. The dictionary still fixes spelling during clean-up."),
+                Text(t("Włączone: rozpoznawanie mowy dostaje Twoje słowa ze słownika jako podpowiedzi. Jeśli Głosay często źle słyszy zwykłe słowa, wyłącz i porównaj. Słownik i tak poprawia pisownię przy porządkowaniu tekstu.",
+                       "On: speech recognition gets your dictionary words as hints. If Glosay often mishears ordinary words, turn this off and compare. The dictionary still fixes spelling during clean-up."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
         }
@@ -746,7 +746,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
         item {
             Section {
                 Text(t("Wolisz klawiaturę?", "Prefer a keyboard?"), style = MaterialTheme.typography.titleMedium)
-                Text(t("Zamiast dymka możesz używać klawiatury Głos.", "You can use the Głos keyboard instead of the bubble."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t("Zamiast dymka możesz używać klawiatury Głosay.", "You can use the Glosay keyboard instead of the bubble."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { a.openKeyboardSettings() }) { Text(t("Włącz", "Turn on")) }
                     OutlinedButton(onClick = { a.pickKeyboard() }) { Text(t("Wybierz", "Choose")) }
@@ -755,7 +755,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
         }
         item {
             val v = try { a.packageManager.getPackageInfo(a.packageName, 0).versionName } catch (_: Exception) { "" }
-            Text("Głos $v", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(20.dp))
+            Text(t("Głosay", "Glosay") + " $v", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(20.dp))
         }
     }
     if (confirmClear) AlertDialog(
@@ -875,7 +875,7 @@ fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
     val emailOk = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$").matches(email.trim())
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(t("Zaloguj się do Głosu", "Sign in to Głos")) },
+        title = { Text(t("Zaloguj się do Głosay", "Sign in to Glosay")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { google() }, modifier = Modifier.fillMaxWidth()) { Text(t("Kontynuuj z Google", "Continue with Google")) }
@@ -910,7 +910,7 @@ fun LoginDialog(a: MainActivity, onClose: () -> Unit) {
             Button(enabled = !busy && emailOk && (mode == 1 || mode == 0 && password.length >= 8), onClick = {
                 when {
                     mode == 0 -> run({ a.account.signInPassword(email.trim(), password) })
-                    !codeSent -> run({ a.account.sendCode(email.trim()); a.main.post { codeSent = true } }, t("Wysłaliśmy link. Kliknij go w e-mailu, a Głos zaloguje Cię sam.", "We sent a link. Tap it in the email and Głos signs you in by itself."), close = false)
+                    !codeSent -> run({ a.account.sendCode(email.trim()); a.main.post { codeSent = true } }, t("Wysłaliśmy link. Kliknij go w e-mailu, a Głosay zaloguje Cię sam.", "We sent a link. Tap it in the email and Glosay signs you in by itself."), close = false)
                     else -> run({ a.account.verifyCode(email.trim()) })
                 }
             }) { Text(if (busy) "…" else if (mode == 1 && !codeSent) t("Wyślij link", "Send link") else if (mode == 1) t("Sprawdź", "Check") else t("Zaloguj się", "Sign in")) }

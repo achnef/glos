@@ -1,4 +1,4 @@
-// Who is calling Głos Cloud: a signed-in Firebase user, or a beta access code.
+// Who is calling Glosay Cloud: a signed-in Firebase user, or a beta access code.
 import { json, mistralKey } from "./common.js";
 import { firebase, idt } from "./firebase.js";
 import { cmd, key, pipe, redis } from "./redis.js";

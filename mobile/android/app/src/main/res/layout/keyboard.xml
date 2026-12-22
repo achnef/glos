@@ -84,7 +84,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
-        <!-- Shown while Głos listens or writes. -->
+        <!-- Shown while Glosay listens or writes. -->
         <FrameLayout
             android:id="@+id/panel"
             android:layout_width="match_parent"

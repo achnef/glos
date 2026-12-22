@@ -188,7 +188,7 @@ class KeysView(context: Context, attrs: AttributeSet? = null) : View(context, at
 
     // ---------------------------------------------------------------- drawing
 
-    /** Key, special key, ink and shadow colours, from the Głos design tokens. */
+    /** Key, special key, ink and shadow colours, from the Glosay design tokens. */
     private fun colors(): IntArray = intArrayOf(
         Tokens.Keyboard.key.pick(dark).toArgb(), Tokens.Keyboard.keyAlt.pick(dark).toArgb(), Tokens.Keyboard.keyInk.pick(dark).toArgb(),
         if (dark) Color.argb(140, 0, 0, 0) else Color.argb(70, 0, 0, 0),
@@ -200,7 +200,7 @@ class KeysView(context: Context, attrs: AttributeSet? = null) : View(context, at
         is Kind.Ch -> display(kind.s)
         is Kind.ShiftKey -> if (shift == Shift.LOCKED) "⇪" else "⇧"
         is Kind.ModeKey -> when (kind.to) { Mode.LETTERS -> "ABC"; Mode.NUMBERS -> if (mode == Mode.SYMBOLS) "?123" else "?123"; Mode.SYMBOLS -> "=\\<" }
-        is Kind.Space -> if (cursorMode && active === k) "" else "Głos"
+        is Kind.Space -> if (cursorMode && active === k) "" else context.getString(R.string.kb_space_label)
         is Kind.Ret -> returnLabel
         else -> null
     }

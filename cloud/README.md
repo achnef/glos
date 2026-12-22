@@ -1,6 +1,6 @@
-# Głos Cloud
+# Glosay Cloud
 
-A small server in Frankfurt (Vercel, region `fra1`) that the Głos app calls for speech-to-text and rewriting. It forwards to Mistral (EU) and holds the Mistral API key, so the key is never inside the app.
+A small server in Frankfurt (Vercel, region `fra1`) that the Glosay app calls for speech-to-text and rewriting. It forwards to Mistral (EU) and holds the Mistral API key, so the key is never inside the app.
 
 | Endpoint | What |
 | --- | --- |

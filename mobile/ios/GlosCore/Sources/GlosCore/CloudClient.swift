@@ -7,7 +7,7 @@ public struct CloudError: Error, Equatable {
     public init(_ kind: Kind, _ message: String) { self.kind = kind; self.message = message }
 }
 
-/// Głos Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
+/// Glosay Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
 /// The Mistral key lives on the server; the phone only holds the person's access code.
 /// The person's dictionary: names to spell right, replacements and snippets.
 public struct Personal: Sendable {
@@ -100,7 +100,7 @@ public struct CloudClient: Sendable {
         return (j["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// A voice message or recording shared to Głos: the plain transcript and a readable version
+    /// A voice message or recording shared to Glosay: the plain transcript and a readable version
     /// (`clean`, nil when the server skipped or couldn't do it). The language is always detected.
     public struct SharedTranscript: Sendable, Equatable {
         public let text: String

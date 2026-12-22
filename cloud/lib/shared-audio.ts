@@ -1,4 +1,4 @@
-// Shared audio: voice messages and recordings that people share to Głos from WhatsApp, Telegram,
+// Shared audio: voice messages and recordings that people share to Glosay from WhatsApp, Telegram,
 // Voice Memos or a file manager. Pure helpers (no network), so they can be tested on their own.
 
 /** Formats Mistral's transcription accepts, keyed by the file extension or MIME subtype we may receive. */
@@ -84,7 +84,7 @@ const PLATFORMS = [
 ];
 
 /**
- * A link someone shared to Głos, as a URL Mistral can download the recording from.
+ * A link someone shared to Glosay, as a URL Mistral can download the recording from.
  * Share links of Dropbox and Google Drive become their direct-download form.
  * "platform": YouTube, TikTok and the like (not supported); "invalid": not a public https link.
  */

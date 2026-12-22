@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Głos listens only while you hold the dictation shortcut. Audio is processed on this Mac and deleted right after the text is inserted.</string>
+  <string>Glosay listens only while you hold the dictation shortcut. Audio is processed on this Mac and deleted right after the text is inserted.</string>
   <key>NSAppleEventsUsageDescription</key>
-  <string>Głos reads the title of the active browser tab (for example Messenger or Gmail) to pick the right writing mode. It never reads the page content.</string>
+  <string>Glosay reads the title of the active browser tab (for example Messenger or Gmail) to pick the right writing mode. It never reads the page content.</string>
   <key>LSUIElement</key>
   <false/>
 </dict>

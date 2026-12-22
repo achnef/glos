@@ -1,4 +1,4 @@
-//! Głos account (Firebase, through Głos Cloud) for the desktop app: sign-in, token refresh and dictionary sync.
+//! Glosay account (Firebase, through Glosay Cloud) for the desktop app: sign-in, token refresh and dictionary sync.
 //! Tokens are kept in account.json next to the other app data. Calls block: run them off the UI thread.
 
 use crate::store::{DictEntry, Settings, Store};
@@ -17,7 +17,7 @@ pub struct AccountData {
     pub email: String,
 }
 
-/// The pending email sign-in link (session id from Głos Cloud).
+/// The pending email sign-in link (session id from Glosay Cloud).
 static LINK: Mutex<Option<String>> = Mutex::new(None);
 
 fn now_ms() -> u64 {
@@ -58,7 +58,7 @@ fn site(settings: &Settings) -> String {
     s.strip_suffix("/v1").unwrap_or(s).to_string()
 }
 
-/// Sign-in goes through Głos Cloud (/v1/auth/…), which talks to Firebase.
+/// Sign-in goes through Glosay Cloud (/v1/auth/…), which talks to Firebase.
 fn api(settings: &Settings) -> String {
     settings.cloud_url.trim().trim_end_matches('/').to_string()
 }
@@ -233,7 +233,7 @@ pub fn web_login(
                 let expires: u64 = get("expires_in")
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(3600);
-                let body = "<!doctype html><meta charset=utf-8><title>Głos</title><body style=\"font:18px system-ui;display:grid;place-items:center;height:90vh;color:#0b1020\"><div style=\"text-align:center\"><h1 style=\"color:#3355ff\">✓ Zalogowano / Signed in</h1><p>Możesz wrócić do aplikacji Głos. / You can go back to the Głos app.</p></div>";
+                let body = "<!doctype html><meta charset=utf-8><title>Glosay</title><body style=\"font:18px system-ui;display:grid;place-items:center;height:90vh;color:#0b1020\"><div style=\"text-align:center\"><h1 style=\"color:#3355ff\">✓ Zalogowano / Signed in</h1><p>Możesz wrócić do aplikacji Głosay. / You can go back to the Glosay app.</p></div>";
                 let _ = stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body).as_bytes());
                 let email = client()
                     .ok()
@@ -265,7 +265,7 @@ pub fn web_login(
     }
 }
 
-/// The token Głos Cloud needs: a fresh account token when signed in, otherwise the beta access code.
+/// The token Glosay Cloud needs: a fresh account token when signed in, otherwise the beta access code.
 pub fn bearer(store: &Store, settings: &Settings) -> String {
     let Some(a) = load(store) else {
         return settings.cloud_code.trim().to_string();

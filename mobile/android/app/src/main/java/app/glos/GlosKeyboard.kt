@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * The Głos keyboard: hold the microphone (or tap to start and tap to finish), speak, release.
+ * The Glosay keyboard: hold the microphone (or tap to start and tap to finish), speak, release.
  * Text goes into whatever field is focused, in any app: Messenger, WhatsApp, Gmail and so on.
  */
 class GlosKeyboard : InputMethodService(), KeysView.Listener {
@@ -69,7 +69,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     private var liveGen = 0
     private val liveParts = ArrayList<String?>()
     private val liveFutures = ArrayList<java.util.concurrent.Future<String?>>()
-    // Streaming dictation (when Głos Cloud has it on): audio goes to Mistral while you speak.
+    // Streaming dictation (when Glosay Cloud has it on): audio goes to Mistral while you speak.
     private var stream: RealtimeStream? = null
     private var streamSent = 0
 
@@ -638,7 +638,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     }
 
     private fun copyToClipboard(text: String) {
-        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Głos", text))
+        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Glosay", text))
     }
 
     private fun imm() = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager

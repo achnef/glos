@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes the Głos design tokens (design/tokens.json) into every platform:
+// Writes the Glosay design tokens (design/tokens.json) into every platform:
 //   desktop  src/tokens.css
 //   website  cloud/public/tokens.css
 //   iPhone   mobile/ios/GlosCore/Sources/GlosCore/DesignTokens.swift
@@ -75,7 +75,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Głos design tokens, the same as on desktop, Android and the website.
+/// Glosay design tokens, the same as on desktop, Android and the website.
 public enum DesignTokens {
     /// A colour for light and dark mode, as 0xRRGGBB.
     public struct Pair: Sendable {
@@ -127,7 +127,7 @@ package app.glos
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/** Głos design tokens, the same as on desktop, iPhone and the website. */
+/** Glosay design tokens, the same as on desktop, iPhone and the website. */
 object Tokens {
     class Pair(val light: Color, val dark: Color) {
         fun pick(dark: Boolean) = if (dark) this.dark else light

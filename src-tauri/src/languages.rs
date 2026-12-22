@@ -1,4 +1,4 @@
-//! Automatic language: people say once which languages they speak, and Głos learns which one they use
+//! Automatic language: people say once which languages they speak, and Glosay learns which one they use
 //! most. The speech model gets that main language as a hint, so names like "Bydgoszcz" stay Polish,
 //! while the other spoken languages still come through when clearly spoken.
 //! Same rules as the phone apps (GlosCore/Languages.swift, Languages.kt).

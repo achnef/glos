@@ -18,7 +18,7 @@ object UIText {
     @Volatile private var table: Table? = null
     private val placeholder = Regex("""\{(\d)\}""")
 
-    /** The app's text language: the phone's language when Głos has it, otherwise English. */
+    /** The app's text language: the phone's language when Glosay has it, otherwise English. */
     fun language(context: Context): String {
         val code = context.resources.configuration.locales[0].language.lowercase()
         return if (code in LANGUAGES) code else "en"

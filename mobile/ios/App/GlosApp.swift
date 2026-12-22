@@ -11,7 +11,7 @@ struct GlosApp: App {
             RootView()
                 .environmentObject(session)
                 .environmentObject(model)
-                .tint(.primary) // actions are ink, like the other Głos apps
+                .tint(.primary) // actions are ink, like the other Glosay apps
                 .onOpenURL { url in
                     guard url.scheme == "glos" else { return }
                     if url.host == "auth" {

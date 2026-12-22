@@ -26,7 +26,7 @@ fun GlosTheme(content: @Composable () -> Unit) {
     fun c(p: Tokens.Pair) = p.pick(dark)
     val scheme = if (dark) darkColorScheme() else lightColorScheme()
     val colors = scheme.copy(
-        // Actions are ink, like the other Głos apps; cobalt is for listening.
+        // Actions are ink, like the other Glosay apps; cobalt is for listening.
         primary = c(Tokens.brand), onPrimary = c(Tokens.onBrand),
         primaryContainer = c(Tokens.brandSoft), onPrimaryContainer = c(Tokens.ink),
         secondaryContainer = c(Tokens.brandSoft), onSecondaryContainer = c(Tokens.ink),

@@ -1,10 +1,10 @@
-# Głos
+# Glosay
 
 Voice dictation for Mac and Windows. Hold a shortcut, speak Polish, English or both in one sentence, and clean text appears wherever your cursor is: Messages, Messenger, WhatsApp, Slack, Teams, Gmail, Word, VS Code.
 
 Two ways to run it:
 
-- **Głos Cloud (default):** nothing to download. Speech and text go to our EU server (`cloud/`, Vercel Frankfurt), which uses Mistral and deletes them right away.
+- **Glosay Cloud (default):** nothing to download. Speech and text go to our EU server (`cloud/`, Vercel Frankfurt), which uses Mistral and deletes them right away.
 - **Private mode:** one-time download of about 2.2 GB; everything runs on the computer, also offline.
 
 ## What it does
@@ -19,9 +19,9 @@ Two ways to run it:
 | Compare view | **⌥⇧Space** / **Alt+Shift+Space** shows exactly what you said vs what was inserted. |
 | Dictionary | Words to recognise, replacements that keep Polish endings (Kowalczik → Kowalczyka), and snippets (say "mój adres", get your full address). |
 | Developer mode | "camel case user id" → `userId`, "snake case max retries" → `max_retries`. |
-| Privacy | Account optional (it syncs dictionary, styles and Scratchpad notes through EU servers), no screenshots, recordings never stored by Głos, a counter of bytes sent from the computer. See [privacy.html](cloud/public/privacy.html). |
+| Privacy | Account optional (it syncs dictionary, styles and Scratchpad notes through EU servers), no screenshots, recordings never stored by Glosay, a counter of bytes sent from the computer. See [privacy.html](cloud/public/privacy.html). |
 
-## Set up Głos Cloud (one time, about 10 minutes)
+## Set up Glosay Cloud (one time, about 10 minutes)
 
 1. **Mistral:** sign in at https://console.mistral.ai, add billing, then API Keys → Create new key. Keep it secret; never put it in the app or the repo.
 2. **Vercel:** Add New → Project → import `achnef/glos`, set **Root Directory** to `cloud`, framework "Other".
@@ -29,7 +29,7 @@ Two ways to run it:
    - `MISTRAL_API_KEY` = your Mistral key
    - `GLOS_ACCESS_CODES` = one or more codes for testers, comma separated (e.g. `ania-7f3k`)
 4. Deploy. Your address is `https://<project>.vercel.app/v1`. The live server is `https://glos-topaz.vercel.app/v1` (the app's default).
-5. In Głos → Ustawienia → Głos Cloud, enter the address and your access code, press **Sprawdź**.
+5. In Glosay → Ustawienia → Glosay Cloud, enter the address and your access code, press **Sprawdź**.
 
 Details: [cloud/README.md](cloud/README.md).
 
@@ -38,22 +38,22 @@ Details: [cloud/README.md](cloud/README.md).
 Every push to `main` builds installers on GitHub.
 
 1. Open the repo on GitHub → **Actions** → the latest **Build** run → scroll to **Artifacts**.
-2. Download **Glos-macOS** (`.dmg`) or **Glos-Windows** (`.msi` or `-setup.exe`) and unzip.
+2. Download **Glosay-macOS** (`.dmg`) or **Glosay-Windows** (`.msi` or `-setup.exe`) and unzip.
 3. Install:
-   - **Mac:** open the `.dmg`, drag Głos to Applications. The app is not signed yet, so the first time **right-click Głos → Open → Open**. If macOS says it is damaged, run `xattr -cr /Applications/Głos.app` in Terminal.
+   - **Mac:** open the `.dmg`, drag Glosay to Applications. The app is not signed yet, so the first time **right-click Glosay → Open → Open**. If macOS says it is damaged, run `xattr -cr /Applications/Glosay.app` in Terminal.
    - **Windows:** run the installer. SmartScreen will warn (unsigned): **More info → Run anyway**.
-4. First run walks you through: languages → **Głos Cloud** (enter your access code) or **Private mode** (download the speech model, ~550 MB, and the Polish Bielik rewrite model, 1.7 GB) → microphone check → a test field.
+4. First run walks you through: languages → **Glosay Cloud** (enter your access code) or **Private mode** (download the speech model, ~550 MB, and the Polish Bielik rewrite model, 1.7 GB) → microphone check → a test field.
 5. **Mac permissions** (required):
-   - System Settings → Privacy & Security → **Microphone** → Głos on.
-   - System Settings → Privacy & Security → **Accessibility** → Głos on (needed to paste text into other apps). Restart Głos after enabling.
-   - When you first dictate in Safari/Chrome, allow Głos to read the tab title (used only to pick Chat vs E-mail mode).
+   - System Settings → Privacy & Security → **Microphone** → Glosay on.
+   - System Settings → Privacy & Security → **Accessibility** → Glosay on (needed to paste text into other apps). Restart Glosay after enabling.
+   - When you first dictate in Safari/Chrome, allow Glosay to read the tab title (used only to pick Chat vs E-mail mode).
 
 ### Test checklist
 
 1. Open Messages / Messenger / WhatsApp, click in the message box, hold the shortcut and say: *"Cześć, będę za dziesięć minut, nie, za piętnaście."* → release. Text should appear in under 2 seconds.
 2. Open Gmail or Mail and dictate a sentence; the history should show the E-mail mode.
 3. Say a mixed sentence: *"Zmergowałem pull request i zrobię deploy na staging."*
-4. Press **⌥⇧Space** / **Alt+Shift+Space** to see what Głos changed.
+4. Press **⌥⇧Space** / **Alt+Shift+Space** to see what Glosay changed.
 5. Add a word in **Słownik** and dictate it.
 6. Select some text, hold **⌘⇧K** / **Ctrl+Shift+K** and say *"skróć to"* (command mode).
 7. Ustawienia → Redakcja tekstu → **Sprawdź** tests the built-in engine. Advanced users can switch to their own server (Ollama, LM Studio) there.
@@ -101,8 +101,8 @@ hold shortcut ──► mic (cpal, 16 kHz, in memory) ──► release
 | `src-tauri/src/insert.rs` | Paste at cursor, copy selection |
 | `src-tauri/src/context.rs` | Active app and browser tab title |
 | `src-tauri/src/models.rs` | Speech and rewrite model catalogue and download |
-| `src-tauri/src/cloud.rs` | Głos Cloud client (WAV upload, access code) |
-| `cloud/` | Głos Cloud server (Vercel, Frankfurt → Mistral) |
+| `src-tauri/src/cloud.rs` | Glosay Cloud client (WAV upload, access code) |
+| `cloud/` | Glosay Cloud server (Vercel, Frankfurt → Mistral) |
 | `src-tauri/src/engine.rs` | Built-in AI engine (llama-server sidecar) lifecycle |
 | `scripts/build-llama-server.*` | Build the engine binary for the current platform |
 | `src-tauri/src/store.rs` | Settings, modes, dictionary, history (JSON in the app data folder) |
@@ -118,7 +118,7 @@ This is the first version. It was written without a local compile, so the first 
 
 - Code signing and notarisation (Apple Developer account, Windows certificate) and auto-updates
 - Parakeet v3 as an alternative speech model (faster, 25 European languages)
-- Głos Cloud (EU) for weak computers and phones
+- Glosay Cloud (EU) for weak computers and phones
 - Learning from your edits after insertion
 - iOS and Android keyboards
 - Encrypted sync and Teams (later, optional)

@@ -3,7 +3,7 @@ package app.glos
 import android.content.Context
 import android.content.pm.PackageManager
 
-/** Speech → clean text through Głos Cloud. Shared by the floating bubble and the keyboard. Call off the main thread. */
+/** Speech → clean text through Glosay Cloud. Shared by the floating bubble and the keyboard. Call off the main thread. */
 object Dictation {
     private val countPool = java.util.concurrent.Executors.newSingleThreadExecutor()
 
@@ -96,7 +96,7 @@ object Dictation {
         return if (stem.length >= 2) stem else null
     }
 
-    /** A streaming key from Głos Cloud, or null when streaming is off or unavailable. Call off the main thread. */
+    /** A streaming key from Glosay Cloud, or null when streaming is off or unavailable. Call off the main thread. */
     fun realtimeTicket(context: Context, prefs: Prefs): RealtimeStream.Ticket? {
         val token = try { Account(context).bearer() } catch (_: Exception) { return null }
         return CloudClient(prefs.serverUrl, token).realtimeTicket()

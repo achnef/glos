@@ -1,11 +1,11 @@
 import UIKit
 import WebKit
 
-/// Records the microphone from inside the keyboard, so dictation starts in place without opening the Głos app.
+/// Records the microphone from inside the keyboard, so dictation starts in place without opening the Glosay app.
 /// iOS gives keyboard extensions no microphone of their own, but a web view inside the keyboard can use the
 /// browser's microphone API (the approach other dictation keyboards on the App Store use). Audio arrives here
 /// as 16 kHz mono samples. This is not an official API: if it fails on a phone, the keyboard falls back to
-/// the Głos app's background session.
+/// the Glosay app's background session.
 final class WebMic: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate {
     enum State { case idle, starting, recording, failed }
 

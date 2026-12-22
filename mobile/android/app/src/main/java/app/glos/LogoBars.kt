@@ -7,7 +7,7 @@ import android.view.View
 import kotlin.math.max
 import kotlin.math.sin
 
-/** The Głos logo (three bars). At rest it is the logo; while you speak the bars follow your voice. */
+/** The Glosay logo (three bars). At rest it is the logo; while you speak the bars follow your voice. */
 class LogoBars(context: Context) : View(context) {
     private val dp = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeWidth = 4.2f * dp; color = 0xFFFFFFFF.toInt() }

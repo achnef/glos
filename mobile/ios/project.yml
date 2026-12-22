@@ -21,7 +21,7 @@ targets:
   Glos:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    sources: [App, Shared, Names]
     dependencies:
       - package: GlosCore
       - package: RevenueCat
@@ -36,7 +36,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Głos
+        CFBundleDisplayName: Glosay
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: pl
@@ -44,12 +44,12 @@ targets:
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         NSSupportsLiveActivities: true
-        NSSpeechRecognitionUsageDescription: "Głos pokazuje Twoje słowa na żywo podczas dyktowania, rozpoznając mowę wyłącznie na telefonie. / Głos shows your words live while you dictate, recognising speech only on the phone."
+        NSSpeechRecognitionUsageDescription: "Głosay pokazuje Twoje słowa na żywo podczas dyktowania, rozpoznając mowę wyłącznie na telefonie. / Glosay shows your words live while you dictate, recognising speech only on the phone."
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.productivity
-        NSMicrophoneUsageDescription: "Głos słucha tylko wtedy, gdy trzymasz mikrofon na klawiaturze Głos. / Głos only listens while you hold the microphone on the Głos keyboard."
+        NSMicrophoneUsageDescription: "Głosay słucha tylko wtedy, gdy trzymasz mikrofon na klawiaturze Głosay. / Glosay only listens while you hold the microphone on the Glosay keyboard."
         CFBundleURLTypes:
           - CFBundleURLName: app.glos
             CFBundleURLSchemes: [glos]
@@ -61,7 +61,7 @@ targets:
   GlosKeyboard:
     type: app-extension
     platform: iOS
-    sources: [Keyboard]
+    sources: [Keyboard, Names]
     dependencies:
       - package: GlosCore
     entitlements:
@@ -71,7 +71,7 @@ targets:
     info:
       path: Keyboard/Info.plist
       properties:
-        CFBundleDisplayName: Głos
+        CFBundleDisplayName: Glosay
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -82,7 +82,7 @@ targets:
             PrefersRightToLeft: false
             PrimaryLanguage: pl-PL
             RequestsOpenAccess: true
-        NSMicrophoneUsageDescription: "Klawiatura Głos słucha tylko wtedy, gdy trzymasz lub stukasz mikrofon. / The Głos keyboard only listens while you hold or tap the microphone."
+        NSMicrophoneUsageDescription: "Klawiatura Głosay słucha tylko wtedy, gdy trzymasz lub stukasz mikrofon. / The Glosay keyboard only listens while you hold or tap the microphone."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.glos.keyboard
@@ -91,13 +91,13 @@ targets:
     type: app-extension
     platform: iOS
     deploymentTarget: "17.0"
-    sources: [Widget, Shared]
+    sources: [Widget, Shared, Names]
     dependencies:
       - package: GlosCore
     info:
       path: Widget/Info.plist
       properties:
-        CFBundleDisplayName: Głos
+        CFBundleDisplayName: Glosay
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
@@ -109,7 +109,7 @@ targets:
   GlosShare:
     type: app-extension
     platform: iOS
-    sources: [Share]
+    sources: [Share, Names]
     dependencies:
       - package: GlosCore
     entitlements:
@@ -119,7 +119,7 @@ targets:
     info:
       path: Share/Info.plist
       properties:
-        CFBundleDisplayName: Głos
+        CFBundleDisplayName: Glosay
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

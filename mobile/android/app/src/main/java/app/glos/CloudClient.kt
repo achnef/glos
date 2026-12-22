@@ -11,7 +11,7 @@ class CloudError(val kind: Kind, message: String) : Exception(message) {
 }
 
 /**
- * Głos Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
+ * Glosay Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
  * The Mistral key lives on the server; the phone only holds the person's access code.
  */
 /**
@@ -40,7 +40,7 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
         return parseTranscript(call("POST", "/audio/transcriptions", ct, form.build(), 30_000))
     }
 
-    /** A voice message or recording shared to Głos: plain transcript and a readable version ([clean], null when skipped). */
+    /** A voice message or recording shared to Glosay: plain transcript and a readable version ([clean], null when skipped). */
     data class SharedTranscript(val text: String, val clean: String?, val language: String?, val truncated: Boolean = false) {
         val best: String get() = clean?.takeIf { it.isNotBlank() } ?: text
     }

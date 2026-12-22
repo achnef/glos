@@ -1,4 +1,4 @@
-// Word-level diff for the compare view: what Głos removed from what you said,
+// Word-level diff for the compare view: what Glosay removed from what you said,
 // and what it added (punctuation, corrections) in the inserted text.
 
 export type Part = { text: string; kind: "same" | "removed" | "added" };
