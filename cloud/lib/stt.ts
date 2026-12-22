@@ -1,9 +1,12 @@
 import { mistralKey, MISTRAL } from "./common.js";
-import { offTarget, retryLanguage } from "./language-guard.js";
+import { languageByWords, offTarget, retryLanguage } from "./language-guard.js";
 import { deepgramArabic, deepgramForArabic, isPlainArabic } from "./deepgram.js";
 
 /** Languages the apps may send as the speech hint (their main or forced language). */
 const KNOWN_LANGUAGES = new Set(["pl", "en", "uk", "cs", "sk", "de", "es", "fr", "it", "pt", "nl", "ar"]);
+
+/** Listens again when the first model's language guess was wrong. */
+const SECOND_OPINION = "voxtral-small-transcribe-3-0";
 
 /** Speech to text through Mistral. Newest model first (Voxtral 3 supports Polish); falls back if the account can't use it. */
 /** Turns the app's "vocab" field (one term per line) into at most 100 short terms for context biasing. */
@@ -35,7 +38,22 @@ export async function speechToTextGuarded(file: Blob, language: string, vocab: s
     const dg = await deepgramArabic(file, vocab);
     if (!("status" in dg)) return { ...dg, retried: retry };
   }
-  const second = await speechToText(file, retry, vocab);
+  // Forcing the usual language is a guess, and forcing Polish on English speech translates it. When the person
+  // speaks several languages and the first try gives no clue, another model listens too, at the same time and
+  // without the dictionary (its names can pull the guess toward one language).
+  const others = languages.filter((l) => l !== "ar");
+  const unsure = others.length > 1 && languageByWords(first.text, 2, 1) !== retry;
+  const [second, opinion] = await Promise.all([
+    speechToText(file, retry, vocab),
+    unsure ? speechToText(file, "", [], "audio.wav", SECOND_OPINION).catch(() => null) : null,
+  ]);
+  if (opinion && !("status" in opinion)) {
+    const heard = languageByWords(opinion.text) ?? (opinion.language ?? "").trim().toLowerCase();
+    if (heard !== retry && others.includes(heard) && !offTarget(opinion.text, heard, languages)) {
+      console.log(`language guard: second opinion lang=${heard}`);
+      return { ...opinion, retried: heard };
+    }
+  }
   return "status" in second ? first : { ...second, retried: retry };
 }
 
@@ -55,8 +73,8 @@ export async function arabicPass<T extends { text: string; model: string; langua
 }
 
 /** `file` is the audio itself, or `{ url }` for a public link that Mistral downloads (no size limit on our side). */
-export async function speechToText(file: Blob | { url: string }, language: string, vocab: string[] = [], fileName = "audio.wav"): Promise<{ text: string; model: string; language?: string | null } | { status: number }> {
-  const models = [process.env.MISTRAL_STT_MODEL || "voxtral-mini-transcribe-3-0", "voxtral-mini-transcribe-3-0", "voxtral-small-transcribe-3-0", "voxtral-mini-latest"]
+export async function speechToText(file: Blob | { url: string }, language: string, vocab: string[] = [], fileName = "audio.wav", only?: string): Promise<{ text: string; model: string; language?: string | null } | { status: number }> {
+  const models = only ? [only] : [process.env.MISTRAL_STT_MODEL || "voxtral-mini-transcribe-3-0", "voxtral-mini-transcribe-3-0", "voxtral-small-transcribe-3-0", "voxtral-mini-latest"]
     .filter((m, i, all) => all.indexOf(m) === i);
   let lastStatus = 0;
   for (const model of models) {

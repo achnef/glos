@@ -93,6 +93,37 @@ export function foreignByWords(text: string, languages: string[]): string | null
   return best && best[1] >= 3 && best[1] >= 2 * ours + 1 ? best[0] : null;
 }
 
+const wordsOf = (text: string) => text.toLowerCase().split(/[^\p{L}']+/u).filter(Boolean);
+const hits = (words: string[], lang: string) => words.reduce((n, w) => n + (STOPWORDS[lang]?.has(w) ? 1 : 0), 0);
+
+/**
+ * The language whose common words lead every other language's by `margin`, with at least `min` of them.
+ * Null when unclear: too short, or mixed.
+ */
+export function languageByWords(text: string, min = 3, margin = 2): string | null {
+  const words = wordsOf(text);
+  const ranked = Object.keys(STOPWORDS).map((lang) => [lang, hits(words, lang)] as const).sort((a, b) => b[1] - a[1]);
+  const [best, second] = ranked;
+  return best[1] >= min && best[1] - second[1] >= margin ? best[0] : null;
+}
+
+/**
+ * Whether the AI clean-up translated the dictation instead of cleaning it (English spoken, Polish returned).
+ * Only when the original is clearly in one language, so mixed speech is never flagged.
+ */
+export function translated(before: string, after: string): boolean {
+  const from = languageByWords(before);
+  if (!from) return false;
+  const to = languageByWords(after);
+  if (to && to !== from) return true;
+  // A short translation can have few common words, but it shares almost no words with the original.
+  const a = wordsOf(before), b = wordsOf(after);
+  if (b.length < 3) return false;
+  const known = new Set(a);
+  const kept = b.filter((w) => known.has(w)).length / b.length;
+  return kept < 0.3 && hits(b, from) <= hits(a, from) / 3;
+}
+
 /**
  * Whether an automatic transcript is in a language the person doesn't speak.
  * `detected` is the speech model's own language guess (may be missing).
@@ -103,6 +134,10 @@ export function offTarget(text: string, detected: string | null | undefined, lan
   const share = scripts(text);
   // Arabic heard as Arabic is fine for everyone (see ALWAYS_ALLOWED).
   if (code === "ar" && share.latin < 0.5) return false;
+  // The label can be wrong while the text is right ("nl" on a plain English sentence): keep such a text.
+  // Transcribing it again in the main language would translate it.
+  const clear = share.latin > 0.8 ? languageByWords(text) : null;
+  if (clear && languages.includes(clear)) return false;
   // 1. The model says which language it heard: outside the person's languages means a wrong guess.
   if (/^[a-z]{2,3}$/.test(code) && code !== "ar" && !languages.includes(code)) return true;
   // 2. Letters in a writing system none of the person's languages uses (Devanagari for a Polish speaker).
@@ -130,6 +165,9 @@ export function retryLanguage(hint: string, languages: string[], first?: { text:
   // French speech writes it out in Arabic letters).
   const h = hint.trim().toLowerCase();
   const others = languages.filter((l) => l !== "ar");
+  // Words of one of their languages in the first try beat the usual language.
+  const heard = first ? languageByWords(first.text, 2, 1) : null;
+  if (heard && others.includes(heard)) return heard;
   if (others.includes(h)) return h;
   return others[0] ?? (first ? null : languages[0] ?? null);
 }

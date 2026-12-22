@@ -2,7 +2,7 @@ import { json, mistralKey, MISTRAL } from "../../lib/common.js";
 import { addUsage, authorize, standing } from "../../lib/auth.js";
 import { pausedBody } from "../../lib/plans.js";
 import { rewriteText, speechToTextGuarded, vocabList } from "../../lib/stt.js";
-import { parseLanguages } from "../../lib/language-guard.js";
+import { parseLanguages, translated } from "../../lib/language-guard.js";
 import { dictionaryWords, hintWords, restoreUnspoken } from "../../lib/dictionary-guard.js";
 import { spokenSymbols } from "../../lib/spoken-symbols.js";
 import { inflectOn, inflectionRules, keepSpokenEndings } from "../../lib/inflection.js";
@@ -78,7 +78,11 @@ export async function POST(req: Request): Promise<Response> {
   // Usage is written while the rewrite runs, so it adds no waiting.
   const usage = addUsage(caller, words, plan).catch(() => undefined);
   // Short dictations need no AI pass.
-  const rewritten = system && fullWords >= REWRITE_MIN_WORDS ? await rewriteText(system, full).catch(() => null) : null;
+  const reply = system && fullWords >= REWRITE_MIN_WORDS ? await rewriteText(system, full).catch(() => null) : null;
+  // The clean-up must never translate: if it did, the apps keep the plain transcript.
+  const flipped = reply !== null && translated(full, reply);
+  if (flipped) console.log("rewrite dropped: translated");
+  const rewritten = flipped ? null : reply;
   // A dictionary entry like "Achref05" must not replace a plain spoken "Achref".
   const restored = rewritten ? restoreUnspoken(full, rewritten, dictWords) : null;
   const rewrite = restored ? spokenSymbols(inflectOn() ? keepSpokenEndings(full, restored, dictWords) : restored) : null;
