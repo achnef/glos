@@ -95,6 +95,12 @@ jobs:
         shell: pwsh
         run: echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
 
+      # whisper.cpp otherwise tunes itself to the build machine's own processor, which fails to compile on
+      # GitHub's Macs. With this set it builds for every Apple Silicon Mac instead.
+      - name: Build whisper.cpp for every Mac, not just this machine (macOS)
+        if: runner.os == 'macOS'
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+
       - name: Cache built-in AI engine
         uses: actions/cache@v4
         with:
