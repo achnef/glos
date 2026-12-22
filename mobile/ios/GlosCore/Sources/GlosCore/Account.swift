@@ -6,7 +6,7 @@ public struct AuthError: Error, Equatable {
     public init(_ kind: Kind) { self.kind = kind }
 }
 
-/// Głos account (Firebase sign-in through Głos Cloud), over plain HTTPS. Tokens live in the App Group so the keyboard session can use them.
+/// Glosay account (Firebase sign-in through Glosay Cloud), over plain HTTPS. Tokens live in the App Group so the keyboard session can use them.
 public final class Account: @unchecked Sendable {
     public static let shared = Account()
     private let d = Shared.defaults
@@ -34,7 +34,7 @@ public final class Account: @unchecked Sendable {
 
     public var accountPageURL: URL? { URL(string: site + "/account.html") }
 
-    /// Głos Cloud base (…/v1). Sign-in and sync go through it; it talks to Firebase.
+    /// Glosay Cloud base (…/v1). Sign-in and sync go through it; it talks to Firebase.
     private var api: String {
         var s = Shared.server
         while s.hasSuffix("/") { s.removeLast() }
@@ -105,7 +105,7 @@ public final class Account: @unchecked Sendable {
         for k in ["acc_access", "acc_refresh", "acc_exp", "acc_email", "acc_link"] { d.removeObject(forKey: k) }
     }
 
-    /// Token for Głos Cloud: the account token (refreshed when needed), otherwise the beta access code.
+    /// Token for Glosay Cloud: the account token (refreshed when needed), otherwise the beta access code.
     public func bearer() async throws -> String {
         guard signedIn else { return Shared.code }
         if Date().timeIntervalSince1970 > d.double(forKey: "acc_exp") - 60 { try await refresh() }

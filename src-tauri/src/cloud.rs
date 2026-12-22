@@ -1,4 +1,4 @@
-//! Głos Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
+//! Glosay Cloud client: speech-to-text and rewrite through our EU server (which calls Mistral).
 //! The Mistral key lives on the server; the app only holds the person's access code.
 
 use crate::store::Settings;
@@ -78,7 +78,7 @@ pub fn realtime_ticket(settings: &Settings) -> Option<crate::realtime::Ticket> {
     crate::realtime::Ticket::parse(&resp.json::<serde_json::Value>().ok()?)
 }
 
-/// Streaming dictation: the words are known already, so Głos Cloud only rewrites them (when `system`
+/// Streaming dictation: the words are known already, so Glosay Cloud only rewrites them (when `system`
 /// is given) and counts them. Returns (text, rewrite or None).
 pub fn dictate_text(
     text: &str,
@@ -112,7 +112,7 @@ pub fn dictate_text(
     ))
 }
 
-/// One chat completion through Głos Cloud (used by the Scratchpad's AI actions).
+/// One chat completion through Glosay Cloud (used by the Scratchpad's AI actions).
 pub fn chat(system: &str, user: &str, settings: &Settings) -> Result<String, String> {
     if settings.cloud_code.trim().is_empty() {
         return Err("cloud: no access code".into());
@@ -147,7 +147,7 @@ fn friendly(status: reqwest::StatusCode) -> String {
     }
 }
 
-/// Dictation in one round trip: Głos Cloud transcribes and (when `system` is given) rewrites.
+/// Dictation in one round trip: Glosay Cloud transcribes and (when `system` is given) rewrites.
 /// Returns (transcript, rewrite or None, bytes sent), or Ok(None) when the server has no /dictate yet.
 pub fn dictate(
     samples: &[f32],
@@ -268,7 +268,7 @@ mod tests {
     }
 }
 
-/// Automatic language (no language sent): the person's languages and main language, so Głos Cloud can
+/// Automatic language (no language sent): the person's languages and main language, so Glosay Cloud can
 /// catch a wrong guess (Polish written as Hindi or Portuguese) and transcribe once more in the main language.
 fn with_language_guard(
     form: reqwest::blocking::multipart::Form,

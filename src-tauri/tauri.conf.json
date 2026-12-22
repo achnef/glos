@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Głos",
+  "productName": "Glosay",
   "version": "0.2.0",
   "identifier": "app.glos.desktop",
   "build": {
@@ -15,7 +15,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Głos",
+        "title": "Glosay",
         "url": "index.html",
         "width": 1100,
         "height": 760,
@@ -26,7 +26,7 @@
       },
       {
         "label": "pill",
-        "title": "Głos pill",
+        "title": "Glosay pill",
         "url": "pill.html",
         "width": 460,
         "height": 72,
@@ -63,14 +63,16 @@
       "wix": {
         "language": [
           "pl-PL"
-        ]
+        ],
+        "upgradeCode": "79480020-9fd0-569f-8d60-cb043b7323e3"
       },
       "nsis": {
         "languages": [
           "Polish",
           "English"
         ],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": false,
+        "installerHooks": "windows/hooks.nsh"
       }
     },
     "externalBin": [

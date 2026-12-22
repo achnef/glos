@@ -13,7 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableIntStateOf
 
-/** The Głos app: home dashboard, dictionary, styles and settings. Dictation itself happens in the bubble. */
+/** The Glosay app: home dashboard, dictionary, styles and settings. Dictation itself happens in the bubble. */
 class MainActivity : ComponentActivity() {
     private val tick = mutableIntStateOf(0)
     lateinit var prefs: Prefs
@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
     fun keyboardActive(): Boolean =
         Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.startsWith("$packageName/") == true
 
-    /** Głos is switched on in the keyboard list (it may still not be the keyboard in use). */
+    /** Glosay is switched on in the keyboard list (it may still not be the keyboard in use). */
     fun keyboardEnabled(): Boolean =
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).enabledInputMethodList.any { it.packageName == packageName }
 

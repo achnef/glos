@@ -7,16 +7,16 @@ import SwiftUI
 // MARK: - Look
 
 extension Color {
-    // All colours come from the Głos design tokens (design/tokens.json → GlosCore/DesignTokens.swift).
+    // All colours come from the Glosay design tokens (design/tokens.json → GlosCore/DesignTokens.swift).
     static let glosBlue = Color(DesignTokens.Colors.listen)
     static let glosDeep = Color(DesignTokens.Colors.listenDeep)
     /// Warm off-white page (near-black in dark mode).
     static let paper = Color(DesignTokens.Colors.surface)
     /// Cards on the page.
     static let sheet = Color(DesignTokens.Colors.surfaceRaised)
-    /// Głos cobalt, soft: tiles, avatars and sample boxes.
+    /// Glosay cobalt, soft: tiles, avatars and sample boxes.
     static let accentSoft = Color(DesignTokens.Colors.brandSoft)
-    /// Głos cobalt for active days.
+    /// Glosay cobalt for active days.
     static let accentSoftStrong = Color(DesignTokens.Colors.listen)
     static let success = Color(DesignTokens.Colors.success)
     static let record = Color(DesignTokens.Colors.record)
@@ -232,10 +232,10 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("Mikrofon gotowy", "Microphone ready")).font(.headline)
                     Text(Shared.sessionMinutes <= 0
-                         ? L("Przytrzymaj mikrofon na klawiaturze Głos w dowolnej aplikacji. Działa, dopóki go nie wyłączysz.",
-                             "Hold the mic on the Głos keyboard in any app. Stays on until you turn it off.")
-                         : L("Przytrzymaj mikrofon na klawiaturze Głos w dowolnej aplikacji. Wyłączy się po \(Shared.sessionMinutes) min bez dyktowania.",
-                             "Hold the mic on the Głos keyboard in any app. Turns off after \(Shared.sessionMinutes) min without dictation."))
+                         ? L("Przytrzymaj mikrofon na klawiaturze Głosay w dowolnej aplikacji. Działa, dopóki go nie wyłączysz.",
+                             "Hold the mic on the Glosay keyboard in any app. Stays on until you turn it off.")
+                         : L("Przytrzymaj mikrofon na klawiaturze Głosay w dowolnej aplikacji. Wyłączy się po \(Shared.sessionMinutes) min bez dyktowania.",
+                             "Hold the mic on the Glosay keyboard in any app. Turns off after \(Shared.sessionMinutes) min without dictation."))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -245,8 +245,8 @@ struct HomeView: View {
         } else {
             VStack(spacing: 14) {
                 Text(L("Włącz mikrofon", "Start a session")).font(.display(32)).multilineTextAlignment(.center)
-                Text(L("iPhone nie pozwala klawiaturom używać mikrofonu, więc słucha aplikacja Głos. Włącz sesję i dyktuj w dowolnej aplikacji.",
-                       "iPhone doesn’t let keyboards use the microphone, so the Głos app listens. Start a session, then dictate in any app."))
+                Text(L("iPhone nie pozwala klawiaturom używać mikrofonu, więc słucha aplikacja Głosay. Włącz sesję i dyktuj w dowolnej aplikacji.",
+                       "iPhone doesn’t let keyboards use the microphone, so the Glosay app listens. Start a session, then dictate in any app."))
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 if let err = session.lastError { Text(err).font(.subheadline).foregroundStyle(Color.recordInk).multilineTextAlignment(.center) }
                 Button(L("Włącz", "Start"), action: start).buttonStyle(PillButtonStyle(main: true))
@@ -270,7 +270,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L("Dokończ konfigurację", "Finish setup")).font(.display(24))
             SetupRow(n: 1, title: L("Dodaj klawiaturę i pełny dostęp", "Add the keyboard and Full Access"),
-                     sub: L("Ustawienia → Głos → Klawiatury", "Settings → Głos → Keyboards"), done: false, action: L("Otwórz", "Open")) {
+                     sub: L("Ustawienia → Głosay → Klawiatury", "Settings → Glosay → Keyboards"), done: false, action: L("Otwórz", "Open")) {
                 if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             }
             SetupRow(n: 2, title: L("Zezwól na mikrofon", "Allow the microphone"), sub: L("Tylko gdy trzymasz mikrofon", "Only while you hold the mic"),
@@ -556,7 +556,7 @@ struct MyVoiceView: View {
                 ScrollView {
                     VStack(spacing: 12) {
                         link(.word, "character.book.closed.fill", L("Słownik", "Dictionary"),
-                             count(.word, L("słów", "words")), L("Imiona i nazwy, które Głos ma pisać poprawnie", "Names and terms Głos should spell right"))
+                             count(.word, L("słów", "words")), L("Imiona i nazwy, które Głosay ma pisać poprawnie", "Names and terms Glosay should spell right"))
                         link(.replace, "arrow.left.arrow.right", L("Zamiany", "Replacements"),
                              count(.replace, L("zamian", "replacements")), L("Gdy usłyszy jedno, wpisze drugie", "When it hears one thing, it writes another"))
                         link(.snippet, "scissors", L("Fragmenty", "Snippets"),
@@ -668,9 +668,9 @@ struct EntriesView: View {
 
     private var hint: String {
         switch kind {
-        case .word: return L("Imiona, nazwy i terminy. Głos zapisze je poprawnie i odmieni: Kowalczyk → Kowalczyka.", "Names, brands and terms. Głos spells them right in every form.")
-        case .replace: return L("Gdy Głos usłyszy pierwsze, wpisze drugie. Np. „glos” → „Głos”.", "When Głos hears the first, it writes the second.")
-        case .snippet: return L("Powiedz krótką frazę, a Głos wstawi cały tekst. Np. „mój adres”.", "Say a short phrase and Głos inserts the full text.")
+        case .word: return L("Imiona, nazwy i terminy. Głosay zapisze je poprawnie i odmieni: Kowalczyk → Kowalczyka.", "Names, brands and terms. Glosay spells them right in every form.")
+        case .replace: return L("Gdy Głosay usłyszy pierwsze, wpisze drugie. Np. „glosay” → „Głosay”.", "When Glosay hears the first, it writes the second.")
+        case .snippet: return L("Powiedz krótką frazę, a Głosay wstawi cały tekst. Np. „mój adres”.", "Say a short phrase and Glosay inserts the full text.")
         }
     }
 }
@@ -798,8 +798,8 @@ struct SettingsView: View {
                         }
                         .onChange(of: language) { v in Shared.language = v; model.pushSettings() }
                     } header: { Text(L("Języki, którymi mówisz", "Languages you speak")) } footer: {
-                        Text(L("Głos sam rozpoznaje, w którym języku mówisz, i uczy się, którego używasz najczęściej. Nie musisz niczego przełączać.",
-                               "Głos detects which language you speak and learns which one you use most. You don't need to switch anything."))
+                        Text(L("Głosay sam rozpoznaje, w którym języku mówisz, i uczy się, którego używasz najczęściej. Nie musisz niczego przełączać.",
+                               "Glosay detects which language you speak and learns which one you use most. You don't need to switch anything."))
                     }
                     .listRowBackground(Color.sheet)
                     Section {
@@ -812,8 +812,8 @@ struct SettingsView: View {
                         }
                         .onChange(of: sessionMinutes) { Shared.sessionMinutes = $0 }
                     } header: { Text(L("Sesja dyktowania", "Dictation session")) } footer: {
-                        Text(L("Po tym czasie bez dyktowania mikrofon wyłącza się sam, żeby oszczędzać baterię. „Do wyłączenia” = otwierasz aplikację tylko po restarcie telefonu; wyłączysz ją z ekranu blokady. Po rozmowie lub Siri Głos wraca sam.",
-                               "After this long without dictating, the mic turns off to save battery. \"Until I turn it off\" means you only open the app after restarting the phone; turn it off from the Lock Screen. Głos comes back by itself after calls or Siri."))
+                        Text(L("Po tym czasie bez dyktowania mikrofon wyłącza się sam, żeby oszczędzać baterię. „Do wyłączenia” = otwierasz aplikację tylko po restarcie telefonu; wyłączysz ją z ekranu blokady. Po rozmowie lub Siri Głosay wraca sam.",
+                               "After this long without dictating, the mic turns off to save battery. \"Until I turn it off\" means you only open the app after restarting the phone; turn it off from the Lock Screen. Glosay comes back by itself after calls or Siri."))
                     }
                     .listRowBackground(Color.sheet)
                     Section {
@@ -821,8 +821,8 @@ struct SettingsView: View {
                             .tint(.success)
                             .onChange(of: speechHints) { Shared.speechHints = $0 }
                     } footer: {
-                        Text(L("Włączone: rozpoznawanie mowy dostaje Twoje słowa ze słownika jako podpowiedzi. Jeśli Głos często źle słyszy zwykłe słowa, wyłącz i porównaj. Słownik i tak poprawia pisownię przy porządkowaniu tekstu.",
-                               "On: speech recognition gets your dictionary words as hints. If Głos often mishears ordinary words, turn this off and compare. The dictionary still fixes spelling during clean-up."))
+                        Text(L("Włączone: rozpoznawanie mowy dostaje Twoje słowa ze słownika jako podpowiedzi. Jeśli Głosay często źle słyszy zwykłe słowa, wyłącz i porównaj. Słownik i tak poprawia pisownię przy porządkowaniu tekstu.",
+                               "On: speech recognition gets your dictionary words as hints. If Glosay often mishears ordinary words, turn this off and compare. The dictionary still fixes spelling during clean-up."))
                     }
                     .listRowBackground(Color.sheet)
                     Section {
@@ -831,8 +831,8 @@ struct SettingsView: View {
                             .onChange(of: saveHistory) { Shared.saveHistory = $0 }
                         Button(L("Wyczyść historię", "Clear history"), role: .destructive) { confirmClear = true }
                     } header: { Text(L("Prywatność", "Privacy")) } footer: {
-                        Text(L("Twój głos przetwarza Głos Cloud na serwerach w UE (Mistral). Głos nigdy nie zapisuje nagrań; Mistral może je przechowywać do 30 dni wyłącznie w celu wykrywania nadużyć, nigdy do trenowania. Notatki synchronizują się z kontem, gdy jesteś zalogowany.",
-                               "Your voice is processed by Głos Cloud on EU servers (Mistral). Głos never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account when you are signed in."))
+                        Text(L("Twój głos przetwarza Głosay Cloud na serwerach w UE (Mistral). Głosay nigdy nie zapisuje nagrań; Mistral może je przechowywać do 30 dni wyłącznie w celu wykrywania nadużyć, nigdy do trenowania. Notatki synchronizują się z kontem, gdy jesteś zalogowany.",
+                               "Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account when you are signed in."))
                     }
                     .listRowBackground(Color.sheet)
                     Section(L("Kod bety i serwer", "Beta code and server")) {
@@ -938,7 +938,7 @@ struct LoginSheet: View {
                     if mode == 0 {
                         SecureField(L("Hasło (min. 8 znaków)", "Password (8+ characters)"), text: $password).textContentType(.password)
                     } else if codeSent {
-                        Text(L("Kliknij link w e-mailu (na dowolnym urządzeniu). Głos zaloguje Cię sam.", "Tap the link in the email (on any device). Głos signs you in by itself."))
+                        Text(L("Kliknij link w e-mailu (na dowolnym urządzeniu). Głosay zaloguje Cię sam.", "Tap the link in the email (on any device). Glosay signs you in by itself."))
                             .font(.footnote).foregroundStyle(.secondary)
                             .task {
                                 // Signs in by itself as soon as the link is tapped.

@@ -332,7 +332,7 @@ pub fn whisper_prompt(dict: &[DictEntry], language: &str) -> String {
     }
 }
 
-/// The rewrite instructions for a mode (used locally and sent to Głos Cloud's one-request dictation).
+/// The rewrite instructions for a mode (used locally and sent to Glosay Cloud's one-request dictation).
 /// Added only when the person speaks a language other than Polish and English, so Polish and
 /// English dictations keep the shorter (faster) instructions.
 /// Added when the person speaks Arabic.

@@ -1,7 +1,7 @@
 import Foundation
 import GlosCore
 
-/// Dictation done entirely inside the keyboard: audio from `WebMic`, words from Głos Cloud
+/// Dictation done entirely inside the keyboard: audio from `WebMic`, words from Glosay Cloud
 /// (streamed while you speak when streaming is on), text inserted right where you are typing.
 @MainActor
 final class InPlaceDictation {

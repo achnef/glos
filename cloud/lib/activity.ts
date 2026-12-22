@@ -1,4 +1,4 @@
-// Who uses Głos and how much, for the admin page. Only counts and account details (email, dates,
+// Who uses Glosay and how much, for the admin page. Only counts and account details (email, dates,
 // platform) are recorded, never audio or text. Everything here fails silently: statistics must
 // never slow down or block dictation.
 import { key, pipe, redis } from "./redis.js";

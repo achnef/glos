@@ -22,17 +22,17 @@ pub struct Settings {
     pub command_hotkey: String,
     /// Opens the compare view for the last dictation.
     pub compare_hotkey: String,
-    /// "cloud": Głos Cloud (EU, Mistral), nothing to download. "private": everything on this computer.
+    /// "cloud": Glosay Cloud (EU, Mistral), nothing to download. "private": everything on this computer.
     pub engine: String,
-    /// Głos Cloud address, e.g. https://glos-topaz.vercel.app/v1
+    /// Glosay Cloud address, e.g. https://glos-topaz.vercel.app/v1
     pub cloud_url: String,
-    /// Access code for Głos Cloud (beta). Later replaced by a signed-in account.
+    /// Access code for Glosay Cloud (beta). Later replaced by a signed-in account.
     pub cloud_code: String,
     /// Speech model id for private mode (see models.rs).
     pub speech_model: String,
     /// Use an AI model for the rewrite step (punctuation, styles, command mode).
     pub llm_enabled: bool,
-    /// "builtin": the engine shipped inside Głos (no install). "custom": an OpenAI-compatible server
+    /// "builtin": the engine shipped inside Glosay (no install). "custom": an OpenAI-compatible server
     /// such as Ollama or LM Studio, configured below.
     pub rewrite_provider: String,
     /// Built-in rewrite model id (see models.rs).

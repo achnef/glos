@@ -1,4 +1,4 @@
-# Releasing Głos
+# Releasing Glosay
 
 One version tag builds everything:
 
@@ -10,13 +10,13 @@ git tag v0.2.0 && git push origin v0.2.0
 | --- | --- | --- |
 | **Build** | Windows `.exe`/`.msi`, macOS `.dmg` | GitHub Release (public, linked from the website) |
 | **Android release** | Signed `.aab` and `.apk` | Google Play (internal testing) + `.apk` on the GitHub Release |
-| **iOS TestFlight** | iPhone + iPad app with the Głos keyboard | TestFlight |
+| **iOS TestFlight** | iPhone + iPad app with the Glosay keyboard | TestFlight |
 
 **Build (Windows and Mac) also publishes by itself** on every merge to `main` that changes the desktop app:
 a new public release `v<major>.<minor>.<run number>` (major and minor from `src-tauri/tauri.conf.json`), made the
 "latest" release only after both installers have uploaded. Direct links that always download the newest installer:
-`https://github.com/achnef/glos/releases/latest/download/Glos-Windows.exe` (or `Glos-Windows.msi`, `Glos-Mac.dmg`),
-and for Android `https://github.com/achnef/glos/releases/download/android-latest/Glos-Android.apk`.
+`https://github.com/achnef/glos/releases/latest/download/Glosay-Windows.exe` (or `Glosay-Windows.msi`, `Glosay-Mac.dmg`),
+and for Android `https://github.com/achnef/glos/releases/download/android-latest/Glosay-Android.apk`.
 
 **Android release also runs by itself** on every merge to `main` that changes `mobile/android/` (signed `.apk` in the run's artifacts; Google Play internal testing once `PLAY_SERVICE_ACCOUNT_JSON` is set).
 
@@ -50,8 +50,8 @@ Secrets:
 
 **Play Console** (play.google.com/console, $25 account):
 
-1. **Create app** → name *Głos*, app, free.
-2. Run **Android release** once by hand, download `Glos-Android.aab` from the run's artifacts,
+1. **Create app** → name *Glosay*, app, free.
+2. Run **Android release** once by hand, download `Glosay-Android.aab` from the run's artifacts,
    then **Testing → Internal testing → Create new release** and upload it by hand. (Google requires the
    very first upload to be manual.)
 3. Fill in **App content**: privacy policy URL, data safety (audio sent to EU servers for transcription,
@@ -68,11 +68,11 @@ In **developer.apple.com** (Certificates, Identifiers & Profiles):
 
 1. **Identifiers → App Groups → +** → `group.app.glos`.
 2. **Identifiers → App IDs → +** → `app.glos` (enable *App Groups*, tick `group.app.glos`) and
-   `app.glos.keyboard` and `app.glos.share` (the "Transcribe with Głos" share extension), both with the same App Group.
+   `app.glos.keyboard` and `app.glos.share` (the "Transcribe with Glosay" share extension), both with the same App Group.
 
 In **appstoreconnect.apple.com**:
 
-3. **Apps → + → New App** → iOS, name *Głos*, bundle ID `app.glos`, SKU `glos`.
+3. **Apps → + → New App** → iOS, name *Glosay* (in Polish: *Głosay*), bundle ID `app.glos`, SKU `glos`.
 4. **Users and Access → Integrations → App Store Connect API → +** → role *App Manager*.
    Download the `.p8` key (only once!) and note the **Key ID** and **Issuer ID**.
 

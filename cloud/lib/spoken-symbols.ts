@@ -1,5 +1,5 @@
 /**
- * Spoken symbols: say a symbol's name and Głos writes the symbol, in every app language.
+ * Spoken symbols: say a symbol's name and Glosay writes the symbol, in every app language.
  * - "hashtag summer" → "#summer" (Instagram, Facebook, TikTok, X); a loose "# summer" too.
  * - "open bracket" → "[", "asterisk" → "*", "znak zapytania" → "?", "user underscore name" → "user_name"…
  * - Only next to numbers: "50 procent" → "50%", "2 plus 2 equals 4" → "2 + 2 = 4" (so "plus minus" stays).

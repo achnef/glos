@@ -220,7 +220,7 @@ public enum TextRules {
     }
 }
 
-/// The app's text language: the phone's language when Głos has it, otherwise English.
+/// The app's text language: the phone's language when Glosay has it, otherwise English.
 public let uiLanguage: String = {
     let code = String((Locale.preferredLanguages.first ?? "en").prefix(2)).lowercased()
     return UIText.languages.contains(code) ? code : "en"

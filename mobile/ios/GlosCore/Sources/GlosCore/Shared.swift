@@ -1,6 +1,6 @@
 import Foundation
 
-/// Settings and messages shared between the Głos app and the Głos keyboard (App Group).
+/// Settings and messages shared between the Glosay app and the Glosay keyboard (App Group).
 public enum Shared {
     public static let group = "group.app.glos"
     public static let defaults: UserDefaults = UserDefaults(suiteName: group) ?? .standard

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Streaming dictation: sends the microphone to Mistral's realtime model while the person speaks,
-/// so the text is ready when they let go. Głos Cloud hands out a key that lasts about a minute
+/// so the text is ready when they let go. Glosay Cloud hands out a key that lasts about a minute
 /// (`CloudClient.realtimeTicket`); the real API key never reaches the phone.
 /// Anything unexpected marks the stream as failed and the app uses the normal one-request dictation.
 public final class RealtimeStream: @unchecked Sendable {

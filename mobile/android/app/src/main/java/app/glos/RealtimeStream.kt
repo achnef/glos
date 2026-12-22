@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Streaming dictation: sends the microphone to Mistral's realtime model while the person speaks,
- * so the text is ready when they let go. Głos Cloud hands out a key that lasts about a minute;
+ * so the text is ready when they let go. Glosay Cloud hands out a key that lasts about a minute;
  * the real API key never reaches the phone. Anything unexpected marks the stream as failed and
  * the keyboard uses the normal one-request dictation.
  */

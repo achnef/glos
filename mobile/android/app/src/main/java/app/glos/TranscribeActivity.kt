@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.sp
 import java.util.UUID
 
 /**
- * "Transcribe with Głos" in the share sheet: a voice message (WhatsApp, Telegram, Signal), a recording, an
+ * "Transcribe with Glosay" in the share sheet: a voice message (WhatsApp, Telegram, Signal), a recording, an
  * audio file or a video (its sound) becomes text, with a readable clean-up, translation, Copy and Save to Notes. Nothing is kept on the server.
  */
 class TranscribeActivity : ComponentActivity() {
@@ -105,7 +105,7 @@ class TranscribeActivity : ComponentActivity() {
     private fun startLink(link: String) {
         val account = Account(this)
         if (!account.ready()) {
-            phase = Phase.Failed(t("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first."))
+            phase = Phase.Failed(t("Najpierw zaloguj się w aplikacji Głosay.", "Sign in to the Glosay app first."))
             return
         }
         Thread {
@@ -125,7 +125,7 @@ class TranscribeActivity : ComponentActivity() {
                     else -> message(e)
                 })
             } catch (_: Exception) {
-                Phase.Failed(t("Głos Cloud nie odpowiedział. Spróbuj ponownie.", "Głos Cloud didn’t respond. Try again."))
+                Phase.Failed(t("Głosay Cloud nie odpowiedział. Spróbuj ponownie.", "Glosay Cloud didn’t respond. Try again."))
             }
             main.post { phase = next }
         }.start()
@@ -134,7 +134,7 @@ class TranscribeActivity : ComponentActivity() {
     private fun start(uri: Uri) {
         val account = Account(this)
         if (!account.ready()) {
-            phase = Phase.Failed(t("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first."))
+            phase = Phase.Failed(t("Najpierw zaloguj się w aplikacji Głosay.", "Sign in to the Glosay app first."))
             return
         }
         Thread {
@@ -185,15 +185,15 @@ class TranscribeActivity : ComponentActivity() {
     }
 
     private fun message(e: CloudError): String = when (e.kind) {
-        CloudError.Kind.NO_CODE, CloudError.Kind.BAD_CODE -> t("Najpierw zaloguj się w aplikacji Głos.", "Sign in to the Głos app first.")
+        CloudError.Kind.NO_CODE, CloudError.Kind.BAD_CODE -> t("Najpierw zaloguj się w aplikacji Głosay.", "Sign in to the Glosay app first.")
         CloudError.Kind.TOO_LONG -> t("To nagranie jest za długie (do około 30 minut wiadomości głosowej).", "This recording is too long (up to about 30 minutes of voice message).")
         CloudError.Kind.LIMIT -> CloudClient.shortfall(e)?.let { (est, left) ->
             t("To nagranie ma około $est słów, a zostało Ci $left.", "This recording is about $est words, but you have $left words left.")
-        } ?: t("Limit słów wykorzystany. Szczegóły w aplikacji Głos.", "Word limit reached. Details in the Głos app.")
+        } ?: t("Limit słów wykorzystany. Szczegóły w aplikacji Głosay.", "Word limit reached. Details in the Glosay app.")
         CloudError.Kind.NETWORK -> t("Brak połączenia z internetem.", "No internet connection.")
         CloudError.Kind.SERVER ->
             if (e.message?.endsWith("415") == true) t("Tego formatu nie da się przepisać.", "This format can’t be transcribed.")
-            else t("Głos Cloud nie odpowiedział. Spróbuj ponownie.", "Głos Cloud didn’t respond. Try again.")
+            else t("Głosay Cloud nie odpowiedział. Spróbuj ponownie.", "Glosay Cloud didn’t respond. Try again.")
     }
 
     private fun translate(lang: String) {
@@ -213,7 +213,7 @@ class TranscribeActivity : ComponentActivity() {
     }
 
     private fun copy() {
-        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Głos", shown))
+        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Glosay", shown))
         // Android 13+ shows its own "Copied" note.
         if (Build.VERSION.SDK_INT < 33) toast(t("Skopiowano", "Copied"))
     }

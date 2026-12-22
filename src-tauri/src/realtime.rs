@@ -1,7 +1,7 @@
 //! Streaming dictation: the microphone goes to Mistral's realtime model (EU) while the person speaks,
-//! so the words are ready when they let go. Głos Cloud hands out a key that lasts about a minute;
+//! so the words are ready when they let go. Glosay Cloud hands out a key that lasts about a minute;
 //! the real API key never reaches this computer. Anything unexpected marks the stream as failed and
-//! Głos uses the normal one-request dictation instead.
+//! Glosay uses the normal one-request dictation instead.
 
 use base64::Engine as _;
 use serde_json::{json, Value};

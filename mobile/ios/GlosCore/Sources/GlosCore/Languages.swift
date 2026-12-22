@@ -1,6 +1,6 @@
 import Foundation
 
-/// Automatic language: people say once which languages they speak, and Głos learns which one they use most.
+/// Automatic language: people say once which languages they speak, and Glosay learns which one they use most.
 /// The speech model then gets that main language as a hint ("expect Polish"), which keeps names like
 /// "Bydgoszcz" Polish, while the other spoken languages still come through when clearly spoken.
 public enum Languages {

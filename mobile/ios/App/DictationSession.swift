@@ -4,7 +4,7 @@ import GlosCore
 import Speech
 import UIKit
 
-/// Keeps the microphone ready while you use other apps, so the Głos keyboard can dictate.
+/// Keeps the microphone ready while you use other apps, so the Glosay keyboard can dictate.
 /// iOS does not let keyboards use the microphone; the app listens for the keyboard instead.
 /// iOS only lets an app turn the microphone on while it is open, so the session must be started
 /// in the app once; after that it keeps running (and comes back after calls or Siri) until it ends.
@@ -217,7 +217,7 @@ final class DictationSession: ObservableObject {
     /// Bumped for every new dictation, so late answers from an older one are ignored.
     private var liveGen = 0
 
-    /// Streaming dictation (when Głos Cloud has it switched on): audio goes to Mistral while you speak.
+    /// Streaming dictation (when Glosay Cloud has it switched on): audio goes to Mistral while you speak.
     private var stream: RealtimeStream?
     private var streamSent = 0
     private var lastStreamPost = Date.distantPast
@@ -325,7 +325,7 @@ final class DictationSession: ObservableObject {
     private var lastCaptionPost = Date.distantPast
 
     /// Word-by-word preview while the person speaks. Runs only on the phone (never sends audio to Apple);
-    /// the final text still comes from Głos Cloud. Skipped when on-device recognition isn't available.
+    /// the final text still comes from Glosay Cloud. Skipped when on-device recognition isn't available.
     private func startCaption() {
         guard SFSpeechRecognizer.authorizationStatus() == .authorized else { return }
         let regions = ["pl": "pl-PL", "en": "en-US", "uk": "uk-UA", "cs": "cs-CZ", "sk": "sk-SK", "de": "de-DE",

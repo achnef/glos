@@ -6,7 +6,7 @@ import { grossPln, planChanges, quarterKey, type RcEvent } from "./plans.js";
 // RevenueCat calls this when someone subscribes, renews, cancels or their plan ends — on iPhone,
 // Android or the website. It sets the account's plan to "plus" until the paid time ends (plus 3 days).
 // Set the same secret in RevenueCat (Integrations → Webhooks → Authorization header) and in Vercel
-// as REVENUECAT_WEBHOOK_AUTH. In RevenueCat the apps log in with the Głos account id, so
+// as REVENUECAT_WEBHOOK_AUTH. In RevenueCat the apps log in with the Glosay account id, so
 // app_user_id is the account.
 export async function revenuecatWebhook(req: Request): Promise<Response> {
   const secret = process.env.REVENUECAT_WEBHOOK_AUTH;

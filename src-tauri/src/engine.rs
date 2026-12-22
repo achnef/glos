@@ -1,5 +1,5 @@
 //! Built-in rewrite engine: a llama.cpp `llama-server` shipped inside the app as a sidecar.
-//! It listens on 127.0.0.1 only, on a random free port, and is stopped when Głos quits.
+//! It listens on 127.0.0.1 only, on a random free port, and is stopped when Glosay quits.
 //! Nobody has to install Ollama or anything else.
 
 use std::net::TcpListener;

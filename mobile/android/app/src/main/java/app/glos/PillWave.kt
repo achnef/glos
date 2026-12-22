@@ -8,7 +8,7 @@ import android.view.View
 
 /**
  * The sound wave in the listening pill: the newest microphone levels scroll from right to left.
- * While Głos writes, the bars sweep gently instead. Same look on every Głos device.
+ * While Glosay writes, the bars sweep gently instead. Same look on every Glosay device.
  */
 class PillWave(context: Context) : View(context) {
     private val dp = resources.displayMetrics.density

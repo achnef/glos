@@ -57,22 +57,26 @@ jobs:
       - name: Rename outputs
         run: |
           mkdir -p out
-          cp mobile/android/app/build/outputs/bundle/release/app-release.aab out/Glos-Android.aab
-          cp mobile/android/app/build/outputs/apk/release/app-release.apk out/Glos-Android.apk
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab out/Glosay-Android.aab
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk out/Glosay-Android.apk
+          # The old name too, so links shared before the rename keep working.
+          cp out/Glosay-Android.apk out/Glos-Android.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Glos-Android-release
+          name: Glosay-Android-release
           path: out/*
 
       - name: Attach APK to the GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: out/Glos-Android.apk
+          files: |
+            out/Glosay-Android.apk
+            out/Glos-Android.apk
 
       # One fixed link that always has the newest tester build:
-      # https://github.com/achnef/glos/releases/download/android-latest/Glos-Android.apk
+      # https://github.com/achnef/glos/releases/download/android-latest/Glosay-Android.apk
       - name: Publish the newest build to the android-latest link
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -80,10 +84,12 @@ jobs:
           tag_name: android-latest
           target_commitish: ${{ github.sha }}
           name: Android (newest tester build)
-          body: "The newest Głos for Android from main. Install the APK; it updates the previous one."
+          body: "The newest Glosay for Android from main. Install the APK; it updates the previous one."
           prerelease: true
           make_latest: false
-          files: out/Glos-Android.apk
+          files: |
+            out/Glosay-Android.apk
+            out/Glos-Android.apk
 
       - name: Upload to Google Play
         env:
@@ -93,6 +99,6 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.glos
-          releaseFiles: out/Glos-Android.aab
+          releaseFiles: out/Glosay-Android.aab
           track: ${{ github.event.inputs.track || 'internal' }}
           status: ${{ (github.event.inputs.track || 'internal') == 'production' && 'completed' || 'draft' }}

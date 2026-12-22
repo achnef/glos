@@ -12,7 +12,7 @@ struct GlosWidgets: WidgetBundle {
 
 private let cobalt = Color(DesignTokens.Colors.listen)
 
-/// "Głos is ready" on the Lock Screen and in the Dynamic Island, with an End button.
+/// "Glosay is ready" on the Lock Screen and in the Dynamic Island, with an End button.
 struct SessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GlosSessionAttributes.self) { _ in
@@ -23,8 +23,8 @@ struct SessionLiveActivity: Widget {
                     .frame(width: 40, height: 40)
                     .background(cobalt, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Głos jest gotowy", "Głos is ready")).font(.headline)
-                    Text(L("Przytrzymaj mikrofon na klawiaturze Głos", "Hold the mic on the Głos keyboard"))
+                    Text(L("Głosay jest gotowy", "Glosay is ready")).font(.headline)
+                    Text(L("Przytrzymaj mikrofon na klawiaturze Głosay", "Hold the mic on the Glosay keyboard"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
@@ -42,19 +42,19 @@ struct SessionLiveActivity: Widget {
                     Image(systemName: "mic.fill").foregroundStyle(cobalt).font(.title2)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(L("Głos jest gotowy", "Głos is ready")).font(.headline)
+                    Text(L("Głosay jest gotowy", "Glosay is ready")).font(.headline)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Button(intent: EndSessionIntent()) {
                         Image(systemName: "xmark.circle.fill").font(.title2)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(L("Wyłącz Głos", "Turn off Głos"))
+                    .accessibilityLabel(L("Wyłącz Głosay", "Turn off Glosay"))
                 }
             } compactLeading: {
                 Image(systemName: "mic.fill").foregroundStyle(cobalt)
             } compactTrailing: {
-                Text("Głos").font(.caption2.weight(.semibold))
+                Text(L("Głosay", "Glosay")).font(.caption2.weight(.semibold))
             } minimal: {
                 Image(systemName: "mic.fill").foregroundStyle(cobalt)
             }

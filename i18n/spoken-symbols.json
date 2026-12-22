@@ -1,6 +1,6 @@
 {
   "_about": [
-    "Spoken symbols: say the name of a symbol and Głos writes the symbol. Same rules on the server, iPhone, Android and desktop.",
+    "Spoken symbols: say the name of a symbol and Glosay writes the symbol. Same rules on the server, iPhone, Android and desktop.",
     "After editing, run: node scripts/spoken-symbols.mjs (writes the code for each platform; tests run there too).",
     "Rows run top to bottom, so longer phrases that start like a shorter one go first (square brackets before round ones).",
     "class: open = sticks to the next word, close = sticks to the word before, join = sticks to both, space = stands alone.",

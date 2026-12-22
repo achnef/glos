@@ -1,4 +1,4 @@
-// Shared helpers for Głos Cloud. Content (audio, text) is never logged or stored.
+// Shared helpers for Glosay Cloud. Content (audio, text) is never logged or stored.
 
 export const MISTRAL = "https://api.mistral.ai/v1";
 

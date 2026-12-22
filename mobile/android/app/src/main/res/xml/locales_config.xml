@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App languages people can pick in Android Settings → Apps → Głos → Language. -->
+<!-- App languages people can pick in Android Settings → Apps → Glosay → Language. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="pl" />
     <locale android:name="en" />

@@ -13,7 +13,7 @@ const MAX_TEXT = 40_000;
 const PIECE = { maxTokens: 2500, timeoutMs: 40_000 };
 
 // OpenAI-compatible speech-to-text: multipart "file" (+ optional "language", "prompt").
-// With source=shared it handles a voice message or recording shared to Głos (see sharedAudio below).
+// With source=shared it handles a voice message or recording shared to Glosay (see sharedAudio below).
 // It lives in this function because the Vercel plan allows at most 12 functions.
 export async function POST(req: Request): Promise<Response> {
   const caller = await authorize(req);
