@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foreignByWords, offTarget, parseLanguages, retryLanguage } from "../lib/language-guard.ts";
+import { foreignByWords, languageByWords, offTarget, parseLanguages, retryLanguage, translated } from "../lib/language-guard.ts";
 
 const plEnFr = ["pl", "en", "fr"];
 
@@ -91,4 +91,31 @@ test("real Polish or English with no guess is not flagged", () => {
   assert.equal(offTarget("Hi, I will be there in ten minutes, thanks for waiting", null, ["pl", "en"]), false);
   // A mixed Polish-English sentence is not foreign.
   assert.equal(offTarget("Wyślij mi ten deck, please, i the numbers na jutro", null, ["pl", "en"]), false);
+});
+
+test("English with a wrong label is kept, not redone in Polish", () => {
+  const en = "Hi, I will be there in ten minutes, thanks for waiting for me";
+  for (const code of ["nl", "de", "cy"]) assert.equal(offTarget(en, code, ["pl", "en"]), false, code);
+  assert.equal(offTarget("Cześć, jestem w domu i nie mam czasu", "cs", ["pl", "en"]), false);
+});
+
+test("English words in a wrong first try beat Polish as the main language", () => {
+  assert.equal(retryLanguage("pl", ["pl", "en"], { text: "please send the vergadering", language: "nl" }), "en");
+  assert.equal(retryLanguage("pl", ["pl", "en"], { text: "Jeshka Pölzer, Vytgos.", language: "de" }), "pl");
+});
+
+test("a clean-up that translated is caught", () => {
+  const en = "um so I think we should move the meeting to Friday because the client is not ready";
+  assert.equal(translated(en, "Myślę, że powinniśmy przenieść spotkanie na piątek, bo klient nie jest gotowy."), true);
+  assert.equal(translated("can you send me the report for this week", "Wyślij mi raport z tego tygodnia."), true);
+  assert.equal(translated("nie mam teraz czasu ale jutro jestem w biurze", "I don't have time now, but I will be in the office tomorrow."), true);
+});
+
+test("a normal clean-up passes, mixed speech too", () => {
+  const en = "um so I think we should move the meeting to Friday because the client is not ready";
+  assert.equal(translated(en, "I think we should move the meeting to Friday because the client is not ready."), false);
+  assert.equal(translated(en, "We should move the meeting to Friday; the client is not ready."), false);
+  assert.equal(translated("yyy nie mam teraz czasu ale jutro jestem w biurze", "Nie mam teraz czasu, ale jutro jestem w biurze."), false);
+  assert.equal(translated("wyślij mi ten deck please i the numbers na jutro", "Wyślij mi ten deck, please, i the numbers na jutro."), false);
+  assert.equal(languageByWords("ok"), null);
 });
