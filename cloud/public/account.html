@@ -269,9 +269,13 @@ document.querySelectorAll("[data-press]").forEach(b => b.onclick = () => {
   if (target.id !== "b-del") $("#account").scrollIntoView(); // the answer appears next to the button
   target.click();
 });
-// The menu closes after a choice, a click outside, or Escape.
+// The menu closes after a choice, a tap elsewhere, scrolling the page, or Escape.
 const menu = $("#menu");
-document.addEventListener("click", e => { if (menu.open && (!menu.contains(e.target) || e.target.closest(".menu-list a, .menu-list button"))) menu.open = false; });
+let menuFrom = 0;
+menu.addEventListener("toggle", () => { menuFrom = scrollY; });
+menu.addEventListener("click", e => { if (e.target.closest(".menu-list a, .menu-list button")) menu.open = false; });
+document.addEventListener("pointerdown", e => { if (!menu.contains(e.target)) menu.open = false; });
+addEventListener("scroll", () => { if (menu.open && Math.abs(scrollY - menuFrom) > 12) menu.open = false; }, { passive: true });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
 // The person's name when they gave one, else the email. The menu also says which account this is.
 function showName(p){

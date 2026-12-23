@@ -154,9 +154,13 @@ async function api(q, opt = {}) {
 $("#b-google").onclick = async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $("#gate-note").textContent = "Sign-in failed: " + (e.code || e.message); $("#gate-note").className = "note err"; }
 };
-// The menu closes after a choice, a click outside, or Escape.
+// The menu closes after a choice, a tap elsewhere, scrolling the page, or Escape.
 const menu = $("#menu");
-document.addEventListener("click", e => { if (menu.open && (!menu.contains(e.target) || e.target.closest(".menu-list a, .menu-list button"))) menu.open = false; });
+let menuFrom = 0;
+menu.addEventListener("toggle", () => { menuFrom = scrollY; });
+menu.addEventListener("click", e => { if (e.target.closest(".menu-list a, .menu-list button")) menu.open = false; });
+document.addEventListener("pointerdown", e => { if (!menu.contains(e.target)) menu.open = false; });
+addEventListener("scroll", () => { if (menu.open && Math.abs(scrollY - menuFrom) > 12) menu.open = false; }, { passive: true });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
 $("#b-out").onclick = async () => { try { localStorage.removeItem("glos-in"); } catch {} await signOut(auth); location.reload(); };
 
