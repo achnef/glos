@@ -151,3 +151,16 @@ table.t tbody tr:last-child > * { border-bottom: 0; }
 /* Logo: the middle bar is the cobalt "voice" bar, as on the website. */
 .mark i:nth-child(2) { background: var(--listen); }
 @media (prefers-color-scheme: dark) { .mark i:nth-child(2) { background: #3355ff; } }
+
+/* Account menu */
+.menu { position: relative; }
+.menu summary { list-style: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--line-strong); border-radius: 50%; cursor: pointer; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary:hover { background: var(--surface-sunken); }
+.menu summary svg { width: 18px; height: 18px; }
+.menu-list { position: absolute; right: 0; top: 46px; z-index: 20; width: 260px; padding: var(--space-2); background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: 0 20px 40px -20px rgba(0, 0, 0, .45); }
+.menu-list button { display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; padding: 9px 12px; border-radius: var(--radius-md); cursor: pointer; }
+.menu-list button:hover:not(:disabled) { background: var(--surface-sunken); }
+.menu-list button:disabled { opacity: .5; }
+.menu-list button.red { color: var(--record); }
+.menu-list hr { border: 0; border-top: 1px solid var(--line); margin: 6px 12px; }

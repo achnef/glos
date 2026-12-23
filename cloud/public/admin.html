@@ -62,16 +62,21 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
 .ok{color:var(--ok);font-weight:600}.bad{color:var(--red);font-weight:600}
 .gate{max-width:460px;margin:60px auto;padding:30px}
 @media (max-width:900px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
-@media (max-width:640px){header.top{flex-wrap:wrap;height:auto;row-gap:8px;padding-top:10px;padding-bottom:10px}header.top .right{flex-wrap:wrap;row-gap:8px;min-width:0}}
 </style>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="/"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span>Glosay admin</a>
   <div class="right">
-    <span class="muted small" id="who"></span>
-    <a class="btn ghost" id="b-mine" href="/account.html" style="height:38px">My account</a>
-    <button class="btn ghost hidden" id="b-out" style="height:38px">Sign out</button>
+    <details class="menu hidden" id="menu">
+      <summary aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+      <div class="menu-list">
+        <div class="who" id="who"></div>
+        <a href="/account.html">My account</a>
+        <hr>
+        <button type="button" id="b-out">Sign out</button>
+      </div>
+    </details>
   </div>
 </header>
 
@@ -149,12 +154,20 @@ async function api(q, opt = {}) {
 $("#b-google").onclick = async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { $("#gate-note").textContent = "Sign-in failed: " + (e.code || e.message); $("#gate-note").className = "note err"; }
 };
-$("#b-out").onclick = async () => { await signOut(auth); location.reload(); };
+// The menu closes after a choice, a tap elsewhere, scrolling the page, or Escape.
+const menu = $("#menu");
+let menuFrom = 0;
+menu.addEventListener("toggle", () => { menuFrom = scrollY; });
+menu.addEventListener("click", e => { if (e.target.closest(".menu-list a, .menu-list button")) menu.open = false; });
+document.addEventListener("pointerdown", e => { if (!menu.contains(e.target)) menu.open = false; });
+addEventListener("scroll", () => { if (menu.open && Math.abs(scrollY - menuFrom) > 12) menu.open = false; }, { passive: true });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+$("#b-out").onclick = async () => { try { localStorage.removeItem("glos-in"); } catch {} await signOut(auth); location.reload(); };
 
 onAuthStateChanged(auth, async u => {
   user = u;
   if (!u) { $("#gate").classList.remove("hidden"); $("#main").classList.add("hidden"); return; }
-  $("#who").textContent = u.email || ""; $("#b-out").classList.remove("hidden");
+  $("#who").textContent = u.email || ""; $("#menu").classList.remove("hidden");
   try { await api("?do=system"); }
   catch (e) {
     $("#gate").classList.remove("hidden"); $("#b-google").classList.add("hidden");

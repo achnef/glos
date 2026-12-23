@@ -3,6 +3,7 @@ import GlosCore
 
 /// First name, last name and date of birth. All optional, saved to the account.
 struct DetailsView: View {
+    @EnvironmentObject var model: AppModel
     @State private var firstName = ""
     @State private var lastName = ""
     @State private var hasBirthday = false
@@ -62,6 +63,7 @@ struct DetailsView: View {
         defer { busy = false }
         do {
             try await Account.shared.saveProfile(Profile(firstName: firstName, lastName: lastName, birthday: hasBirthday ? Self.day.string(from: birthday) : ""))
+            model.name = Account.shared.name
             show(L("Zapisano.", "Saved."), failed: false)
         } catch ProfileError.badBirthday {
             show(L("Sprawdź datę urodzenia.", "Check the date of birth."), failed: true)

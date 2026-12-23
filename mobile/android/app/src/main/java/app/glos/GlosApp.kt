@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -55,9 +56,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -788,36 +792,47 @@ private fun AccountSection(a: MainActivity, tick: Int) {
     var syncing by remember { mutableStateOf(false) }
     val signedIn = remember(tick) { a.account.signedIn }
     var details by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var name by remember(tick) { mutableStateOf(a.account.name) }
     var admin by remember(tick) { mutableStateOf(a.account.isAdmin) }
     LaunchedEffect(tick) {
-        if (signedIn) Thread { a.account.planInfo(); val v = a.account.isAdmin; a.main.post { admin = v } }.start()
+        if (signedIn) Thread { a.account.planInfo(); runCatching { a.account.profile() }; val v = a.account.isAdmin; val n = a.account.name; a.main.post { admin = v; name = n } }.start()
     }
     Section {
         Text(t("Konto", "Account"), style = MaterialTheme.typography.titleMedium)
         if (signedIn) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                    Text(a.account.email.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                    Text(name.ifEmpty { a.account.email }.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
                 }
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(a.account.email, style = MaterialTheme.typography.titleSmall)
-                    Text(t("Słownik i style synchronizują się z innymi urządzeniami.", "Dictionary and styles sync with your other devices."),
+                Column(Modifier.padding(horizontal = 12.dp).weight(1f)) {
+                    Text(name.ifEmpty { a.account.email }, style = MaterialTheme.typography.titleSmall)
+                    Text(if (syncing) t("Synchronizuję…", "Syncing…") else t("Słownik i style synchronizują się z innymi urządzeniami.", "Dictionary and styles sync with your other devices."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { syncing = true; a.background { a.account.sync(a.data); a.main.post { syncing = false } } }, enabled = !syncing) {
-                    Text(if (syncing) t("Synchronizuję…", "Syncing…") else t("Synchronizuj", "Sync now"))
+                // Everything about the account in one place. "Admin mode" shows only for owners and admins.
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.Menu, contentDescription = t("Menu", "Menu")) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        @Composable
+                        fun entry(label: String, color: Color = MaterialTheme.colorScheme.onSurface, enabled: Boolean = true, action: () -> Unit) =
+                            DropdownMenuItem(text = { Text(label, color = if (enabled) color else color.copy(alpha = 0.4f)) }, enabled = enabled, onClick = { menu = false; action() })
+                        fun page(part: String = "", page: String = "account.html") = a.startActivity(Account.pageIntent(a.prefs, part, page))
+                        entry(t("Twoje dane", "Your details")) { details = true }
+                        entry(t("Synchronizuj", "Sync now"), enabled = !syncing) { syncing = true; a.background { try { a.account.sync(a.data) } finally { a.main.post { syncing = false } } } }
+                        HorizontalDivider()
+                        entry(t("Kontakt", "Contact us")) { page("#contact") }
+                        entry(t("Pobierz moje dane", "Download my data")) { page("#account") }
+                        entry(t("Konto w przeglądarce", "Manage online")) { page() }
+                        if (admin) {
+                            HorizontalDivider()
+                            entry(t("Tryb administratora", "Admin mode")) { page(page = "admin.html") }
+                        }
+                        HorizontalDivider()
+                        entry(t("Wyloguj", "Sign out")) { a.background { a.account.signOut() } }
+                        entry(t("Usuń konto", "Delete account"), MaterialTheme.colorScheme.error) { page("#delete") }
+                    }
                 }
-                OutlinedButton(onClick = { a.startActivity(Account.pageIntent(a.prefs)) }) { Text(t("Konto w przeglądarce", "Manage online")) }
-            }
-            TextButton(onClick = { details = true }, contentPadding = PaddingValues(0.dp)) { Text(t("Twoje dane", "Your details")) }
-            if (admin) TextButton(onClick = { a.startActivity(Account.pageIntent(a.prefs, page = "admin.html")) }, contentPadding = PaddingValues(0.dp)) {
-                Text(t("Tryb administratora", "Admin mode"))
-            }
-            TextButton(onClick = { a.background { a.account.signOut() } }, contentPadding = PaddingValues(0.dp)) { Text(t("Wyloguj", "Sign out")) }
-            TextButton(onClick = { a.startActivity(Account.pageIntent(a.prefs, "#delete")) }, contentPadding = PaddingValues(0.dp)) {
-                Text(t("Usuń konto", "Delete account"), color = MaterialTheme.colorScheme.error)
             }
         } else {
             Text(t("Zaloguj się, aby słownik i style były na wszystkich Twoich urządzeniach.", "Sign in to keep your dictionary and styles on all your devices."),
@@ -826,7 +841,7 @@ private fun AccountSection(a: MainActivity, tick: Int) {
         }
     }
     if (login) LoginDialog(a) { login = false }
-    if (details) DetailsDialog(a) { details = false }
+    if (details) DetailsDialog(a) { details = false; name = a.account.name }
 }
 
 /** First name, last name and date of birth. All optional, saved to the account. */

@@ -55,7 +55,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
 .danger-zone{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 @media (max-width:860px){.grid{grid-template-columns:1fr}.add{grid-template-columns:1fr}}
 @media (max-width:560px){.three{grid-template-columns:1fr}}
-@media (max-width:640px){header.top{flex-wrap:wrap;height:auto;row-gap:8px;padding-top:10px;padding-bottom:10px}header.top .right{flex-wrap:wrap;row-gap:8px;min-width:0}}
+.card{scroll-margin-top:16px}
 </style>
 </head>
 <body>
@@ -63,8 +63,24 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
   <a class="brand" href="/"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span><span data-brand>Głosay</span></a>
   <div class="right">
     <select class="lang-pick" aria-label="Język / Language"><option value="pl">Polski</option><option value="en">English</option><option value="uk">Українська</option><option value="cs">Čeština</option><option value="sk">Slovenčina</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option></select>
-    <a class="btn ghost hidden" id="b-admin" href="/admin.html" style="height:38px" data-i="adminMode">Tryb administratora</a>
-    <button class="btn ghost" id="b-out" style="height:38px" data-i="signOut">Wyloguj</button>
+    <details class="menu" id="menu">
+      <summary aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+      <div class="menu-list">
+        <div class="who" id="menu-who"></div>
+        <a href="#profile" data-i="profTitle">Twoje dane</a>
+        <a href="#preferences" data-i="prefTitle">Języki i styl</a>
+        <a href="#dictionary" data-i="dictTitle">Twój słownik</a>
+        <a href="#apps" data-i="getApps">Pobierz aplikacje</a>
+        <a href="#contact" data-i="contactTitle">Kontakt</a>
+        <hr>
+        <button type="button" data-press="#b-pass" data-i="changePass">Zmień hasło</button>
+        <button type="button" data-press="#b-export" data-i="download">Pobierz moje dane</button>
+        <div class="hidden" id="b-admin"><hr><a href="/admin.html" data-i="adminMode">Tryb administratora</a></div>
+        <hr>
+        <button type="button" id="b-out" data-i="signOut">Wyloguj</button>
+        <button type="button" class="red" data-press="#b-del" data-i="delete">Usuń konto</button>
+      </div>
+    </details>
   </div>
 </header>
 
@@ -84,7 +100,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
 
   <div class="grid">
     <div style="display:grid;gap:18px">
-      <section class="card">
+      <section class="card" id="profile">
         <h2 data-i="profTitle">Twoje dane</h2>
         <p class="muted small" style="margin:0" data-i="profSub">Wszystko opcjonalne.</p>
         <form id="f-prof" novalidate>
@@ -97,7 +113,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
           <p class="note" id="note-prof" role="status" aria-live="polite"></p>
         </form>
       </section>
-      <section class="card" id="c-apps">
+      <section class="card" id="apps">
         <h2 data-i="getApps">Pobierz aplikacje</h2>
         <p class="muted small" style="margin:0" data-i="getAppsSub">Zaloguj się w każdej tym samym kontem.</p>
         <div class="dl">
@@ -107,7 +123,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
           <a href="#" aria-disabled="true" style="opacity:.6;pointer-events:none"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span><span>iPhone<small data-i="dlIos">Wkrótce w TestFlight</small></span></a>
         </div>
       </section>
-      <section class="card">
+      <section class="card" id="account">
         <h2 data-i="accountTitle">Konto</h2>
         <p class="muted small" data-i="accountSub">Usunięcie konta kasuje też słownik i style zapisane w chmurze. Historia dyktowania zostaje tylko na Twoich urządzeniach.</p>
         <div class="danger-zone">
@@ -120,7 +136,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
     </div>
 
     <div style="display:grid;gap:18px">
-    <section class="card" id="c-pref">
+    <section class="card" id="preferences">
       <h2 data-i="prefTitle">Języki i styl</h2>
       <p class="muted small" style="margin:0" data-i="prefSub">Dla aplikacji na iPhone i Androida, od następnej synchronizacji. Aplikacja na komputerze ma własne ustawienia.</p>
       <form id="f-pref" novalidate>
@@ -137,7 +153,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
       </form>
     </section>
 
-    <section class="card" id="c-dict">
+    <section class="card" id="dictionary">
       <h2 data-i="dictTitle">Twój słownik</h2>
       <p class="muted small" style="margin:0" data-i="dictSub">Synchronizuje się z aplikacjami na komputerze i telefonie.</p>
       <div class="tabs" role="tablist">
@@ -156,7 +172,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
       <p class="note" id="note" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="card">
+    <section class="card" id="contact">
       <h2 data-i="contactTitle">Kontakt</h2>
       <p class="muted small" style="margin:0" id="contact-sub"></p>
       <form id="f-msg" novalidate>
@@ -243,10 +259,30 @@ const cfg = await fetch("/v1/config").then(r => r.json()).catch(() => ({}));
 if (!cfg.firebase) location.replace("/login.html");
 const auth = getAuth(initializeApp(cfg.firebase));
 const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
+const signedInMark = on => { try { on ? localStorage.setItem("glos-in", "1") : localStorage.removeItem("glos-in"); } catch {} }; // for the homepage menu
+signedInMark(!!user);
 const wantsDelete = location.hash === "#delete"; // the apps' "Delete account" button
 if (!user) { location.replace("/login.html" + (wantsDelete ? "?next=delete" : "")); throw new Error("signed out"); }
 $("#main").classList.remove("hidden");
-$("#who").textContent = user.email || "";
+document.querySelectorAll("[data-press]").forEach(b => b.onclick = () => {
+  const target = $(b.dataset.press);
+  if (target.id !== "b-del") $("#account").scrollIntoView(); // the answer appears next to the button
+  target.click();
+});
+// The menu closes after a choice, a tap elsewhere, scrolling the page, or Escape.
+const menu = $("#menu");
+let menuFrom = 0;
+menu.addEventListener("toggle", () => { menuFrom = scrollY; });
+menu.addEventListener("click", e => { if (e.target.closest(".menu-list a, .menu-list button")) menu.open = false; });
+document.addEventListener("pointerdown", e => { if (!menu.contains(e.target)) menu.open = false; });
+addEventListener("scroll", () => { if (menu.open && Math.abs(scrollY - menuFrom) > 12) menu.open = false; }, { passive: true });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+// The person's name when they gave one, else the email. The menu also says which account this is.
+function showName(p){
+  const name = [p?.firstName, p?.lastName].map(s => (s || "").trim()).filter(Boolean).join(" "), email = user.email || "";
+  $("#who").textContent = name || email;
+  $("#menu-who").innerHTML = name ? `<b>${esc(name)}</b><br>${esc(email)}` : esc(email);
+}
 // Glosay Cloud calls with a fresh Firebase token.
 const api = async (path, opt = {}) => fetch(path, { ...opt, headers: { ...(opt.headers || {}), authorization: "Bearer " + await user.getIdToken(), "content-type": "application/json" } });
 
@@ -332,7 +368,7 @@ $("#b-pass").onclick = async e => {
   try { await sendPasswordResetEmail(auth, user.email); note(T("resetSent"), "ok", "#note-acc"); } catch { note(T("failed"), "err", "#note-acc"); }
 };
 
-$("#b-out").onclick = async () => { await signOut(auth); location.replace("/"); };
+$("#b-out").onclick = async () => { signedInMark(false); await signOut(auth); location.replace("/"); };
 
 $("#b-export").onclick = async e => {
   const b = e.currentTarget; b.disabled = true; note("", "", "#note-acc");
@@ -369,11 +405,11 @@ $("#del-yes").onclick = async () => {
   const btn = $("#del-yes"); btn.disabled = true; note("", "", "#note-del");
   if (viaApple && !(await disconnectApple())) { btn.disabled = false; return; }
   const r = await api("/v1/account", { method: "DELETE" }).catch(() => null);
-  if (r?.status === 401) { await signOut(auth).catch(() => {}); return location.replace("/login.html?next=delete"); } // needs a recent sign-in
+  if (r?.status === 401) { signedInMark(false); await signOut(auth).catch(() => {}); return location.replace("/login.html?next=delete"); } // needs a recent sign-in
   btn.disabled = false;
   if (!r || !r.ok) return note(T("failed"), "err", "#note-del");
   $("#dlg-del").close();
-  await signOut(auth).catch(() => {});
+  signedInMark(false); await signOut(auth).catch(() => {});
   note(T("deleted"), "ok", "#note-acc");
   setTimeout(() => location.replace("/"), 1200);
 };
@@ -385,7 +421,10 @@ $("#f-prof").onsubmit = async e => {
   // A half-typed date reads as empty; saving it would silently clear the birthday.
   if (birth.validity.badInput) return note(T("badBirthday"), "err", "#note-prof");
   const r = await api("/v1/account", { method: "PUT", body: JSON.stringify({ firstName: $("#p-first").value, lastName: $("#p-last").value, birthday: birth.value }) }).catch(() => null);
-  if (r && r.ok) return note(T("saved"), "ok", "#note-prof");
+  if (r && r.ok) {
+    showName({ firstName: $("#p-first").value, lastName: $("#p-last").value });
+    return note(T("saved"), "ok", "#note-prof");
+  }
   const error = r ? (await r.json().catch(() => ({}))).error : "";
   note(T({ "bad birthday": "badBirthday", "too young": "tooYoung" }[error] || "failed"), "err", "#note-prof");
 };
@@ -446,7 +485,7 @@ function renderBlocked(){
   const d = blocked.until ? new Date(blocked.until).toLocaleString(lang, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
   $("#plan").textContent = T("blocked");
   $("#usage").textContent = T(d ? "suspendedNote" : "blockedNote").replace("{d}", d) + (blocked.reason ? " " + T("blockReason").replace("{r}", blocked.reason) : "");
-  ["#c-pref", "#c-dict", "#c-apps", ".meter"].forEach(s => $(s).classList.add("hidden"));
+  ["#preferences", "#dictionary", "#apps", ".meter", ...["preferences", "dictionary", "apps"].map(id => `.menu-list a[href="#${id}"]`)].forEach(s => $(s).classList.add("hidden"));
 }
 
 const [dict, meRes, acc, saved] = await Promise.all([
@@ -459,6 +498,7 @@ rows = dict.sort((a, b) => a.source.localeCompare(b.source));
 if (meRes?.status === 403) blocked = { until: meRes.until || null, reason: meRes.reason || "" };
 else if (meRes?.ok) me = meRes;
 $("#b-admin").classList.toggle("hidden", !me?.admin);
+showName(acc?.profile);
 if (acc?.profile) { $("#p-first").value = acc.profile.firstName; $("#p-last").value = acc.profile.lastName; $("#p-birth").value = acc.profile.birthday; }
 // Without the saved details, saving would overwrite them with empty fields.
 else { $("#f-prof button").disabled = true; note(T("failed"), "err", "#note-prof"); }
@@ -472,6 +512,7 @@ if (saved) {
 } else if (!blocked) { $("#f-pref button.save").disabled = true; note(T("failed"), "err", "#note-pref"); }
 apply(lang);
 if (wantsDelete) $("#b-del").click();
+else if (/^#[a-z]+$/.test(location.hash)) $(location.hash)?.scrollIntoView(); // links from the apps' menu
 </script>
 </body>
 </html>

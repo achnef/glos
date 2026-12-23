@@ -14,6 +14,8 @@ class AuthError(val kind: Kind, message: String) : Exception(message) {
 
 /** The person's own details. All optional; [birthday] is YYYY-MM-DD or empty. */
 data class Profile(val firstName: String = "", val lastName: String = "", val birthday: String = "") {
+    val fullName: String get() = listOf(firstName.trim(), lastName.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+
     /** Why the server refused the details: "bad birthday", "too young" or something else. */
     class Refused(message: String) : Exception(message)
 }
@@ -35,6 +37,8 @@ class Account(context: Context) {
     }
 
     val signedIn: Boolean get() = (p.getString("refresh", null) ?: "").isNotEmpty()
+    /** First and last name if the person gave them, for the account screen. */
+    val name: String get() = p.getString("name", "") ?: ""
     val email: String get() = p.getString("email", "") ?: ""
     /** The last answer from /me, so the button doesn't flicker. The admin page checks the role again itself. */
     val isAdmin: Boolean get() = signedIn && p.getBoolean("admin", false)
@@ -120,7 +124,7 @@ class Account(context: Context) {
     }
 
     fun signOut() {
-        p.edit().remove("access").remove("refresh").remove("exp").remove("email").remove("uid").remove("link_sid").remove("admin").apply()
+        p.edit().remove("access").remove("refresh").remove("exp").remove("email").remove("uid").remove("link_sid").remove("admin").remove("name").apply()
     }
 
     /** Token for Glosay Cloud: a fresh account token when signed in, otherwise the beta access code. */
@@ -228,7 +232,7 @@ class Account(context: Context) {
         val (code, body) = http("GET", "${api()}/account", null, mapOf("Authorization" to "Bearer $token"))
         val j = if (code == 200) JSONObject(body).optJSONObject("profile") else null
         if (j == null) throw AuthError(AuthError.Kind.NETWORK, "profile $code")
-        return Profile(j.optString("firstName"), j.optString("lastName"), j.optString("birthday"))
+        return Profile(j.optString("firstName"), j.optString("lastName"), j.optString("birthday")).also { p.edit().putString("name", it.fullName).apply() }
     }
 
     /** Throws [Profile.Refused] when the server doesn't accept the details. */
@@ -237,6 +241,7 @@ class Account(context: Context) {
         val row = JSONObject().put("firstName", v.firstName).put("lastName", v.lastName).put("birthday", v.birthday)
         val (code, body) = http("PUT", "${api()}/account", row.toString(), mapOf("Authorization" to "Bearer $token"))
         if (code != 200) throw Profile.Refused(runCatching { JSONObject(body).optString("error") }.getOrDefault("error $code"))
+        p.edit().putString("name", v.fullName).apply()
     }
 
     /** Plan and words used (works with a beta code too). Call off the main thread. */
