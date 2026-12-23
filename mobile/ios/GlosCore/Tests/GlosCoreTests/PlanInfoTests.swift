@@ -2,6 +2,12 @@ import XCTest
 @testable import GlosCore
 
 final class PlanInfoTests: XCTestCase {
+    func testFullName() {
+        XCTAssertEqual(Profile(firstName: " Jan ", lastName: "Kowalski").fullName, "Jan Kowalski")
+        XCTAssertEqual(Profile(lastName: "Kowalski").fullName, "Kowalski")
+        XCTAssertEqual(Profile(firstName: " ").fullName, "")
+    }
+
     func testAdminFlag() {
         XCTAssertEqual(PlanInfo.parse(Data(#"{"admin":true,"usage":{}}"#.utf8))?.admin, true)
         XCTAssertEqual(PlanInfo.parse(Data(#"{"usage":{}}"#.utf8))?.admin, false)

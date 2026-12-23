@@ -15,6 +15,9 @@ public struct Profile: Sendable, Equatable {
     public init(firstName: String = "", lastName: String = "", birthday: String = "") {
         self.firstName = firstName; self.lastName = lastName; self.birthday = birthday
     }
+    public var fullName: String {
+        [firstName, lastName].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: " ")
+    }
 }
 
 public enum ProfileError: Error, Sendable { case badBirthday, tooYoung, other }
@@ -29,6 +32,9 @@ public final class Account: @unchecked Sendable {
 
     public var signedIn: Bool { !(d.string(forKey: "acc_refresh") ?? "").isEmpty }
     public var email: String { d.string(forKey: "acc_email") ?? "" }
+    /// First and last name if the person gave them, for the account screen.
+    public var name: String { d.string(forKey: "acc_name") ?? "" }
+    private func keepName(_ p: Profile) { d.set(p.fullName, forKey: "acc_name") }
     public var ready: Bool { signedIn || !Shared.code.isEmpty }
 
     private var site: String {
@@ -123,7 +129,7 @@ public final class Account: @unchecked Sendable {
     }
 
     public func signOut() {
-        for k in ["acc_access", "acc_refresh", "acc_exp", "acc_email", "acc_link", "acc_admin"] { d.removeObject(forKey: k) }
+        for k in ["acc_access", "acc_refresh", "acc_exp", "acc_email", "acc_link", "acc_admin", "acc_name"] { d.removeObject(forKey: k) }
     }
 
     /// Token for Glosay Cloud: the account token (refreshed when needed), otherwise the beta access code.
@@ -153,7 +159,9 @@ public final class Account: @unchecked Sendable {
         let (data, resp) = try await get(URL(string: api + "/account")!, headers: ["Authorization": "Bearer \(token)"])
         guard (resp as? HTTPURLResponse)?.statusCode == 200, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let p = j["profile"] as? [String: Any] else { throw AuthError(.network) }
-        return Profile(firstName: p["firstName"] as? String ?? "", lastName: p["lastName"] as? String ?? "", birthday: p["birthday"] as? String ?? "")
+        let found = Profile(firstName: p["firstName"] as? String ?? "", lastName: p["lastName"] as? String ?? "", birthday: p["birthday"] as? String ?? "")
+        keepName(found)
+        return found
     }
 
     /// Throws `ProfileError` when the server refuses the details.
@@ -161,7 +169,7 @@ public final class Account: @unchecked Sendable {
         let token = try await bearer()
         let body = try JSONSerialization.data(withJSONObject: ["firstName": p.firstName, "lastName": p.lastName, "birthday": p.birthday])
         let (data, resp) = try await send("PUT", URL(string: api + "/account")!, body: body, headers: ["Authorization": "Bearer \(token)"])
-        if (resp as? HTTPURLResponse)?.statusCode == 200 { return }
+        if (resp as? HTTPURLResponse)?.statusCode == 200 { keepName(p); return }
         switch (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String {
         case "bad birthday": throw ProfileError.badBirthday
         case "too young": throw ProfileError.tooYoung

@@ -172,6 +172,11 @@ class CloudClientTest {
         }
     }
 
+    @Test fun fullName() {
+        assertEquals("Jan Kowalski", Profile(" Jan ", "Kowalski").fullName)
+        assertEquals("", Profile(" ").fullName)
+    }
+
     @Test fun adminFlag() {
         assertEquals(true, PlanInfo.parse("""{"admin":true,"usage":{}}""")?.admin)
         assertEquals(false, PlanInfo.parse("""{"usage":{}}""")?.admin)

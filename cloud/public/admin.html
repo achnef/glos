@@ -158,7 +158,7 @@ $("#b-google").onclick = async () => {
 const menu = $("#menu");
 document.addEventListener("click", e => { if (menu.open && (!menu.contains(e.target) || e.target.closest(".menu-list a, .menu-list button"))) menu.open = false; });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
-$("#b-out").onclick = async () => { await signOut(auth); location.reload(); };
+$("#b-out").onclick = async () => { try { localStorage.removeItem("glos-in"); } catch {} await signOut(auth); location.reload(); };
 
 onAuthStateChanged(auth, async u => {
   user = u;

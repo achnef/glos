@@ -8633,5 +8633,16 @@
   "nl": "Menu",
   "uk": "Меню",
   "es": "Menú"
+ },
+ "My account": {
+  "uk": "Мій обліковий запис",
+  "cs": "Můj účet",
+  "sk": "Môj účet",
+  "de": "Mein Konto",
+  "es": "Mi cuenta",
+  "fr": "Mon compte",
+  "it": "Il mio account",
+  "pt": "A minha conta",
+  "nl": "Mijn account"
  }
 }

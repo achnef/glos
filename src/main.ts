@@ -41,7 +41,7 @@ let obStep = 0;
 let obMic: { level?: number; error?: string } = {};
 let llmTest: { busy?: boolean; ok?: string; err?: string } = {};
 let cloudTest: { busy?: boolean; ok?: string; err?: string } = {};
-let account: { email?: string | null; busy?: boolean; msg?: string; ok?: boolean; codeSent?: boolean; admin?: boolean; details?: boolean; profile?: Profile } = {};
+let account: { email?: string | null; busy?: boolean; msg?: string; ok?: boolean; codeSent?: boolean; admin?: boolean; details?: boolean; name?: string; profile?: Profile } = {};
 type Profile = { firstName: string; lastName: string; birthday: string };
 const signedIn = () => !!account.email;
 
@@ -88,6 +88,8 @@ async function refresh() {
   render();
 }
 
+const fullName = (p?: Profile) => [p?.firstName, p?.lastName].map((s) => (s ?? "").trim()).filter(Boolean).join(" ");
+
 /** Your details and the admin button, from the server. Each quietly stays away when offline. */
 async function loadAccount() {
   const who = account.email;
@@ -97,6 +99,7 @@ async function loadAccount() {
   ]);
   if (account.email !== who) return; // signed out or switched while loading
   if (profile) account.profile = { firstName: profile.firstName ?? "", lastName: profile.lastName ?? "", birthday: profile.birthday ?? "" };
+  if (profile) account.name = fullName(account.profile);
   account.admin = admin;
   if (page === "settings" && !(document.activeElement instanceof HTMLInputElement)) render();
 }
@@ -468,7 +471,7 @@ function accountBlock() {
   const msg = account.msg ? `<div class="banner ${account.ok ? "ok" : "err"}">${esc(account.msg)}</div>` : "";
   if (signedIn()) {
     const item = (action: string, label: Key, cls = "") => `<button type="button" class="${cls}" data-action="${action}">${t(label)}</button>`;
-    return `<div class="row spread"><div><div class="small muted">${account.busy ? t("accSyncing") : t("accSignedIn")}</div><strong>${esc(account.email || "")}</strong></div>
+    return `<div class="row spread"><div><div class="small muted">${account.busy ? t("accSyncing") : t("accSignedIn")}</div><strong>${esc(account.name || account.email || "")}</strong></div>
       <details class="menu"><summary aria-label="${t("accMenu")}" title="${t("accMenu")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><div class="menu-list">
         ${account.profile ? item("acc-details", "accDetails") : ""}
         <button type="button" data-action="acc-sync" ${account.busy ? "disabled" : ""}>${t("accSync")}</button>
@@ -538,7 +541,7 @@ async function accountAction(kind: string, el: HTMLElement) {
     });
     case "acc-sync": return run(() => invoke("account_sync"), t("accSynced"));
     case "acc-out": await invoke("account_sign_out"); account = {}; return refresh();
-    case "acc-save": return run(() => invoke("account_save_profile", { profile: account.profile }), t("accSaved"));
+    case "acc-save": return run(async () => { await invoke("account_save_profile", { profile: account.profile }); account.name = fullName(account.profile); }, t("accSaved"));
     case "acc-details": account.details = !account.details; account.msg = undefined; return render();
     case "acc-manage": case "acc-admin": case "acc-contact": case "acc-export": case "acc-delete": {
       const pages: Record<string, string> = { "acc-admin": "/admin.html", "acc-contact": "/account.html#contact", "acc-export": "/account.html#account", "acc-delete": "/account.html#delete" };

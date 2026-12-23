@@ -259,10 +259,11 @@ const cfg = await fetch("/v1/config").then(r => r.json()).catch(() => ({}));
 if (!cfg.firebase) location.replace("/login.html");
 const auth = getAuth(initializeApp(cfg.firebase));
 const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); });
+const signedInMark = on => { try { on ? localStorage.setItem("glos-in", "1") : localStorage.removeItem("glos-in"); } catch {} }; // for the homepage menu
+signedInMark(!!user);
 const wantsDelete = location.hash === "#delete"; // the apps' "Delete account" button
 if (!user) { location.replace("/login.html" + (wantsDelete ? "?next=delete" : "")); throw new Error("signed out"); }
 $("#main").classList.remove("hidden");
-$("#menu-who").textContent = user.email || "";
 document.querySelectorAll("[data-press]").forEach(b => b.onclick = () => {
   const target = $(b.dataset.press);
   if (target.id !== "b-del") $("#account").scrollIntoView(); // the answer appears next to the button
@@ -272,7 +273,12 @@ document.querySelectorAll("[data-press]").forEach(b => b.onclick = () => {
 const menu = $("#menu");
 document.addEventListener("click", e => { if (menu.open && (!menu.contains(e.target) || e.target.closest(".menu-list a, .menu-list button"))) menu.open = false; });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
-$("#who").textContent = user.email || "";
+// The person's name when they gave one, else the email. The menu also says which account this is.
+function showName(p){
+  const name = [p?.firstName, p?.lastName].map(s => (s || "").trim()).filter(Boolean).join(" "), email = user.email || "";
+  $("#who").textContent = name || email;
+  $("#menu-who").innerHTML = name ? `<b>${esc(name)}</b><br>${esc(email)}` : esc(email);
+}
 // Glosay Cloud calls with a fresh Firebase token.
 const api = async (path, opt = {}) => fetch(path, { ...opt, headers: { ...(opt.headers || {}), authorization: "Bearer " + await user.getIdToken(), "content-type": "application/json" } });
 
@@ -358,7 +364,7 @@ $("#b-pass").onclick = async e => {
   try { await sendPasswordResetEmail(auth, user.email); note(T("resetSent"), "ok", "#note-acc"); } catch { note(T("failed"), "err", "#note-acc"); }
 };
 
-$("#b-out").onclick = async () => { await signOut(auth); location.replace("/"); };
+$("#b-out").onclick = async () => { signedInMark(false); await signOut(auth); location.replace("/"); };
 
 $("#b-export").onclick = async e => {
   const b = e.currentTarget; b.disabled = true; note("", "", "#note-acc");
@@ -395,11 +401,11 @@ $("#del-yes").onclick = async () => {
   const btn = $("#del-yes"); btn.disabled = true; note("", "", "#note-del");
   if (viaApple && !(await disconnectApple())) { btn.disabled = false; return; }
   const r = await api("/v1/account", { method: "DELETE" }).catch(() => null);
-  if (r?.status === 401) { await signOut(auth).catch(() => {}); return location.replace("/login.html?next=delete"); } // needs a recent sign-in
+  if (r?.status === 401) { signedInMark(false); await signOut(auth).catch(() => {}); return location.replace("/login.html?next=delete"); } // needs a recent sign-in
   btn.disabled = false;
   if (!r || !r.ok) return note(T("failed"), "err", "#note-del");
   $("#dlg-del").close();
-  await signOut(auth).catch(() => {});
+  signedInMark(false); await signOut(auth).catch(() => {});
   note(T("deleted"), "ok", "#note-acc");
   setTimeout(() => location.replace("/"), 1200);
 };
@@ -411,7 +417,10 @@ $("#f-prof").onsubmit = async e => {
   // A half-typed date reads as empty; saving it would silently clear the birthday.
   if (birth.validity.badInput) return note(T("badBirthday"), "err", "#note-prof");
   const r = await api("/v1/account", { method: "PUT", body: JSON.stringify({ firstName: $("#p-first").value, lastName: $("#p-last").value, birthday: birth.value }) }).catch(() => null);
-  if (r && r.ok) return note(T("saved"), "ok", "#note-prof");
+  if (r && r.ok) {
+    showName({ firstName: $("#p-first").value, lastName: $("#p-last").value });
+    return note(T("saved"), "ok", "#note-prof");
+  }
   const error = r ? (await r.json().catch(() => ({}))).error : "";
   note(T({ "bad birthday": "badBirthday", "too young": "tooYoung" }[error] || "failed"), "err", "#note-prof");
 };
@@ -485,6 +494,7 @@ rows = dict.sort((a, b) => a.source.localeCompare(b.source));
 if (meRes?.status === 403) blocked = { until: meRes.until || null, reason: meRes.reason || "" };
 else if (meRes?.ok) me = meRes;
 $("#b-admin").classList.toggle("hidden", !me?.admin);
+showName(acc?.profile);
 if (acc?.profile) { $("#p-first").value = acc.profile.firstName; $("#p-last").value = acc.profile.lastName; $("#p-birth").value = acc.profile.birthday; }
 // Without the saved details, saving would overwrite them with empty fields.
 else { $("#f-prof button").disabled = true; note(T("failed"), "err", "#note-prof"); }

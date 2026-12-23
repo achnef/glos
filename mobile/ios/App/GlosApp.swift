@@ -33,6 +33,8 @@ final class AppModel: ObservableObject {
     @Published var openedFromKeyboard = false
     @Published var signedIn = Account.shared.signedIn
     @Published var email = Account.shared.email
+    /// Empty until the person gives a name under "Your details".
+    @Published var name = Account.shared.name
     @Published var entries = Store.shared.entries
     @Published var history = Store.shared.history
     @Published var syncing = false
@@ -44,6 +46,7 @@ final class AppModel: ObservableObject {
     func reload() {
         signedIn = Account.shared.signedIn
         email = Account.shared.email
+        name = Account.shared.name
         entries = Store.shared.entries
         history = Store.shared.history
         notes = Store.shared.notes

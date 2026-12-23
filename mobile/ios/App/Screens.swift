@@ -785,6 +785,7 @@ struct SettingsView: View {
                         guard model.signedIn else { return }
                         _ = try? await Account.shared.planInfo()
                         admin = Account.shared.isAdmin
+                        if (try? await Account.shared.profile()) != nil { model.name = Account.shared.name }
                     }
                     Section {
                         ForEach(Languages.available, id: \.self) { code in
@@ -906,7 +907,7 @@ struct SettingsView: View {
 
     private var profile: some View {
         let stats = StatsCalc.compute(model.history)
-        let name = model.signedIn ? model.email : L("Nie zalogowano", "Not signed in")
+        let name = model.signedIn ? (model.name.isEmpty ? model.email : model.name) : L("Nie zalogowano", "Not signed in")
         return VStack(spacing: 10) {
             Text(String(name.first.map { String($0).uppercased() } ?? "G"))
                 .font(.display(38))

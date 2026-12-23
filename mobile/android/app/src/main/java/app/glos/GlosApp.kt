@@ -793,19 +793,20 @@ private fun AccountSection(a: MainActivity, tick: Int) {
     val signedIn = remember(tick) { a.account.signedIn }
     var details by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var name by remember(tick) { mutableStateOf(a.account.name) }
     var admin by remember(tick) { mutableStateOf(a.account.isAdmin) }
     LaunchedEffect(tick) {
-        if (signedIn) Thread { a.account.planInfo(); val v = a.account.isAdmin; a.main.post { admin = v } }.start()
+        if (signedIn) Thread { a.account.planInfo(); runCatching { a.account.profile() }; val v = a.account.isAdmin; val n = a.account.name; a.main.post { admin = v; name = n } }.start()
     }
     Section {
         Text(t("Konto", "Account"), style = MaterialTheme.typography.titleMedium)
         if (signedIn) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                    Text(a.account.email.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                    Text(name.ifEmpty { a.account.email }.take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.padding(horizontal = 12.dp).weight(1f)) {
-                    Text(a.account.email, style = MaterialTheme.typography.titleSmall)
+                    Text(name.ifEmpty { a.account.email }, style = MaterialTheme.typography.titleSmall)
                     Text(if (syncing) t("Synchronizuję…", "Syncing…") else t("Słownik i style synchronizują się z innymi urządzeniami.", "Dictionary and styles sync with your other devices."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -840,7 +841,7 @@ private fun AccountSection(a: MainActivity, tick: Int) {
         }
     }
     if (login) LoginDialog(a) { login = false }
-    if (details) DetailsDialog(a) { details = false }
+    if (details) DetailsDialog(a) { details = false; name = a.account.name }
 }
 
 /** First name, last name and date of birth. All optional, saved to the account. */
