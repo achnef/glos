@@ -194,7 +194,9 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
     }
 
     companion object {
-        const val DEFAULT_SERVER = "https://glos-topaz.vercel.app/v1"
+        /** Default until 23 Dec 2026. Phones that saved it move to the new one. */
+        const val OLD_SERVER = "https://glos-topaz.vercel.app/v1"
+        const val DEFAULT_SERVER = "https://glosay.app/v1"
 
         /** A recording refused before transcribing: (about this many words, words left in the plan). */
         fun shortfall(body: String): Pair<Int, Int>? = try {

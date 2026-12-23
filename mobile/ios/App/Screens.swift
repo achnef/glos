@@ -761,6 +761,7 @@ struct SettingsView: View {
     @State private var code = Shared.code
     @State private var server = Shared.server
     @State private var confirmClear = false
+    @State private var admin = Account.shared.isAdmin
 
     var body: some View {
         NavigationStack {
@@ -770,9 +771,13 @@ struct SettingsView: View {
                     Section { profile }.listRowBackground(Color.sheet)
                     Section(L("Konto", "Account")) {
                         if model.signedIn {
+                            NavigationLink(L("Twoje dane", "Your details")) { DetailsView() }
                             NavigationLink(L("Twój plan i limit słów", "Your plan and word limit")) { PlusView() }
                             Button(model.syncing ? L("Synchronizuję…", "Syncing…") : L("Synchronizuj teraz", "Sync now")) { Task { await model.sync() } }
                             Button(L("Zarządzaj kontem w przeglądarce", "Manage account online")) { if let u = Account.shared.accountPageURL { openURL(u) } }
+                            if admin {
+                                Button(L("Tryb administratora", "Admin mode")) { if let u = Account.shared.adminPageURL { openURL(u) } }
+                            }
                             Button(L("Wyloguj", "Sign out"), role: .destructive) { model.signOut() }
                             Button(L("Usuń konto", "Delete account"), role: .destructive) { if let u = Account.shared.deleteAccountURL { openURL(u) } }
                         } else {
@@ -780,6 +785,12 @@ struct SettingsView: View {
                         }
                     }
                     .listRowBackground(Color.sheet)
+                    .task(id: model.signedIn) {
+                        admin = Account.shared.isAdmin
+                        guard model.signedIn else { return }
+                        _ = try? await Account.shared.planInfo()
+                        admin = Account.shared.isAdmin
+                    }
                     Section {
                         ForEach(Languages.available, id: \.self) { code in
                             Toggle(Languages.name(code), isOn: Binding(

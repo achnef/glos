@@ -10,7 +10,7 @@ export type { Standing } from "./plans.js";
 
 export type Caller =
   | { kind: "code"; id: string; platform?: Platform }
-  | { kind: "user"; id: string; email: string; plan: string; block?: Block | null; platform?: Platform };
+  | { kind: "user"; id: string; email: string; verified?: boolean; plan: string; block?: Block | null; platform?: Platform };
 
 /** AI actions and command mode (chat requests) per caller per day, always on. */
 const AI_DAILY_REQUESTS = Number(process.env.GLOS_AI_DAILY_REQUESTS) || 200;
@@ -38,7 +38,7 @@ async function userFromToken(token: string): Promise<Caller | null> {
   if (hit && hit.until > Date.now()) return hit.caller;
   const { status, data } = await idt(fb, "lookup", { idToken: token });
   if (status >= 500) throw new Error("auth unavailable");
-  const u = data?.users?.[0] as { localId?: string; email?: string } | undefined;
+  const u = data?.users?.[0] as { localId?: string; email?: string; emailVerified?: boolean } | undefined;
   if (status !== 200 || !u?.localId) return null;
   let plan = "free";
   let block: Block | null = null;
@@ -48,7 +48,7 @@ async function userFromToken(token: string): Promise<Caller | null> {
     plan = v[0] || "free";
     block = parseBlock(v[1]);
   }
-  const caller: Caller = { kind: "user", id: u.localId, email: u.email || "", plan, block };
+  const caller: Caller = { kind: "user", id: u.localId, email: u.email || "", verified: !!u.emailVerified, plan, block };
   if (cache.size > 500) cache.clear();
   // A suspension that ends sooner must not outlive its end in the cache.
   cache.set(token, { caller, until: Math.min(Date.now() + 5 * 60_000, block?.until ? Date.parse(block.until) : Infinity) });

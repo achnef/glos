@@ -6,6 +6,19 @@ public struct AuthError: Error, Equatable {
     public init(_ kind: Kind) { self.kind = kind }
 }
 
+/// The person's own details. All optional; empty clears a field.
+public struct Profile: Sendable, Equatable {
+    public var firstName: String
+    public var lastName: String
+    /// YYYY-MM-DD or empty.
+    public var birthday: String
+    public init(firstName: String = "", lastName: String = "", birthday: String = "") {
+        self.firstName = firstName; self.lastName = lastName; self.birthday = birthday
+    }
+}
+
+public enum ProfileError: Error, Sendable { case badBirthday, tooYoung, other }
+
 /// Glosay account (Firebase sign-in through Glosay Cloud), over plain HTTPS. Tokens live in the App Group so the keyboard session can use them.
 public final class Account: @unchecked Sendable {
     public static let shared = Account()
@@ -31,6 +44,10 @@ public final class Account: @unchecked Sendable {
         if let provider { s += "&provider=\(provider)" }
         return URL(string: s)
     }
+
+    /// The last answer from /me, so the button doesn't flicker. The admin page checks the role again itself.
+    public var isAdmin: Bool { signedIn && d.bool(forKey: "acc_admin") }
+    public var adminPageURL: URL? { URL(string: site + "/admin.html") }
 
     public var accountPageURL: URL? { URL(string: site + "/account.html") }
     /// Opens the account page with the deletion question.
@@ -104,7 +121,7 @@ public final class Account: @unchecked Sendable {
     }
 
     public func signOut() {
-        for k in ["acc_access", "acc_refresh", "acc_exp", "acc_email", "acc_link"] { d.removeObject(forKey: k) }
+        for k in ["acc_access", "acc_refresh", "acc_exp", "acc_email", "acc_link", "acc_admin"] { d.removeObject(forKey: k) }
     }
 
     /// Token for Glosay Cloud: the account token (refreshed when needed), otherwise the beta access code.
@@ -128,12 +145,35 @@ public final class Account: @unchecked Sendable {
         if let u = j["user"] as? [String: Any] { d.set(u["email"] as? String ?? "", forKey: "acc_email") }
     }
 
+    // ---- your details ----
+    public func profile() async throws -> Profile {
+        let token = try await bearer()
+        let (data, resp) = try await get(URL(string: api + "/account")!, headers: ["Authorization": "Bearer \(token)"])
+        guard (resp as? HTTPURLResponse)?.statusCode == 200, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let p = j["profile"] as? [String: Any] else { throw AuthError(.network) }
+        return Profile(firstName: p["firstName"] as? String ?? "", lastName: p["lastName"] as? String ?? "", birthday: p["birthday"] as? String ?? "")
+    }
+
+    /// Throws `ProfileError` when the server refuses the details.
+    public func saveProfile(_ p: Profile) async throws {
+        let token = try await bearer()
+        let body = try JSONSerialization.data(withJSONObject: ["firstName": p.firstName, "lastName": p.lastName, "birthday": p.birthday])
+        let (data, resp) = try await send("PUT", URL(string: api + "/account")!, body: body, headers: ["Authorization": "Bearer \(token)"])
+        if (resp as? HTTPURLResponse)?.statusCode == 200 { return }
+        switch (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String {
+        case "bad birthday": throw ProfileError.badBirthday
+        case "too young": throw ProfileError.tooYoung
+        default: throw ProfileError.other
+        }
+    }
+
     // ---- plan ----
     /// Plan and words used (works with a beta code too).
     public func planInfo() async throws -> PlanInfo {
         let token = try await bearer()
         let (data, resp) = try await get(URL(string: api + "/me")!, headers: ["Authorization": "Bearer \(token)"])
         guard (resp as? HTTPURLResponse)?.statusCode == 200, let info = PlanInfo.parse(data) else { throw AuthError(.network) }
+        d.set(info.admin, forKey: "acc_admin")
         return info
     }
 

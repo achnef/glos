@@ -1039,6 +1039,21 @@ async fn note_ai(app: AppHandle, text: String, prompt: String) -> Result<String,
 }
 
 #[tauri::command]
+async fn account_profile(app: AppHandle) -> Result<serde_json::Value, String> {
+    blocking(app, |store, s| account::profile(store, s)).await
+}
+
+#[tauri::command]
+async fn account_save_profile(app: AppHandle, profile: serde_json::Value) -> Result<(), String> {
+    blocking(app, move |store, s| account::save_profile(store, s, profile)).await
+}
+
+#[tauri::command]
+async fn account_is_admin(app: AppHandle) -> Result<bool, String> {
+    blocking(app, |store, s| Ok(account::is_admin(store, s))).await
+}
+
+#[tauri::command]
 fn account_sign_out(state: State<AppState>) {
     account::sign_out(&state.store);
 }
@@ -1185,6 +1200,9 @@ pub fn run() {
             account_web_login,
             account_sync,
             account_sign_out,
+            account_profile,
+            account_save_profile,
+            account_is_admin,
             open_url,
             get_notes,
             save_note,

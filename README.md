@@ -28,7 +28,7 @@ Two ways to run it:
 3. In the Vercel project → Settings → Environment Variables add:
    - `MISTRAL_API_KEY` = your Mistral key
    - `GLOS_ACCESS_CODES` = one or more codes for testers, comma separated (e.g. `ania-7f3k`)
-4. Deploy. Your address is `https://<project>.vercel.app/v1`. The live server is `https://glos-topaz.vercel.app/v1` (the app's default).
+4. Deploy. Your address is `https://<project>.vercel.app/v1`. The live server is `https://glosay.app/v1` (the app's default; apps from before 23 Dec 2026 use `https://glos-topaz.vercel.app/v1`, so keep it working).
 5. In Glosay → Ustawienia → Glosay Cloud, enter the address and your access code, press **Sprawdź**.
 
 Details: [cloud/README.md](cloud/README.md).

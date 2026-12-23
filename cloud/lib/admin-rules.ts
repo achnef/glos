@@ -26,6 +26,18 @@ export function isAdmin(email: string | undefined, verified: boolean | undefined
   return !!e && !!verified && allowed.includes(e);
 }
 
+/** Added admins at most; the owners come from GLOS_ADMIN_EMAILS. */
+export const MAX_ADMINS = 20;
+
+/** Checks adding or removing an admin by email. Returns the change, or an error message. */
+export function checkAdminChange(a: { action?: string; email?: unknown }, owners: string[]): { kind: "admin-add" | "admin-remove"; email: string } | string {
+  if (a.action !== "admin-add" && a.action !== "admin-remove") return "unknown action";
+  const email = typeof a.email === "string" ? a.email.trim().toLowerCase() : "";
+  if (email.length > 254 || !/^[^\s@<>"',]+@[^\s@<>"',]+\.[^\s@<>"',]+$/.test(email)) return "enter a full email address";
+  if (owners.includes(email)) return "this person is an owner (set in Vercel)";
+  return { kind: a.action, email };
+}
+
 export const UID = /^[A-Za-z0-9_-]{6,128}$/;
 
 export type Action = { action: string; uid: string; plan?: string; until?: string | number | null; reason?: unknown; note?: unknown };

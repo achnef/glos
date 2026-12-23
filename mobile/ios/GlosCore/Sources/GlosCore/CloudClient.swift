@@ -41,7 +41,9 @@ public struct Personal: Sendable {
 }
 
 public struct CloudClient: Sendable {
-    public static let defaultServer = "https://glos-topaz.vercel.app/v1"
+    /// Default until 23 Dec 2026. Phones that saved it move to the new one.
+    static let oldServer = "https://glos-topaz.vercel.app/v1"
+    public static let defaultServer = "https://glosay.app/v1"
 
     let base: String
     let code: String

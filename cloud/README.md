@@ -55,7 +55,7 @@ same Upstash Redis as the waitlist, keyed by Firebase user id, so there is no da
 and server settings, and lets an admin set Plus or Team by hand, reset a trial or word counts, block an account or
 delete its synced data. Every change is logged (Log tab).
 
-1. In Vercel add `GLOS_ADMIN_EMAILS` = your email (comma-separated for more people) and redeploy.
+1. In Vercel add `GLOS_ADMIN_EMAILS` = your email and redeploy. This makes you an **owner**. Owners add and remove other admins on the page itself (Admins tab); those admins can do everything except that.
 2. Open `https://<domain>/admin.html` and sign in with that account. The email must be verified (Google sign-in is).
 
 The API behind it is `GET/POST /v1/admin`, served by `api/v1/config.ts` (the Hobby plan allows 12 functions).

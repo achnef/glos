@@ -2,6 +2,11 @@ import XCTest
 @testable import GlosCore
 
 final class PlanInfoTests: XCTestCase {
+    func testAdminFlag() {
+        XCTAssertEqual(PlanInfo.parse(Data(#"{"admin":true,"usage":{}}"#.utf8))?.admin, true)
+        XCTAssertEqual(PlanInfo.parse(Data(#"{"usage":{}}"#.utf8))?.admin, false)
+    }
+
     func testBlockedAnswer() {
         let until = "2026-12-30T00:00:00.000Z"
         XCTAssertEqual(CloudClient.blockedUntil(Data(#"{"error":"account blocked","until":"\#(until)","reason":""}"#.utf8)), until)

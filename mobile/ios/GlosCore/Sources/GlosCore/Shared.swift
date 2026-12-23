@@ -12,7 +12,7 @@ public enum Shared {
     }
 
     public static var server: String {
-        get { let s = defaults.string(forKey: Key.server) ?? ""; return s.isEmpty ? CloudClient.defaultServer : s }
+        get { let s = defaults.string(forKey: Key.server) ?? ""; return s.isEmpty || s == CloudClient.oldServer ? CloudClient.defaultServer : s }
         set { defaults.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Key.server) }
     }
     public static var code: String {

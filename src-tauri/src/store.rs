@@ -24,7 +24,7 @@ pub struct Settings {
     pub compare_hotkey: String,
     /// "cloud": Glosay Cloud (EU, Mistral), nothing to download. "private": everything on this computer.
     pub engine: String,
-    /// Glosay Cloud address, e.g. https://glos-topaz.vercel.app/v1
+    /// Glosay Cloud address, e.g. https://glosay.app/v1
     pub cloud_url: String,
     /// Access code for Glosay Cloud (beta). Later replaced by a signed-in account.
     pub cloud_code: String,
@@ -51,6 +51,10 @@ pub struct Settings {
     pub bytes_sent: u64,
 }
 
+/// Default server until 23 Dec 2026. Computers that saved it move to the new one.
+const OLD_CLOUD_URL: &str = "https://glos-topaz.vercel.app/v1";
+const CLOUD_URL: &str = "https://glosay.app/v1";
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -62,7 +66,7 @@ impl Default for Settings {
             command_hotkey: "CommandOrControl+Shift+K".into(),
             compare_hotkey: "Alt+Shift+Space".into(),
             engine: "cloud".into(),
-            cloud_url: "https://glos-topaz.vercel.app/v1".into(),
+            cloud_url: CLOUD_URL.into(),
             cloud_code: String::new(),
             speech_model: "large-v3-turbo-q5".into(),
             llm_enabled: true,
@@ -222,7 +226,11 @@ impl Store {
     }
 
     pub fn settings(&self) -> Settings {
-        self.load("settings.json").unwrap_or_default()
+        let mut s: Settings = self.load("settings.json").unwrap_or_default();
+        if s.cloud_url.trim().trim_end_matches('/') == OLD_CLOUD_URL {
+            s.cloud_url = CLOUD_URL.into();
+        }
+        s
     }
     pub fn save_settings(&self, s: &Settings) {
         self.save("settings.json", s)
@@ -274,6 +282,23 @@ impl Store {
         ] {
             let _ = fs::remove_file(self.dir.join(f));
         }
+    }
+}
+
+#[cfg(test)]
+mod address_tests {
+    use super::*;
+
+    #[test]
+    fn old_default_address_moves_and_own_server_stays() {
+        let dir = std::env::temp_dir().join(format!("glos-address-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let store = Store { dir: dir.clone() };
+        for (saved, used) in [(OLD_CLOUD_URL, CLOUD_URL), ("https://my.server/v1", "https://my.server/v1")] {
+            store.save_settings(&Settings { cloud_url: saved.into(), ..Default::default() });
+            assert_eq!(store.settings().cloud_url, used);
+        }
+        let _ = fs::remove_dir_all(dir);
     }
 }
 

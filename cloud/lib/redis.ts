@@ -67,6 +67,8 @@ export const key = {
   day: (day: string) => `glos:day:${day}`,
   /** Hash per beta code label: seen, platform. */
   code: (id: string) => `glos:code:${id}`,
+  /** Hash of added admins: email → JSON { by, at }. The owners are in GLOS_ADMIN_EMAILS. */
+  admins: "glos:admins",
   /** The admin's own note about an account. */
   adminNote: (uid: string) => `glos:u:${uid}:adminnote`,
   /** Sorted set of account ids with a message waiting for an answer, by time (ms). */

@@ -12,6 +12,12 @@ class AuthError(val kind: Kind, message: String) : Exception(message) {
     enum class Kind { WRONG_LOGIN, EXISTS, CONFIRM_EMAIL, BAD_CODE, NOT_CONFIGURED, NETWORK, OTHER }
 }
 
+/** The person's own details. All optional; [birthday] is YYYY-MM-DD or empty. */
+data class Profile(val firstName: String = "", val lastName: String = "", val birthday: String = "") {
+    /** Why the server refused the details: "bad birthday", "too young" or something else. */
+    class Refused(message: String) : Exception(message)
+}
+
 /**
  * Glosay account (Firebase sign-in through Glosay Cloud). Works over plain HTTPS so the app needs no extra libraries.
  * The access token is what the app sends to Glosay Cloud; it refreshes itself before it expires.
@@ -24,18 +30,20 @@ class Account(context: Context) {
 
     companion object {
         /** Opens the website account page; [part] "#delete" goes straight to the deletion question. */
-        fun pageIntent(prefs: Prefs, part: String = ""): android.content.Intent =
-            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(prefs.serverUrl.trimEnd('/').removeSuffix("/v1") + "/account.html" + part))
+        fun pageIntent(prefs: Prefs, part: String = "", page: String = "account.html"): android.content.Intent =
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(prefs.serverUrl.trimEnd('/').removeSuffix("/v1") + "/" + page + part))
     }
 
     val signedIn: Boolean get() = (p.getString("refresh", null) ?: "").isNotEmpty()
     val email: String get() = p.getString("email", "") ?: ""
+    /** The last answer from /me, so the button doesn't flicker. The admin page checks the role again itself. */
+    val isAdmin: Boolean get() = signedIn && p.getBoolean("admin", false)
     val userId: String get() = p.getString("uid", "") ?: ""
 
     /** True when Glosay can dictate: signed in, or a beta access code is set. */
     fun ready(): Boolean = signedIn || prefs.accessCode.isNotBlank()
 
-    /** Glosay Cloud base, e.g. https://glos-topaz.vercel.app/v1. Sign-in and sync go through it (it talks to Firebase). */
+    /** Glosay Cloud base, e.g. https://glosay.app/v1. Sign-in and sync go through it (it talks to Firebase). */
     private fun api(): String = prefs.serverUrl.trimEnd('/')
 
     /** Google's web client id for the native Google sheet (from /v1/config), or null when not set up. */
@@ -112,7 +120,7 @@ class Account(context: Context) {
     }
 
     fun signOut() {
-        p.edit().remove("access").remove("refresh").remove("exp").remove("email").remove("uid").remove("link_sid").apply()
+        p.edit().remove("access").remove("refresh").remove("exp").remove("email").remove("uid").remove("link_sid").remove("admin").apply()
     }
 
     /** Token for Glosay Cloud: a fresh account token when signed in, otherwise the beta access code. */
@@ -214,12 +222,29 @@ class Account(context: Context) {
         http("DELETE", "${api()}/dictionary?kind=${enc(kind)}&source=${enc(source)}", null, mapOf("Authorization" to "Bearer $token"))
     }
 
+    // ---- your details ----
+    fun profile(): Profile {
+        val token = accessToken() ?: throw AuthError(AuthError.Kind.WRONG_LOGIN, "signed out")
+        val (code, body) = http("GET", "${api()}/account", null, mapOf("Authorization" to "Bearer $token"))
+        val j = if (code == 200) JSONObject(body).optJSONObject("profile") else null
+        if (j == null) throw AuthError(AuthError.Kind.NETWORK, "profile $code")
+        return Profile(j.optString("firstName"), j.optString("lastName"), j.optString("birthday"))
+    }
+
+    /** Throws [Profile.Refused] when the server doesn't accept the details. */
+    fun saveProfile(v: Profile) {
+        val token = accessToken() ?: throw AuthError(AuthError.Kind.WRONG_LOGIN, "signed out")
+        val row = JSONObject().put("firstName", v.firstName).put("lastName", v.lastName).put("birthday", v.birthday)
+        val (code, body) = http("PUT", "${api()}/account", row.toString(), mapOf("Authorization" to "Bearer $token"))
+        if (code != 200) throw Profile.Refused(runCatching { JSONObject(body).optString("error") }.getOrDefault("error $code"))
+    }
+
     /** Plan and words used (works with a beta code too). Call off the main thread. */
     fun planInfo(): PlanInfo? {
         val token = try { bearer() } catch (_: Exception) { return null }
         if (token.isBlank()) return null
         val (code, body) = try { http("GET", "${api()}/me", null, mapOf("Authorization" to "Bearer $token")) } catch (_: AuthError) { return null }
-        return if (code == 200) PlanInfo.parse(body) else null
+        return if (code == 200) PlanInfo.parse(body)?.also { p.edit().putBoolean("admin", it.admin).apply() } else null
     }
 
     /** RevenueCat key for buying Plus in the app; null while paid plans are off. */

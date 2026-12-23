@@ -7,7 +7,7 @@ class Prefs(context: Context) {
     private val p = context.applicationContext.getSharedPreferences("glos", Context.MODE_PRIVATE)
 
     var serverUrl: String
-        get() = p.getString("server", null)?.takeIf { it.isNotBlank() } ?: CloudClient.DEFAULT_SERVER
+        get() = p.getString("server", null)?.takeIf { it.isNotBlank() && it != CloudClient.OLD_SERVER } ?: CloudClient.DEFAULT_SERVER
         set(v) = p.edit().putString("server", v.trim()).apply()
 
     var accessCode: String
