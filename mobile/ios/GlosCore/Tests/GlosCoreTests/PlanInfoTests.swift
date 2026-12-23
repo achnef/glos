@@ -2,6 +2,14 @@ import XCTest
 @testable import GlosCore
 
 final class PlanInfoTests: XCTestCase {
+    func testBlockedAnswer() {
+        let until = "2026-12-30T00:00:00.000Z"
+        XCTAssertEqual(CloudClient.blockedUntil(Data(#"{"error":"account blocked","until":"\#(until)","reason":""}"#.utf8)), until)
+        XCTAssertEqual(CloudClient.blockedUntil(Data(#"{"error":"account blocked","until":null,"reason":"x"}"#.utf8)), "")
+        XCTAssertNil(CloudClient.blockedUntil(Data(#"{"error":"not an admin"}"#.utf8)))
+        XCTAssertNotEqual(CloudClient.blockedText(until: until), CloudClient.blockedText(until: ""))
+    }
+
     func testParsesPlusInSlowMode() throws {
         let json = #"{"ok":true,"billing":true,"account":{"id":"abc123","email":"a@b.pl","plan":"plus"},"usage":{"words":120000,"limit":100000,"plan":"plus","phase":"slow","period":"month","resets":"2027-01-01T00:00:00.000Z","warn":false}}"#
         let p = try XCTUnwrap(PlanInfo.parse(Data(json.utf8)))

@@ -47,6 +47,11 @@ public enum Shared {
         guard language == "auto" else { return }
         recentLanguages = Languages.record(Languages.detect(text, among: spokenLanguages), into: recentLanguages)
     }
+    /// End of a suspension from the last "account blocked" answer (ISO), or "" when it has no end.
+    public static var blockedUntil: String {
+        get { defaults.string(forKey: "blockedUntil") ?? "" }
+        set { defaults.set(newValue, forKey: "blockedUntil") }
+    }
     public static var rewrite: Bool {
         get { defaults.object(forKey: Key.rewrite) as? Bool ?? true }
         set { defaults.set(newValue, forKey: Key.rewrite) }

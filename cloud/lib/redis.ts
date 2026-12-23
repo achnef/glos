@@ -53,7 +53,7 @@ export const key = {
   revenue: (quarter: string) => `glos:revenue:${quarter}`,
   link: (sid: string) => `glos:link:${sid}`,
   // Admin and statistics. Counts and account details only, never what anyone said or wrote.
-  /** "1", or the end of a suspension (ISO date; the key expires then). */
+  /** JSON { until, reason } (see parseBlock); the key expires when a suspension ends. */
   blocked: (uid: string) => `glos:u:${uid}:blocked`,
   /** Hash: email, created (first seen, ms), seen (last seen, ms), platform. */
   user: (uid: string) => `glos:user:${uid}`,
@@ -67,6 +67,8 @@ export const key = {
   day: (day: string) => `glos:day:${day}`,
   /** Hash per beta code label: seen, platform. */
   code: (id: string) => `glos:code:${id}`,
+  /** The admin's own note about an account. */
+  adminNote: (uid: string) => `glos:u:${uid}:adminnote`,
   /** Sorted set of account ids with a message waiting for an answer, by time (ms). */
   inbox: "glos:inbox",
   /** List of admin actions, newest first (JSON). */

@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types --test cloud/test/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ageOn, blockedUntil, checkMessage, checkProfile, mergeSettings } from "../lib/profile.ts";
+import { ageOn, parseBlock, checkMessage, checkProfile, mergeSettings } from "../lib/profile.ts";
 import { checkAction } from "../lib/admin-rules.ts";
 
 const now = new Date("2026-12-23T12:00:00Z");
@@ -34,9 +34,17 @@ test("messages: not empty, at most 2,000 characters", () => {
 
 test("suspend: needs a future end; a plain block has none", () => {
   const t = now.getTime();
-  assert.deepEqual(checkAction({ action: "suspend", uid: "abcdef", until: "2026-12-30T00:00:00Z" }, t), { kind: "suspend", uid: "abcdef", untilMs: Date.parse("2026-12-30T00:00:00Z") });
+  assert.deepEqual(checkAction({ action: "suspend", uid: "abcdef", until: "2026-12-30T00:00:00Z" }, t), { kind: "suspend", uid: "abcdef", untilMs: Date.parse("2026-12-30T00:00:00Z"), reason: "" });
   assert.equal(checkAction({ action: "suspend", uid: "abcdef", until: "2026-12-01" }, t), "until must be a future date");
   assert.equal(checkAction({ action: "suspend", uid: "abcdef" }, t), "until must be a future date");
-  assert.equal(blockedUntil("1"), null);
-  assert.equal(blockedUntil("2026-12-30T00:00:00.000Z"), "2026-12-30T00:00:00.000Z");
+  assert.deepEqual(checkAction({ action: "block", uid: "abcdef", reason: " Scripts " }, t), { kind: "block", uid: "abcdef", reason: "Scripts" });
+  assert.equal(checkAction({ action: "block", uid: "abcdef", reason: "a".repeat(301) }, t), "reason is too long");
+  assert.deepEqual(checkAction({ action: "note", uid: "abcdef", note: "" }, t), { kind: "note", uid: "abcdef", note: "" });
+});
+
+test("stored blocks: new JSON and both older forms", () => {
+  assert.equal(parseBlock(null), null);
+  assert.deepEqual(parseBlock("1"), { until: null, reason: "" });
+  assert.deepEqual(parseBlock("2026-12-30T00:00:00.000Z"), { until: "2026-12-30T00:00:00.000Z", reason: "" });
+  assert.deepEqual(parseBlock('{"until":null,"reason":"Scripts"}'), { until: null, reason: "Scripts" });
 });

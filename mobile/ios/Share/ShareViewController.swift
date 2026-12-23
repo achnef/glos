@@ -195,6 +195,7 @@ final class ShareModel: ObservableObject {
                 return L("To nagranie ma około \(s.estimate) słów, a zostało Ci \(s.left).", "This recording is about \(s.estimate) words, but you have \(s.left) words left.")
             }
             return L("Limit słów wykorzystany. Szczegóły w aplikacji Głosay.", "Word limit reached. Details in the Glosay app.")
+        case .blocked: return CloudClient.blockedText(until: e.message)
         case .network: return L("Brak połączenia z internetem.", "No internet connection.")
         case .server:
             return e.message.hasSuffix("415")

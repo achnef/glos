@@ -280,6 +280,8 @@ struct NoteEditor: View {
                 }
             } catch let e as CloudError where e.kind == .limit {
                 show(L("Dzienny limit funkcji AI wykorzystany. Spróbuj jutro.", "Daily AI limit used. Try again tomorrow."))
+            } catch let e as CloudError where e.kind == .blocked {
+                show(CloudClient.blockedText(until: e.message))
             } catch {
                 show(L("Nie udało się. Sprawdź internet i spróbuj ponownie.", "That didn’t work. Check the internet and try again."))
             }
@@ -327,6 +329,7 @@ struct NoteEditor: View {
             case "silence", "": show(L("Nic nie usłyszałem.", "Didn’t hear anything."))
             case "offline": show(L("Brak połączenia.", "No connection."))
             case "limit": show(L("Limit słów wykorzystany. Szczegóły: Konto → Twój plan.", "Word limit reached. Details: Account → Your plan."))
+            case "blocked": show(CloudClient.blockedText())
             case "nocode", "badcode": show(L("Zaloguj się ponownie.", "Sign in again."))
             default: show(L("Głosay Cloud nie odpowiedział.", "Glosay Cloud didn’t respond."))
             }

@@ -4,13 +4,14 @@
 // notes, dictionary entries, settings or anything dictated.
 //
 // GET  /v1/admin?do=overview | users | user&uid= | messages | codes | waitlist | system | audit
-// POST /v1/admin  { action: "plan" | "reset-trial" | "reset-usage" | "block" | "suspend" | "unblock" | "wipe" | "answered", uid, plan?, until? }
+// POST /v1/admin  { action: "plan" | "reset-trial" | "reset-usage" | "block" | "suspend" | "unblock" | "wipe" | "answered" | "note", uid, plan?, until?, reason?, note? }
 import { json } from "./common.js";
 import { firebase, idt } from "./firebase.js";
 import { cmd, key, pipe, redis, type Db } from "./redis.js";
 import { codeId } from "./auth.js";
 import { forgetCmds } from "./activity.js";
-import { blockedUntil } from "./profile.js";
+import { mailReady } from "./mail.js";
+import { parseBlock } from "./profile.js";
 import { UID, adminEmails, checkAction, costPln, dayKey, isAdmin, summarize, type Action } from "./admin-rules.js";
 import { decide, limits, monthKey, quarterKey, weekStart, type Standing } from "./plans.js";
 
@@ -66,6 +67,7 @@ export type Row = {
   blocked: boolean;
   /** End of a suspension (ISO); null when not blocked or blocked with no end. */
   blockedUntil: string | null;
+  blockedReason: string;
 };
 
 /** Builds one row from raw Redis values. */
@@ -87,7 +89,8 @@ export function toRow(uid: string, u: Record<string, string>, v: (string | null)
     monthWords: n(month),
     trialWords: n(trial),
     blocked: !!blocked,
-    blockedUntil: blockedUntil(blocked),
+    blockedUntil: parseBlock(blocked)?.until ?? null,
+    blockedReason: parseBlock(blocked)?.reason ?? "",
   };
 }
 
@@ -181,6 +184,7 @@ async function userDetail(db: Db, uid: string) {
     ["HLEN", key.dict(uid)],
     ["HLEN", key.notes(uid)],
     ["LRANGE", key.messages(uid), 0, 49],
+    ["GET", key.adminNote(uid)],
   ]);
   const w = (r[0] as (string | null)[]) || [], m = (r[1] as (string | null)[]) || [];
   const audit = ((r[3] as string[]) || []).map((s) => { try { return JSON.parse(s); } catch { return null; } }).filter((a) => a && a.uid === uid);
@@ -193,6 +197,7 @@ async function userDetail(db: Db, uid: string) {
     dictionaryEntries: Number(r[4]) || 0,
     notes: Number(r[5]) || 0,
     messages: parseAll(r[6]),
+    note: (r[7] as string | null) || "",
     audit,
   };
 }
@@ -240,6 +245,7 @@ function system() {
       revenuecatIos: on("REVENUECAT_IOS_KEY"),
       revenuecatAndroid: on("REVENUECAT_ANDROID_KEY"),
       webCheckout: on("GLOS_WEB_CHECKOUT_URL"),
+      messageAlerts: mailReady(),
       accessCodes: (e.GLOS_ACCESS_CODES || "").split(",").filter((c) => c.trim()).length,
       admins: adminEmails().length,
     },
@@ -288,8 +294,9 @@ function actionCmds(c: Exclude<ReturnType<typeof checkAction>, string>, now = ne
       return [c.untilMs ? ["SET", key.plan(uid), c.plan, "PXAT", c.untilMs] : ["SET", key.plan(uid), c.plan]];
     case "reset-trial": return [["DEL", key.since(uid), key.trial(uid)]];
     case "reset-usage": return [["DEL", key.usage(uid, weekStart(now)), key.month(uid, monthKey(now))]];
-    case "block": return [["SET", key.blocked(uid), "1"]];
-    case "suspend": return [["SET", key.blocked(uid), new Date(c.untilMs).toISOString(), "PXAT", c.untilMs]];
+    case "block": return [["SET", key.blocked(uid), JSON.stringify({ until: null, reason: c.reason })]];
+    case "suspend": return [["SET", key.blocked(uid), JSON.stringify({ until: new Date(c.untilMs).toISOString(), reason: c.reason }), "PXAT", c.untilMs]];
+    case "note": return [c.note ? ["SET", key.adminNote(uid), c.note] : ["DEL", key.adminNote(uid)]];
     case "answered": return [["ZREM", key.inbox, uid]];
     case "unblock": return [["DEL", key.blocked(uid)]];
     default: return [];
@@ -317,7 +324,7 @@ export async function adminPost(req: Request): Promise<Response> {
     } else {
       await pipe(db, actionCmds(c));
     }
-    const entry = { at: new Date().toISOString(), by: admin, action: c.kind, uid: c.uid, email, plan: c.kind === "plan" ? c.plan : undefined, until: (c.kind === "plan" || c.kind === "suspend") && c.untilMs ? new Date(c.untilMs).toISOString() : undefined };
+    const entry = { at: new Date().toISOString(), by: admin, action: c.kind, uid: c.uid, email, plan: c.kind === "plan" ? c.plan : undefined, until: (c.kind === "plan" || c.kind === "suspend") && c.untilMs ? new Date(c.untilMs).toISOString() : undefined, reason: (c.kind === "block" || c.kind === "suspend") && c.reason ? c.reason : undefined };
     await pipe(db, [["LPUSH", key.audit, JSON.stringify(entry)], ["LTRIM", key.audit, 0, 999]]);
     return json({ ok: true, note: "Apps pick up plan and block changes within about 5 minutes." });
   } catch {

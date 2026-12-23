@@ -401,6 +401,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         case "nocode", "badcode": setStatus(L("Zaloguj się ponownie w aplikacji Głosay (stuknij)", "Sign in again in the Glosay app (tap)"))
         case "toolong": flash(L("Za długie nagranie. Mów krócej niż 2 minuty", "Too long. Keep it under 2 minutes"))
         case "limit": flash(L("Limit słów wykorzystany. Szczegóły w aplikacji Głosay → Konto", "Word limit reached. See the Glosay app → Account"), seconds: 6)
+        case "blocked": setStatus(CloudClient.blockedText())
         case "offline": flash(L("Brak połączenia. Sprawdź internet", "No connection. Check the internet"))
         default: flash(L("Głosay Cloud nie odpowiedział. Spróbuj ponownie", "Glosay Cloud didn't respond. Try again"))
         }

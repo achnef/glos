@@ -286,20 +286,25 @@ async function openUser(uid) {
       ${u.blocked ? '<button class="btn ghost" data-a="unblock">Unblock</button>' : ""}
       <button class="btn danger" data-a="wipe">Delete synced data</button>
     </div>
-    ${u.blocked ? `<p class="small">${u.blockedUntil ? "Suspended until " + esc(date(Date.parse(u.blockedUntil))) + "." : "Blocked with no end date."}</p>` : `<div class="row">
+    ${u.blocked ? "" : `<div class="row"><input id="a-reason" maxlength="300" placeholder="Reason, shown to the person (optional)" aria-label="Reason, shown to the person" style="flex:1;min-width:240px"></div>`}
+    ${u.blocked ? `<p class="small">${u.blockedUntil ? "Suspended until " + esc(date(Date.parse(u.blockedUntil))) + "." : "Blocked with no end date."}${u.blockedReason ? " Reason shown to them: " + esc(u.blockedReason) : ""}</p>` : `<div class="row">
       <label class="small" style="margin:0;font-weight:400">Suspend until <input type="date" id="a-sus" value="${in7}" min="${tomorrow}"></label>
       <button class="btn danger" data-a="suspend" style="height:38px;padding:0 14px;font-size:14px">Suspend</button>
       <button class="btn danger" data-a="block" style="height:38px;padding:0 14px;font-size:14px">Block with no end date</button>
     </div>`}
     <p class="note" id="a-note" role="status"></p>
+    <div class="sect">Your note</div>
+    <textarea id="a-memo" rows="3" maxlength="2000" aria-label="Your note">${esc(u.note)}</textarea>
+    <div class="row"><button class="btn ghost" id="a-memo-save" style="height:38px;padding:0 14px;font-size:14px">Save note</button><span class="small muted3">Not shown to the person, but they can ask for it under GDPR. Keep it factual.</span></div>
     ${u.messages.length ? `<div class="sect">Messages from this person</div>${msgList(u.messages)}` : ""}
-    ${u.audit.length ? `<div class="sect">Admin history</div><ul class="small muted" style="padding-left:18px;margin:4px 0">${u.audit.slice(0, 10).map(a => `<li>${esc(new Date(a.at).toLocaleString("en-GB"))}: ${esc(a.action)}${a.plan ? " " + esc(a.plan) : ""}${a.until ? " until " + esc(a.until.slice(0, 10)) : ""} by ${esc(a.by)}</li>`).join("")}</ul>` : ""}
+    ${u.audit.length ? `<div class="sect">Admin history</div><ul class="small muted" style="padding-left:18px;margin:4px 0">${u.audit.slice(0, 10).map(a => `<li>${esc(new Date(a.at).toLocaleString("en-GB"))}: ${esc(a.action)}${a.plan ? " " + esc(a.plan) : ""}${a.until ? " until " + esc(a.until.slice(0, 10)) : ""}${a.reason ? " (" + esc(a.reason) + ")" : ""} by ${esc(a.by)}</li>`).join("")}</ul>` : ""}
     <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" id="a-close" style="height:38px">Close</button></div>`;
-  const done = async (body, msg) => {
+  const done = async (body, msg, quiet) => {
     const n = $("#a-note");
-    try { const r = await api("", { method: "POST", body: JSON.stringify({ uid, ...body }) }); n.textContent = msg + " " + (r.note || ""); n.className = "note ok"; users = (await api("?do=users")).users; renderUsers(); setTimeout(() => openUser(uid), 900); }
+    try { const r = await api("", { method: "POST", body: JSON.stringify({ uid, ...body }) }); n.textContent = msg + " " + (quiet ? "" : r.note || ""); n.className = "note ok"; users = (await api("?do=users")).users; renderUsers(); setTimeout(() => openUser(uid), 900); }
     catch (e) { n.textContent = e.message; n.className = "note err"; }
   };
+  $("#a-memo-save").onclick = () => done({ action: "note", note: $("#a-memo").value }, "Note saved.", true);
   $("#a-close").onclick = () => d.close();
   $("#a-forever").onchange = e => { $("#a-until").disabled = e.target.checked; };
   $("#a-set").onclick = () => {
@@ -319,7 +324,8 @@ async function openUser(uid) {
       "reset-usage": `Reset the word counts for ${u.email}?`,
     }[a];
     if (ask && !confirm(ask)) return;
-    done(a === "suspend" ? { action: a, until: new Date(sus + "T00:00:00").toISOString() } : { action: a }, "Done.");
+    const reason = a === "suspend" || a === "block" ? $("#a-reason").value : undefined;
+    done(a === "suspend" ? { action: a, reason, until: new Date(sus + "T00:00:00").toISOString() } : { action: a, reason }, "Done.");
   });
 }
 $("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
@@ -398,6 +404,7 @@ loaders.system = async () => {
         <dt>RevenueCat webhook</dt><dd>${set(s.configured.revenuecatWebhook)}</dd>
         <dt>RevenueCat iOS / Android</dt><dd>${set(s.configured.revenuecatIos)} / ${set(s.configured.revenuecatAndroid)}</dd>
         <dt>Web checkout link</dt><dd>${set(s.configured.webCheckout)}</dd>
+        <dt>Email alert for messages</dt><dd>${yes(s.configured.messageAlerts)}</dd>
         <dt>Beta codes / admins</dt><dd>${num(s.configured.accessCodes)} / ${num(s.configured.admins)}</dd>
       </dl></div>
       <div class="card"><h2>Limits</h2><dl class="kv">

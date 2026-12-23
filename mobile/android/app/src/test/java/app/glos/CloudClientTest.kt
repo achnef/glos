@@ -172,6 +172,13 @@ class CloudClientTest {
         }
     }
 
+    @Test fun blockedAnswer() {
+        assertEquals("2026-12-30T00:00:00.000Z", CloudError.blockedUntil("""{"error":"account blocked","until":"2026-12-30T00:00:00.000Z","reason":""}"""))
+        assertEquals("", CloudError.blockedUntil("""{"error":"account blocked","until":null,"reason":"x"}"""))
+        assertEquals(null, CloudError.blockedUntil("""{"error":"not an admin"}"""))
+        assertEquals(null, CloudError.blockedUntil("<html>"))
+    }
+
     @Test fun statusMapping() {
         assertEquals(CloudError.Kind.TOO_LONG, CloudClient.errorFor(413).kind)
         assertEquals(CloudError.Kind.LIMIT, CloudClient.errorFor(429).kind)

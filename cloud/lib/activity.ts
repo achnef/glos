@@ -50,5 +50,5 @@ export function dayWords(words: number, platform: Platform, now = new Date()): (
 export function forgetCmds(uid: string, keepBlocked = false): (string | number)[][] {
   // A blocked account whose data the admin wipes stays blocked and stays on the admin page, so it can be unblocked.
   if (keepBlocked) return [["DEL", key.profile(uid), key.messages(uid)], ["ZREM", key.inbox, uid]];
-  return [["DEL", key.user(uid), key.blocked(uid), key.profile(uid), key.messages(uid)], ["ZREM", key.users, uid], ["ZREM", key.seen, uid], ["ZREM", key.inbox, uid]];
+  return [["DEL", key.user(uid), key.blocked(uid), key.adminNote(uid), key.profile(uid), key.messages(uid)], ["ZREM", key.users, uid], ["ZREM", key.seen, uid], ["ZREM", key.inbox, uid]];
 }
