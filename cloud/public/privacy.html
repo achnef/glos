@@ -40,7 +40,7 @@ td{color:var(--ink-2)}
 
 <article lang="pl" data-lang-block="pl">
   <h1>Polityka prywatności</h1>
-  <p class="date">Obowiązuje od 15 grudnia 2026</p>
+  <p class="date">Obowiązuje od 23 grudnia 2026</p>
 
   <p>Głosay zamienia mowę na tekst na komputerze, telefonie i tablecie. Ta strona wyjaśnia, jakie dane przetwarzamy, po co i gdzie. W skrócie: <b>nagrań nie zapisujemy</b>, przetwarzanie odbywa się <b>w Unii Europejskiej</b>, historia dyktowania zostaje <b>na Twoim urządzeniu</b>, a jeśli masz konto, na naszym serwerze w UE przechowujemy słownik, ustawienia i <b>notatki</b>, aby synchronizować je między urządzeniami.</p>
 
@@ -63,8 +63,10 @@ td{color:var(--ink-2)}
   <ul>
     <li>Konto jest opcjonalne. Logowanie obsługuje Firebase Authentication (Google): przechowuje Twój adres e-mail, identyfikator konta i sposób logowania (Google, Apple, e-mail).</li>
     <li>Słownik (słowa, zamiany, fragmenty), wybrane style pisania, liczba słów w tygodniu oraz <b>notatki z Notatnika (Scratchpad)</b> są przechowywane w bazie Upstash Redis we Frankfurcie, aby synchronizować je między urządzeniami. Notatki są synchronizowane tylko, gdy jesteś zalogowany.</li>
+    <li>Jeśli chcesz, możesz dodać do konta <b>imię, nazwisko i datę urodzenia</b>. Są opcjonalne, zapisane we Frankfurcie razem z resztą danych konta. Datę urodzenia sprawdzamy tylko pod kątem minimalnego wieku 16 lat. W każdej chwili możesz je zmienić lub usunąć na stronie konta.</li>
+    <li>Gdy napiszesz do nas ze strony konta, zapisujemy wiadomość i Twój adres e-mail, aby odpowiedzieć. Usuwamy je najpóźniej rok po ostatniej wiadomości albo wraz z kontem.</li>
     <li>Historia dyktowania nie jest synchronizowana. Zostaje tylko na Twoich urządzeniach i możesz ją w każdej chwili wyczyścić lub wyłączyć w ustawieniach.</li>
-    <li>Aby prowadzić usługę i zapobiegać nadużyciom, przy koncie zapisujemy też datę pierwszego i ostatniego użycia, rodzaj aplikacji (np. iPhone, Android, komputer) oraz liczbę podyktowanych słów. Widzi je tylko administrator Głosay. Nie widzi on treści dyktowania, notatek ani słownika. Dzienne łączne liczby słów i aktywnych kont są anonimowe i przechowywane do 400 dni.</li>
+    <li>Aby prowadzić usługę i zapobiegać nadużyciom, przy koncie zapisujemy też datę pierwszego i ostatniego użycia, rodzaj aplikacji (np. iPhone, Android, komputer) oraz liczbę podyktowanych słów. Widzi je tylko administrator Głosay. Widzi też wiadomości, które do nas wyślesz. Na stronie administratora nie widać treści dyktowania, notatek, słownika ani Twojego imienia, nazwiska i daty urodzenia. Dzienne łączne liczby słów i aktywnych kont są anonimowe i przechowywane do 400 dni.</li>
   </ul>
 
   <h2>Dymek na Androidzie (usługa ułatwień dostępu)</h2>
@@ -107,7 +109,7 @@ td{color:var(--ink-2)}
 
 <article lang="en" data-lang-block="en" class="hidden">
   <h1>Privacy policy</h1>
-  <p class="date">Effective 15 December 2026</p>
+  <p class="date">Effective 23 December 2026</p>
 
   <p>Glosay turns speech into text on your computer, phone and tablet. This page explains what data we process, why, and where. In short: <b>we don't store recordings</b>, processing happens <b>in the European Union</b>, your dictation history stays <b>on your device</b>, and if you have an account we keep your dictionary, settings and <b>notes</b> on our EU server so they sync between your devices.</p>
 
@@ -130,8 +132,10 @@ td{color:var(--ink-2)}
   <ul>
     <li>An account is optional. Sign-in is handled by Firebase Authentication (Google), which stores your email address, account ID and sign-in method (Google, Apple, email).</li>
     <li>Your dictionary (words, replacements, snippets), chosen writing styles, weekly word count and <b>Scratchpad notes</b> are stored in Upstash Redis in Frankfurt so they sync between your devices. Notes sync only while you are signed in.</li>
+    <li>If you want, you can add your <b>first name, last name and date of birth</b> to your account. They are optional and stored in Frankfurt with your other account data. We use the date of birth only to check the minimum age of 16. You can change or remove them at any time on the account page.</li>
+    <li>When you write to us from the account page, we store the message and your email address so we can reply. We delete them at the latest one year after your last message, or with your account.</li>
     <li>Dictation history is not synced. It stays on your devices, and you can clear it or turn it off in settings at any time.</li>
-    <li>To run the service and prevent abuse, we also record with your account the date you first and last used Glosay, which kind of app you use (for example iPhone, Android, computer) and how many words you dictate. Only the Glosay administrator sees this. They don't see what you dictate, your notes or your dictionary. Daily totals of words and active accounts are anonymous and kept for up to 400 days.</li>
+    <li>To run the service and prevent abuse, we also record with your account the date you first and last used Glosay, which kind of app you use (for example iPhone, Android, computer) and how many words you dictate. Only the Glosay administrator sees this. They also see messages you send us. The administrator page doesn't show what you dictate, your notes, your dictionary, or your name and date of birth. Daily totals of words and active accounts are anonymous and kept for up to 400 days.</li>
   </ul>
 
   <h2>Android bubble (Accessibility service)</h2>

@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="/auth.css">
 <style>
 main{max-width:1180px;margin:4px auto 60px;padding:0 24px}
-.tabs{max-width:720px;margin:6px 0 22px}
+.tabs{max-width:860px;margin:6px 0 22px;overflow-x:auto}
+.tabs button{white-space:nowrap}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
 .card{padding:20px 22px}
@@ -56,6 +57,8 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
 .sect{font-size:13px;font-weight:600;color:var(--ink-2);margin:18px 0 4px;text-transform:uppercase;letter-spacing:.04em}
 .mini{display:flex;gap:4px;align-items:flex-end;height:46px;margin-top:6px}
 .mini i{flex:1;background:#3355ff;border-radius:3px 3px 0 0;min-height:2px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 14px}
+.thread{margin-bottom:14px}
 .ok{color:var(--ok);font-weight:600}.bad{color:var(--red);font-weight:600}
 .gate{max-width:460px;margin:60px auto;padding:30px}
 @media (max-width:900px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
@@ -82,6 +85,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
     <button role="tab" data-tab="users">Users</button>
+    <button role="tab" data-tab="messages">Messages<span id="m-count"></span></button>
     <button role="tab" data-tab="codes">Beta codes</button>
     <button role="tab" data-tab="waitlist">Waitlist</button>
     <button role="tab" data-tab="system">System</button>
@@ -104,6 +108,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
       <th data-k="seen" class="on">Last seen</th><th data-k="created">First seen</th>
     </tr></thead><tbody></tbody></table></div>
   </section>
+  <section data-pane="messages" class="hidden"></section>
   <section data-pane="codes" class="hidden"></section>
   <section data-pane="waitlist" class="hidden"></section>
   <section data-pane="system" class="hidden"></section>
@@ -180,6 +185,7 @@ const stat = (k, v, s = "") => `<div class="card stat"><div class="k">${k}</div>
 
 loaders.overview = async () => {
   const o = await api("?do=overview");
+  msgCount(o.messages);
   const plans = Object.entries(o.plans).sort((a, b) => b[1] - a[1]).map(([p, n]) => `<span class="pill p-${esc(p)}">${esc(p)} <b>${num(n)}</b></span>`).join("") || '<span class="muted small">No accounts yet</span>';
   const plat = Object.entries(o.platforms).sort((a, b) => b[1] - a[1]);
   const platTotal = plat.reduce((a, [, v]) => a + v, 0) || 1;
@@ -249,6 +255,8 @@ async function openUser(uid) {
   let u;
   try { u = await api("?do=user&uid=" + encodeURIComponent(uid)); } catch (e) { b.innerHTML = `<p class="note err">${esc(e.message)}</p>`; return; }
   const maxW = Math.max(1, ...u.weeks.map(w => w.words));
+  const localDay = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 10); };
+  const in7 = localDay(7), tomorrow = localDay(1);
   const in30 = new Date(Date.now() + 30 * 86400e3).toISOString().slice(0, 10);
   b.innerHTML = `
     <h2>${esc(u.email || "(no email)")}</h2>
@@ -275,10 +283,16 @@ async function openUser(uid) {
     <div class="acts">
       <button class="btn ghost" data-a="reset-usage">Reset this week's and month's words</button>
       <button class="btn ghost" data-a="reset-trial">Restart trial</button>
-      ${u.blocked ? '<button class="btn ghost" data-a="unblock">Unblock</button>' : '<button class="btn danger" data-a="block">Block</button>'}
+      ${u.blocked ? '<button class="btn ghost" data-a="unblock">Unblock</button>' : ""}
       <button class="btn danger" data-a="wipe">Delete synced data</button>
     </div>
+    ${u.blocked ? `<p class="small">${u.blockedUntil ? "Suspended until " + esc(date(Date.parse(u.blockedUntil))) + "." : "Blocked with no end date."}</p>` : `<div class="row">
+      <label class="small" style="margin:0;font-weight:400">Suspend until <input type="date" id="a-sus" value="${in7}" min="${tomorrow}"></label>
+      <button class="btn danger" data-a="suspend" style="height:38px;padding:0 14px;font-size:14px">Suspend</button>
+      <button class="btn danger" data-a="block" style="height:38px;padding:0 14px;font-size:14px">Block with no end date</button>
+    </div>`}
     <p class="note" id="a-note" role="status"></p>
+    ${u.messages.length ? `<div class="sect">Messages from this person</div>${msgList(u.messages)}` : ""}
     ${u.audit.length ? `<div class="sect">Admin history</div><ul class="small muted" style="padding-left:18px;margin:4px 0">${u.audit.slice(0, 10).map(a => `<li>${esc(new Date(a.at).toLocaleString("en-GB"))}: ${esc(a.action)}${a.plan ? " " + esc(a.plan) : ""}${a.until ? " until " + esc(a.until.slice(0, 10)) : ""} by ${esc(a.by)}</li>`).join("")}</ul>` : ""}
     <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" id="a-close" style="height:38px">Close</button></div>`;
   const done = async (body, msg) => {
@@ -295,17 +309,41 @@ async function openUser(uid) {
   };
   b.querySelectorAll("[data-a]").forEach(btn => btn.onclick = () => {
     const a = btn.dataset.a;
+    const sus = a === "suspend" ? $("#a-sus").value : "";
+    if (a === "suspend" && !sus) return;
     const ask = {
-      block: `Block ${u.email}? Their apps stop working (they can still delete their account).`,
-      wipe: `Delete all synced data for ${u.email} (dictionary, notes, settings, plan, usage)? This can't be undone. Their sign-in stays in Firebase; remove it in the Firebase console if needed.`,
+      suspend: `Suspend ${u.email} until ${sus}? Their apps stop working until the start of that day, then work again by themselves.`,
+      block: `Block ${u.email}? Their apps stop working (they can still message you and delete their account).`,
+      wipe: `Delete all synced data for ${u.email} (profile, messages, dictionary, notes, settings, plan, usage)? This can't be undone. Their sign-in stays in Firebase; remove it in the Firebase console if needed.`,
       "reset-trial": `Restart the 7-day trial for ${u.email}?`,
       "reset-usage": `Reset the word counts for ${u.email}?`,
     }[a];
     if (ask && !confirm(ask)) return;
-    done({ action: a }, "Done.");
+    done(a === "suspend" ? { action: a, until: new Date(sus + "T00:00:00").toISOString() } : { action: a }, "Done.");
   });
 }
 $("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") e.target.close(); });
+
+// ---- messages ----
+const msgCount = n => { $("#m-count").textContent = n ? ` (${num(n)})` : ""; };
+const msgList = list => list.map(m => `<div class="small muted3">${esc(date(m.at))}</div><p class="msg">${esc(m.text)}</p>`).join("");
+loaders.messages = async () => {
+  const { threads } = await api("?do=messages");
+  msgCount(threads.length);
+  const pane = $('[data-pane="messages"]');
+  pane.innerHTML = `<p class="muted small">People waiting for an answer, newest first. "Reply" opens your email app. Messages are kept for a year after the last one.</p>` +
+    (threads.map(t => `<div class="card thread">
+      <div class="toolbar"><b>${esc(t.email || t.uid)}</b>${t.blocked ? pill("blocked") : ""}</div>
+      ${msgList(t.messages)}
+      <div class="acts">${t.email ? `<a class="btn primary" href="mailto:${encodeURIComponent(t.email)}?subject=Glosay">Reply</a>` : ""}<button class="btn ghost" data-done="${esc(t.uid)}">Mark as answered</button><button class="btn ghost" data-open="${esc(t.uid)}">Open account</button></div>
+    </div>`).join("") || '<p class="muted">No messages waiting.</p>');
+  pane.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openUser(b.dataset.open));
+  pane.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await api("", { method: "POST", body: JSON.stringify({ uid: b.dataset.done, action: "answered" }) }); await loaders.messages(); }
+    catch (e) { b.disabled = false; note(e.message, "err"); }
+  });
+};
 
 // ---- codes ----
 loaders.codes = async () => {

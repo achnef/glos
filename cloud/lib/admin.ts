@@ -1,14 +1,16 @@
 // Admin API, served at /v1/admin through /api/v1/config (vercel.json rewrite: the Hobby plan allows 12 functions).
 // Only signed-in accounts whose verified email is listed in GLOS_ADMIN_EMAILS (comma-separated) get in.
-// It shows counts and account details only: never notes, dictionary entries, settings or anything dictated.
+// It shows counts, account details and messages people sent to the admin: never their profile (name, birthday),
+// notes, dictionary entries, settings or anything dictated.
 //
-// GET  /v1/admin?do=overview | users | user&uid= | codes | waitlist | system | audit
-// POST /v1/admin  { action: "plan" | "reset-trial" | "reset-usage" | "block" | "unblock" | "wipe", uid, plan?, until? }
+// GET  /v1/admin?do=overview | users | user&uid= | messages | codes | waitlist | system | audit
+// POST /v1/admin  { action: "plan" | "reset-trial" | "reset-usage" | "block" | "suspend" | "unblock" | "wipe" | "answered", uid, plan?, until? }
 import { json } from "./common.js";
 import { firebase, idt } from "./firebase.js";
 import { cmd, key, pipe, redis, type Db } from "./redis.js";
 import { codeId } from "./auth.js";
 import { forgetCmds } from "./activity.js";
+import { blockedUntil } from "./profile.js";
 import { UID, adminEmails, checkAction, costPln, dayKey, isAdmin, summarize, type Action } from "./admin-rules.js";
 import { decide, limits, monthKey, quarterKey, weekStart, type Standing } from "./plans.js";
 
@@ -62,6 +64,8 @@ export type Row = {
   monthWords: number;
   trialWords: number;
   blocked: boolean;
+  /** End of a suspension (ISO); null when not blocked or blocked with no end. */
+  blockedUntil: string | null;
 };
 
 /** Builds one row from raw Redis values. */
@@ -83,6 +87,7 @@ export function toRow(uid: string, u: Record<string, string>, v: (string | null)
     monthWords: n(month),
     trialWords: n(trial),
     blocked: !!blocked,
+    blockedUntil: blockedUntil(blocked),
   };
 }
 
@@ -118,6 +123,7 @@ async function overview(db: Db) {
     ["SCARD", "glos:waitlist"],
     ...d30.map((d) => ["PFCOUNT", key.dau(d)]),
     ...d30.map((d) => ["HGETALL", key.day(d)]),
+    ["ZCARD", key.inbox],
   ];
   const r = await pipe(db, cmds);
   const dayCounts = d30.map((d, i) => ({ day: d, active: Number(r[5 + i]) || 0, ...hash(r[35 + i]) }));
@@ -140,10 +146,26 @@ async function overview(db: Db) {
     cost: { month: costPln(sum(30), costPer10k), per10k: costPer10k },
     revenue: { quarter: quarterKey(now), grossPln: revenue, limitPln: limit, percent: Math.round((revenue / limit) * 100) },
     waitlist: Number(r[4]) || 0,
+    messages: Number(r[65]) || 0,
     billing: process.env.GLOS_BILLING === "1",
     series,
     since: series.find((s) => s.active || s.words)?.day || null,
   };
+}
+
+type Message = { at: number; email: string; text: string };
+
+const parseAll = (v: unknown): Message[] =>
+  ((v as string[]) || []).map((s) => { try { return JSON.parse(s) as Message; } catch { return null; } }).filter((m): m is Message => !!m);
+
+/** People waiting for an answer, newest first, with everything they wrote. */
+async function messages(db: Db) {
+  const uids = ((await cmd(db, ["ZREVRANGE", key.inbox, 0, 199])) as string[]) || [];
+  const r = await pipe(db, uids.flatMap((id) => [["LRANGE", key.messages(id), 0, 49], ["GET", key.blocked(id)]]));
+  return uids.map((uid, i) => {
+    const list = parseAll(r[i * 2]);
+    return { uid, email: list[0]?.email || "", blocked: !!r[i * 2 + 1], messages: list };
+  }).filter((t) => t.messages.length);
 }
 
 async function userDetail(db: Db, uid: string) {
@@ -158,6 +180,7 @@ async function userDetail(db: Db, uid: string) {
     ["LRANGE", key.audit, 0, 999],
     ["HLEN", key.dict(uid)],
     ["HLEN", key.notes(uid)],
+    ["LRANGE", key.messages(uid), 0, 49],
   ]);
   const w = (r[0] as (string | null)[]) || [], m = (r[1] as (string | null)[]) || [];
   const audit = ((r[3] as string[]) || []).map((s) => { try { return JSON.parse(s); } catch { return null; } }).filter((a) => a && a.uid === uid);
@@ -169,6 +192,7 @@ async function userDetail(db: Db, uid: string) {
     // Sizes only; the content is never read here.
     dictionaryEntries: Number(r[4]) || 0,
     notes: Number(r[5]) || 0,
+    messages: parseAll(r[6]),
     audit,
   };
 }
@@ -242,6 +266,7 @@ export async function adminGet(req: Request): Promise<Response> {
         return json(await userDetail(db, uid));
       }
       case "codes": return json({ codes: await codes(db) });
+      case "messages": return json({ threads: await messages(db) });
       case "waitlist": return json(await waitlist(db));
       case "audit": {
         const a = ((await cmd(db, ["LRANGE", key.audit, 0, 199])) as string[]) || [];
@@ -264,6 +289,8 @@ function actionCmds(c: Exclude<ReturnType<typeof checkAction>, string>, now = ne
     case "reset-trial": return [["DEL", key.since(uid), key.trial(uid)]];
     case "reset-usage": return [["DEL", key.usage(uid, weekStart(now)), key.month(uid, monthKey(now))]];
     case "block": return [["SET", key.blocked(uid), "1"]];
+    case "suspend": return [["SET", key.blocked(uid), new Date(c.untilMs).toISOString(), "PXAT", c.untilMs]];
+    case "answered": return [["ZREM", key.inbox, uid]];
     case "unblock": return [["DEL", key.blocked(uid)]];
     default: return [];
   }
@@ -280,15 +307,17 @@ export async function adminPost(req: Request): Promise<Response> {
   if (typeof c === "string") return json({ error: c }, 400);
   try {
     const email = (hash(await cmd(db, ["HGETALL", key.user(c.uid)])).email) || "";
+    if ((c.kind === "block" || c.kind === "suspend") && adminEmails().includes(email)) return json({ error: "an admin account can't be blocked" }, 400);
     if (c.kind === "wipe") {
       // Same data as DELETE /v1/account. The Firebase sign-in itself can only be removed in the Firebase console.
       const uid = c.uid;
+      const blocked = !!(await cmd(db, ["GET", key.blocked(uid)]));
       const extra = (await Promise.all([key.usage(uid, "*"), key.month(uid, "*"), key.ai(uid, "*")].map((p) => cmd(db, ["KEYS", p])))).flat() as string[];
-      await pipe(db, [["DEL", key.dict(uid), key.settings(uid), key.plan(uid), key.notes(uid), key.since(uid), key.trial(uid), ...extra], ...forgetCmds(uid)]);
+      await pipe(db, [["DEL", key.dict(uid), key.settings(uid), key.plan(uid), key.notes(uid), key.since(uid), key.trial(uid), ...extra], ...forgetCmds(uid, blocked)]);
     } else {
       await pipe(db, actionCmds(c));
     }
-    const entry = { at: new Date().toISOString(), by: admin, action: c.kind, uid: c.uid, email, plan: c.kind === "plan" ? c.plan : undefined, until: c.kind === "plan" && c.untilMs ? new Date(c.untilMs).toISOString() : undefined };
+    const entry = { at: new Date().toISOString(), by: admin, action: c.kind, uid: c.uid, email, plan: c.kind === "plan" ? c.plan : undefined, until: (c.kind === "plan" || c.kind === "suspend") && c.untilMs ? new Date(c.untilMs).toISOString() : undefined };
     await pipe(db, [["LPUSH", key.audit, JSON.stringify(entry)], ["LTRIM", key.audit, 0, 999]]);
     return json({ ok: true, note: "Apps pick up plan and block changes within about 5 minutes." });
   } catch {

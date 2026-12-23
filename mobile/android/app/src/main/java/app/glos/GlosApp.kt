@@ -613,8 +613,8 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
     var code by remember { mutableStateOf(a.prefs.accessCode) }
     var server by remember { mutableStateOf(a.prefs.serverUrl) }
     var check by remember { mutableStateOf("") }
-    var lang by remember { mutableStateOf(a.prefs.language) }
-    var spoken by remember { mutableStateOf(a.prefs.spokenLanguages) }
+    var lang by remember(tick) { mutableStateOf(a.prefs.language) }
+    var spoken by remember(tick) { mutableStateOf(a.prefs.spokenLanguages) }
     var size by remember { mutableIntStateOf(a.prefs.bubbleSize) }
     var haptics by remember { mutableStateOf(a.prefs.haptics) }
     var bubbleOn by remember { mutableStateOf(a.prefs.bubbleEnabled) }
@@ -670,6 +670,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                         if (next.isNotEmpty()) {
                             spoken = next; a.prefs.spokenLanguages = next
                             if (lang != "auto" && lang !in next) { lang = "auto"; a.prefs.language = "auto" }
+                            a.background { a.account.pushSettings() }
                         }
                     }
                 }

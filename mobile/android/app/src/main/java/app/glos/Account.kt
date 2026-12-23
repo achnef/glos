@@ -175,6 +175,10 @@ class Account(context: Context) {
             cloud.optString("language").takeIf { it.isNotEmpty() }?.let { prefs.language = it }
             if (cloud.has("rewrite")) prefs.rewrite = cloud.optBoolean("rewrite", true)
             cloud.optJSONObject("tones")?.let { t -> t.keys().forEach { k -> prefs.setTone(k, t.optString(k)) } }
+            // Languages you speak: accounts saved before these synced get this phone's list.
+            val spoken = cloud.optJSONArray("spoken")
+            if (spoken == null) pushSettings()
+            else (0 until spoken.length()).map { spoken.optString(it) }.filter { it in Languages.KNOWN }.takeIf { it.isNotEmpty() }?.let { prefs.spokenLanguages = it }
         } else pushSettings()
         try { syncNotes(data) } catch (_: Exception) {}
     }
@@ -195,7 +199,7 @@ class Account(context: Context) {
     fun pushSettings() {
         val token = accessToken() ?: return
         val tones = JSONObject().put("chat", prefs.tone("chat")).put("email", prefs.tone("email")).put("other", prefs.tone("other"))
-        val row = JSONObject().put("data", JSONObject().put("language", prefs.language).put("rewrite", prefs.rewrite).put("tones", tones))
+        val row = JSONObject().put("data", JSONObject().put("language", prefs.language).put("rewrite", prefs.rewrite).put("spoken", JSONArray(prefs.spokenLanguages)).put("tones", tones))
         http("POST", "${api()}/settings", row.toString(), mapOf("Authorization" to "Bearer $token"))
     }
 

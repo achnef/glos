@@ -32,7 +32,8 @@ export type Action = { action: string; uid: string; plan?: string; until?: strin
 
 export type Checked =
   | { kind: "plan"; uid: string; plan: "plus" | "team" | "none"; untilMs: number | null }
-  | { kind: "reset-trial" | "reset-usage" | "block" | "unblock" | "wipe"; uid: string };
+  | { kind: "suspend"; uid: string; untilMs: number }
+  | { kind: "reset-trial" | "reset-usage" | "block" | "unblock" | "wipe" | "answered"; uid: string };
 
 /** Checks an admin action. Returns an error message for bad input. */
 export function checkAction(a: Action, now = Date.now()): Checked | string {
@@ -45,11 +46,17 @@ export function checkAction(a: Action, now = Date.now()): Checked | string {
       if (!Number.isFinite(until) || until <= now) return "until must be a future date";
       return { kind: "plan", uid: a.uid, plan: a.plan, untilMs: until };
     }
+    case "suspend": {
+      const until = typeof a.until === "number" ? a.until : Date.parse(String(a.until ?? ""));
+      if (!Number.isFinite(until) || until <= now) return "until must be a future date";
+      return { kind: "suspend", uid: a.uid, untilMs: until };
+    }
     case "reset-trial":
     case "reset-usage":
     case "block":
     case "unblock":
     case "wipe":
+    case "answered":
       return { kind: a.action, uid: a.uid };
     default:
       return "unknown action";

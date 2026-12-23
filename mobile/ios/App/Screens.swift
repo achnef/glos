@@ -789,14 +789,17 @@ struct SettingsView: View {
                                     guard !next.isEmpty else { return } // at least one language
                                     spoken = Languages.available.filter { next.contains($0) }
                                     Shared.spokenLanguages = spoken
-                                    if !spoken.contains(language) { language = "auto" }
+                                    if !spoken.contains(language) { Shared.language = "auto"; language = "auto" }
+                                    model.pushSettings()
                                 }))
                         }
                         Picker(L("Rozpoznawanie", "Recognition"), selection: $language) {
                             Text(L("Automatycznie", "Automatic")).tag("auto")
                             ForEach(spoken, id: \.self) { Text(Languages.name($0)).tag($0) }
                         }
-                        .onChange(of: language) { v in Shared.language = v; model.pushSettings() }
+                        .onChange(of: language) { v in if v != Shared.language { Shared.language = v; model.pushSettings() } }
+                        // Changed on the website or another phone: show what the sync brought.
+                        .onChange(of: model.syncing) { busy in if !busy { spoken = Shared.spokenLanguages; language = Shared.language } }
                     } header: { Text(L("Języki, którymi mówisz", "Languages you speak")) } footer: {
                         Text(L("Głosay sam rozpoznaje, w którym języku mówisz, i uczy się, którego używasz najczęściej. Nie musisz niczego przełączać.",
                                "Glosay detects which language you speak and learns which one you use most. You don't need to switch anything."))

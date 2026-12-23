@@ -8336,5 +8336,203 @@
   "it": "Ci vuole più del solito. Puoi scrivere; il testo ti verrà proposto quando è pronto",
   "pt": "Está a demorar mais do que o habitual. Pode escrever; o texto será sugerido quando estiver pronto",
   "nl": "Dit duurt langer dan normaal. Je kunt typen; je tekst wordt aangeboden zodra hij klaar is"
+ },
+ "Your details": {
+  "uk": "Ваші дані",
+  "cs": "Vaše údaje",
+  "sk": "Vaše údaje",
+  "de": "Deine Angaben",
+  "es": "Tus datos",
+  "fr": "Vos informations",
+  "it": "I tuoi dati",
+  "pt": "Os seus dados",
+  "nl": "Je gegevens"
+ },
+ "First name": {
+  "uk": "Ім’я",
+  "cs": "Jméno",
+  "sk": "Meno",
+  "de": "Vorname",
+  "es": "Nombre",
+  "fr": "Prénom",
+  "it": "Nome",
+  "pt": "Nome próprio",
+  "nl": "Voornaam"
+ },
+ "Last name": {
+  "uk": "Прізвище",
+  "cs": "Příjmení",
+  "sk": "Priezvisko",
+  "de": "Nachname",
+  "es": "Apellidos",
+  "fr": "Nom de famille",
+  "it": "Cognome",
+  "pt": "Apelido",
+  "nl": "Achternaam"
+ },
+ "Date of birth": {
+  "uk": "Дата народження",
+  "cs": "Datum narození",
+  "sk": "Dátum narodenia",
+  "de": "Geburtsdatum",
+  "es": "Fecha de nacimiento",
+  "fr": "Date de naissance",
+  "it": "Data di nascita",
+  "pt": "Data de nascimento",
+  "nl": "Geboortedatum"
+ },
+ "Saved.": {
+  "uk": "Збережено.",
+  "cs": "Uloženo.",
+  "sk": "Uložené.",
+  "de": "Gespeichert.",
+  "es": "Guardado.",
+  "fr": "Enregistré.",
+  "it": "Salvato.",
+  "pt": "Guardado.",
+  "nl": "Opgeslagen."
+ },
+ "Check the date of birth.": {
+  "uk": "Перевірте дату народження.",
+  "cs": "Zkontrolujte datum narození.",
+  "sk": "Skontrolujte dátum narodenia.",
+  "de": "Prüfe das Geburtsdatum.",
+  "es": "Revisa la fecha de nacimiento.",
+  "fr": "Vérifiez la date de naissance.",
+  "it": "Controlla la data di nascita.",
+  "pt": "Verifique a data de nascimento.",
+  "nl": "Controleer de geboortedatum."
+ },
+ "Glosay is for people aged 16 and over.": {
+  "uk": "Glosay призначено для людей від 16 років.",
+  "cs": "Glosay je určen lidem od 16 let.",
+  "sk": "Glosay je určený ľuďom od 16 rokov.",
+  "de": "Glosay ist für Personen ab 16 Jahren.",
+  "es": "Glosay es para mayores de 16 años.",
+  "fr": "Glosay s’adresse aux personnes de 16 ans et plus.",
+  "it": "Glosay è per persone dai 16 anni in su.",
+  "pt": "O Glosay destina-se a maiores de 16 anos.",
+  "nl": "Glosay is voor mensen van 16 jaar en ouder."
+ },
+ "Languages and style": {
+  "uk": "Мови та стиль",
+  "cs": "Jazyky a styl",
+  "sk": "Jazyky a štýl",
+  "de": "Sprachen und Stil",
+  "es": "Idiomas y estilo",
+  "fr": "Langues et style",
+  "it": "Lingue e stile",
+  "pt": "Línguas e estilo",
+  "nl": "Talen en stijl"
+ },
+ "For the iPhone and Android apps, from their next sync. The computer app has its own settings.": {
+  "uk": "Для застосунків iPhone і Android, після наступної синхронізації. Застосунок на комп’ютері має власні налаштування.",
+  "cs": "Pro aplikace na iPhonu a Androidu, od příští synchronizace. Aplikace v počítači má vlastní nastavení.",
+  "sk": "Pre aplikácie na iPhone a Androide, od ďalšej synchronizácie. Aplikácia v počítači má vlastné nastavenia.",
+  "de": "Für die Apps auf iPhone und Android, ab der nächsten Synchronisierung. Die Computer-App hat eigene Einstellungen.",
+  "es": "Para las apps de iPhone y Android, desde la próxima sincronización. La app del ordenador tiene sus propios ajustes.",
+  "fr": "Pour les apps iPhone et Android, dès la prochaine synchronisation. L’app pour ordinateur a ses propres réglages.",
+  "it": "Per le app iPhone e Android, dalla prossima sincronizzazione. L’app per computer ha impostazioni proprie.",
+  "pt": "Para as apps de iPhone e Android, a partir da próxima sincronização. A app do computador tem definições próprias.",
+  "nl": "Voor de apps op iPhone en Android, vanaf de volgende synchronisatie. De computer-app heeft eigen instellingen."
+ },
+ "Contact us": {
+  "uk": "Зв’язатися з нами",
+  "cs": "Kontaktujte nás",
+  "sk": "Kontaktujte nás",
+  "de": "Kontakt",
+  "es": "Contacto",
+  "fr": "Nous contacter",
+  "it": "Contattaci",
+  "pt": "Contacte-nos",
+  "nl": "Contact"
+ },
+ "Questions, a problem or a request? Write to us and we'll reply to {email}.": {
+  "uk": "Запитання, проблема чи прохання? Напишіть нам, і ми відповімо на {email}.",
+  "cs": "Dotaz, problém nebo žádost? Napište nám a odpovíme na {email}.",
+  "sk": "Otázka, problém alebo žiadosť? Napíšte nám a odpovieme na {email}.",
+  "de": "Fragen, ein Problem oder ein Wunsch? Schreib uns, wir antworten an {email}.",
+  "es": "¿Dudas, un problema o una petición? Escríbenos y responderemos a {email}.",
+  "fr": "Une question, un problème ou une demande ? Écrivez-nous, nous répondrons à {email}.",
+  "it": "Domande, un problema o una richiesta? Scrivici e risponderemo a {email}.",
+  "pt": "Dúvidas, um problema ou um pedido? Escreva-nos e responderemos para {email}.",
+  "nl": "Vragen, een probleem of een verzoek? Schrijf ons en we antwoorden naar {email}."
+ },
+ "Your message": {
+  "uk": "Ваше повідомлення",
+  "cs": "Vaše zpráva",
+  "sk": "Vaša správa",
+  "de": "Deine Nachricht",
+  "es": "Tu mensaje",
+  "fr": "Votre message",
+  "it": "Il tuo messaggio",
+  "pt": "A sua mensagem",
+  "nl": "Je bericht"
+ },
+ "Message sent.": {
+  "uk": "Повідомлення надіслано.",
+  "cs": "Zpráva odeslána.",
+  "sk": "Správa odoslaná.",
+  "de": "Nachricht gesendet.",
+  "es": "Mensaje enviado.",
+  "fr": "Message envoyé.",
+  "it": "Messaggio inviato.",
+  "pt": "Mensagem enviada.",
+  "nl": "Bericht verstuurd."
+ },
+ "You've sent several messages today. Please try again tomorrow.": {
+  "uk": "Сьогодні ви вже надіслали кілька повідомлень. Спробуйте завтра.",
+  "cs": "Dnes jste už poslali několik zpráv. Zkuste to zítra.",
+  "sk": "Dnes ste už poslali niekoľko správ. Skúste to zajtra.",
+  "de": "Du hast heute schon mehrere Nachrichten gesendet. Versuch es morgen wieder.",
+  "es": "Hoy ya has enviado varios mensajes. Inténtalo mañana.",
+  "fr": "Vous avez déjà envoyé plusieurs messages aujourd’hui. Réessayez demain.",
+  "it": "Oggi hai già inviato diversi messaggi. Riprova domani.",
+  "pt": "Já enviou várias mensagens hoje. Tente novamente amanhã.",
+  "nl": "Je hebt vandaag al meerdere berichten gestuurd. Probeer het morgen opnieuw."
+ },
+ "Your account is blocked, so dictation doesn't work. Write to us below if you have questions.": {
+  "uk": "Ваш обліковий запис заблоковано, тому диктування не працює. Якщо маєте запитання, напишіть нам нижче.",
+  "cs": "Váš účet je zablokován, takže diktování nefunguje. Máte-li dotazy, napište nám níže.",
+  "sk": "Váš účet je zablokovaný, takže diktovanie nefunguje. Ak máte otázky, napíšte nám nižšie.",
+  "de": "Dein Konto ist gesperrt, deshalb funktioniert das Diktieren nicht. Bei Fragen schreib uns unten.",
+  "es": "Tu cuenta está bloqueada, por lo que el dictado no funciona. Si tienes dudas, escríbenos abajo.",
+  "fr": "Votre compte est bloqué, la dictée ne fonctionne donc pas. Pour toute question, écrivez-nous ci-dessous.",
+  "it": "Il tuo account è bloccato, quindi la dettatura non funziona. Per domande, scrivici qui sotto.",
+  "pt": "A sua conta está bloqueada, por isso o ditado não funciona. Se tiver dúvidas, escreva-nos abaixo.",
+  "nl": "Je account is geblokkeerd, dus dicteren werkt niet. Heb je vragen, schrijf ons dan hieronder."
+ },
+ "Your account is suspended until {d}, so dictation doesn't work. Write to us below if you have questions.": {
+  "uk": "Ваш обліковий запис призупинено до {d}, тому диктування не працює. Якщо маєте запитання, напишіть нам нижче.",
+  "cs": "Váš účet je pozastaven do {d}, takže diktování nefunguje. Máte-li dotazy, napište nám níže.",
+  "sk": "Váš účet je pozastavený do {d}, takže diktovanie nefunguje. Ak máte otázky, napíšte nám nižšie.",
+  "de": "Dein Konto ist bis {d} gesperrt, deshalb funktioniert das Diktieren nicht. Bei Fragen schreib uns unten.",
+  "es": "Tu cuenta está suspendida hasta el {d}, por lo que el dictado no funciona. Si tienes dudas, escríbenos abajo.",
+  "fr": "Votre compte est suspendu jusqu’au {d}, la dictée ne fonctionne donc pas. Pour toute question, écrivez-nous ci-dessous.",
+  "it": "Il tuo account è sospeso fino al {d}, quindi la dettatura non funziona. Per domande, scrivici qui sotto.",
+  "pt": "A sua conta está suspensa até {d}, por isso o ditado não funciona. Se tiver dúvidas, escreva-nos abaixo.",
+  "nl": "Je account is opgeschort tot {d}, dus dicteren werkt niet. Heb je vragen, schrijf ons dan hieronder."
+ },
+ "Blocked": {
+  "uk": "Заблоковано",
+  "cs": "Zablokováno",
+  "sk": "Zablokované",
+  "de": "Gesperrt",
+  "es": "Bloqueada",
+  "fr": "Bloqué",
+  "it": "Bloccato",
+  "pt": "Bloqueada",
+  "nl": "Geblokkeerd"
+ },
+ "All optional.": {
+  "uk": "Усе необов’язкове.",
+  "cs": "Vše je nepovinné.",
+  "sk": "Všetko je nepovinné.",
+  "de": "Alles freiwillig.",
+  "es": "Todo es opcional.",
+  "fr": "Tout est facultatif.",
+  "it": "Tutto facoltativo.",
+  "pt": "Tudo opcional.",
+  "nl": "Alles is optioneel."
  }
 }
