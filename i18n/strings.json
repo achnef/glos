@@ -8622,5 +8622,16 @@
   "it": "Modalità amministratore",
   "pt": "Modo de administrador",
   "nl": "Beheermodus"
+ },
+ "Menu": {
+  "cs": "Menu",
+  "sk": "Menu",
+  "de": "Menu",
+  "fr": "Menu",
+  "it": "Menu",
+  "pt": "Menu",
+  "nl": "Menu",
+  "uk": "Меню",
+  "es": "Menú"
  }
 }

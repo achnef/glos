@@ -32,6 +32,17 @@ input:focus,textarea:focus{border-color:var(--ink)}
 .btn.danger{background:#fff;color:var(--red);box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--record) 30%, transparent)}
 .btn.full{width:100%}
 .btn svg{width:18px;height:18px}
+.menu{position:relative}
+.menu summary{list-style:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary:hover,.menu[open] summary{box-shadow:inset 0 0 0 1.5px var(--ink-3)}
+.menu summary svg{width:20px;height:20px}
+.menu-list{position:absolute;right:0;top:52px;z-index:20;width:270px;max-width:calc(100vw - 32px);max-height:calc(100vh - 90px);overflow-y:auto;background:var(--card);border-radius:var(--radius-lg);padding:10px;box-shadow:0 0 0 1px var(--line),0 24px 50px -20px rgba(20,20,19,.4)}
+.menu-list .who{padding:8px 12px 10px;font-size:14px;color:var(--ink-2);overflow-wrap:anywhere}
+.menu-list a,.menu-list button{display:block;width:100%;text-align:left;font:inherit;font-weight:600;font-size:15px;color:var(--ink);background:none;border:0;padding:11px 12px;border-radius:var(--radius-md);text-decoration:none;cursor:pointer}
+.menu-list a:hover,.menu-list button:hover{background:var(--surface-subtle)}
+.menu-list hr{border:0;border-top:1px solid var(--line);margin:8px 12px}
+.menu-list .red{color:var(--red)}
 .note{min-height:1.4em;font-size:14px;margin-top:12px}
 .note.err{color:var(--red);font-weight:600}
 .note.ok{color:var(--ok);font-weight:600}

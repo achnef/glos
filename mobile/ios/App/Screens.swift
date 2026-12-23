@@ -762,24 +762,19 @@ struct SettingsView: View {
     @State private var server = Shared.server
     @State private var confirmClear = false
     @State private var admin = Account.shared.isAdmin
+    @State private var showDetails = false
+    @State private var showPlan = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                ScreenHeader(title: L("Konto", "Account")) { EmptyView() }
+                ScreenHeader(title: L("Konto", "Account")) { if model.signedIn { accountMenu } }
                 Form {
                     Section { profile }.listRowBackground(Color.sheet)
                     Section(L("Konto", "Account")) {
                         if model.signedIn {
                             NavigationLink(L("Twoje dane", "Your details")) { DetailsView() }
                             NavigationLink(L("Twój plan i limit słów", "Your plan and word limit")) { PlusView() }
-                            Button(model.syncing ? L("Synchronizuję…", "Syncing…") : L("Synchronizuj teraz", "Sync now")) { Task { await model.sync() } }
-                            Button(L("Zarządzaj kontem w przeglądarce", "Manage account online")) { if let u = Account.shared.accountPageURL { openURL(u) } }
-                            if admin {
-                                Button(L("Tryb administratora", "Admin mode")) { if let u = Account.shared.adminPageURL { openURL(u) } }
-                            }
-                            Button(L("Wyloguj", "Sign out"), role: .destructive) { model.signOut() }
-                            Button(L("Usuń konto", "Delete account"), role: .destructive) { if let u = Account.shared.deleteAccountURL { openURL(u) } }
                         } else {
                             Button(L("Zaloguj się lub utwórz konto", "Sign in or create an account")) { login = true }
                         }
@@ -864,12 +859,50 @@ struct SettingsView: View {
             }
             .background(Color.paper.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showDetails) { DetailsView() }
+            .navigationDestination(isPresented: $showPlan) { PlusView() }
             .sheet(isPresented: $login) { LoginSheet() }
             .confirmationDialog(L("Wyczyścić historię?", "Clear history?"), isPresented: $confirmClear, titleVisibility: .visible) {
                 Button(L("Wyczyść", "Clear"), role: .destructive) { Store.shared.clearHistory(); model.reload() }
             }
         }
     }
+
+    /// Everything about the account in one place. "Admin mode" shows only for owners and admins.
+    private var accountMenu: some View {
+        Menu {
+            Section(model.email) {
+                Button { showDetails = true } label: { Label(L("Twoje dane", "Your details"), systemImage: "person") }
+                Button { showPlan = true } label: { Label(L("Twój plan i limit słów", "Your plan and word limit"), systemImage: "star") }
+                Button { Task { await model.sync() } } label: { Label(L("Synchronizuj teraz", "Sync now"), systemImage: "arrow.triangle.2.circlepath") }
+                    .disabled(model.syncing)
+            }
+            Section {
+                Button { open(Account.shared.accountPageURL(part: "contact")) } label: { Label(L("Kontakt", "Contact us"), systemImage: "envelope") }
+                Button { open(Account.shared.accountPageURL(part: "account")) } label: { Label(L("Pobierz moje dane", "Download my data"), systemImage: "square.and.arrow.down") }
+                Button { open(Account.shared.accountPageURL) } label: { Label(L("Zarządzaj kontem w przeglądarce", "Manage account online"), systemImage: "safari") }
+            }
+            if admin {
+                Section {
+                    Button { open(Account.shared.adminPageURL) } label: { Label(L("Tryb administratora", "Admin mode"), systemImage: "shield") }
+                }
+            }
+            Section {
+                Button { model.signOut() } label: { Label(L("Wyloguj", "Sign out"), systemImage: "rectangle.portrait.and.arrow.right") }
+                Button(role: .destructive) { open(Account.shared.deleteAccountURL) } label: { Label(L("Usuń konto", "Delete account"), systemImage: "trash") }
+            }
+        } label: {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Color.primary)
+                .frame(width: 44, height: 44)
+                .background(Color.sheet, in: Circle())
+                .overlay(Circle().stroke(Color.primary.opacity(0.08)))
+        }
+        .accessibilityLabel(L("Menu", "Menu"))
+    }
+
+    private func open(_ url: URL?) { if let url { openURL(url) } }
 
     private var profile: some View {
         let stats = StatsCalc.compute(model.history)

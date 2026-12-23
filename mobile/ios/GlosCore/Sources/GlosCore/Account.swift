@@ -50,6 +50,8 @@ public final class Account: @unchecked Sendable {
     public var adminPageURL: URL? { URL(string: site + "/admin.html") }
 
     public var accountPageURL: URL? { URL(string: site + "/account.html") }
+    /// A part of the account page: "contact" or "account" (password, data download).
+    public func accountPageURL(part: String) -> URL? { URL(string: site + "/account.html#" + part) }
     /// Opens the account page with the deletion question.
     public var deleteAccountURL: URL? { URL(string: site + "/account.html#delete") }
 
