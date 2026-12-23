@@ -46,7 +46,9 @@ export function dayWords(words: number, platform: Platform, now = new Date()): (
   return [["HINCRBY", k, "words", words], ["HINCRBY", k, `w:${platform}`, words], ["EXPIRE", k, KEEP]];
 }
 
-/** Removes an account from the statistics index (account deleted). Daily totals stay, as anonymous counts. */
-export function forgetCmds(uid: string): (string | number)[][] {
-  return [["DEL", key.user(uid), key.blocked(uid)], ["ZREM", key.users, uid], ["ZREM", key.seen, uid]];
+/** Removes an account's profile, messages and place in the statistics index (account deleted). Daily totals stay, as anonymous counts. */
+export function forgetCmds(uid: string, keepBlocked = false): (string | number)[][] {
+  // A blocked account whose data the admin wipes stays blocked and stays on the admin page, so it can be unblocked.
+  if (keepBlocked) return [["DEL", key.profile(uid), key.messages(uid)], ["ZREM", key.inbox, uid]];
+  return [["DEL", key.user(uid), key.blocked(uid), key.profile(uid), key.messages(uid)], ["ZREM", key.users, uid], ["ZREM", key.seen, uid], ["ZREM", key.inbox, uid]];
 }

@@ -40,6 +40,11 @@ export const key = {
   notes: (uid: string) => `glos:u:${uid}:notes`,
   ai: (uid: string, day: string) => `glos:u:${uid}:ai:${day}`,
   settings: (uid: string) => `glos:u:${uid}:settings`,
+  /** JSON: first name, last name, birthday (all optional, entered by the person). */
+  profile: (uid: string) => `glos:u:${uid}:profile`,
+  /** List of the person's messages to the admin (JSON), newest first. */
+  messages: (uid: string) => `glos:u:${uid}:messages`,
+  messageCount: (uid: string, day: string) => `glos:u:${uid}:messages:${day}`,
   plan: (uid: string) => `glos:u:${uid}:plan`,
   usage: (uid: string, week: string) => `glos:u:${uid}:usage:${week}`,
   month: (uid: string, month: string) => `glos:u:${uid}:month:${month}`,
@@ -48,6 +53,7 @@ export const key = {
   revenue: (quarter: string) => `glos:revenue:${quarter}`,
   link: (sid: string) => `glos:link:${sid}`,
   // Admin and statistics. Counts and account details only, never what anyone said or wrote.
+  /** "1", or the end of a suspension (ISO date; the key expires then). */
   blocked: (uid: string) => `glos:u:${uid}:blocked`,
   /** Hash: email, created (first seen, ms), seen (last seen, ms), platform. */
   user: (uid: string) => `glos:user:${uid}`,
@@ -61,6 +67,8 @@ export const key = {
   day: (day: string) => `glos:day:${day}`,
   /** Hash per beta code label: seen, platform. */
   code: (id: string) => `glos:code:${id}`,
+  /** Sorted set of account ids with a message waiting for an answer, by time (ms). */
+  inbox: "glos:inbox",
   /** List of admin actions, newest first (JSON). */
   audit: "glos:audit",
 };

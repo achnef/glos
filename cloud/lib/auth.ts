@@ -3,13 +3,14 @@ import { json, mistralKey } from "./common.js";
 import { firebase, idt } from "./firebase.js";
 import { cmd, key, pipe, redis } from "./redis.js";
 import { dayWords, platformOf, touch, type Platform } from "./activity.js";
+import { blockedUntil } from "./profile.js";
 import { decide, monthKey, weekStart, type Standing } from "./plans.js";
 
 export type { Standing } from "./plans.js";
 
 export type Caller =
   | { kind: "code"; id: string; platform?: Platform }
-  | { kind: "user"; id: string; email: string; plan: string; blocked?: boolean; platform?: Platform };
+  | { kind: "user"; id: string; email: string; plan: string; blocked?: boolean; until?: string | null; platform?: Platform };
 
 /** AI actions and command mode (chat requests) per caller per day, always on. */
 const AI_DAILY_REQUESTS = Number(process.env.GLOS_AI_DAILY_REQUESTS) || 200;
@@ -41,15 +42,18 @@ async function userFromToken(token: string): Promise<Caller | null> {
   if (status !== 200 || !u?.localId) return null;
   let plan = "free";
   let blocked = false;
+  let until: string | null = null;
   const db = redis();
   if (db) {
     const v = ((await cmd(db, ["MGET", key.plan(u.localId), key.blocked(u.localId)]).catch(() => null)) as (string | null)[] | null) || [];
     plan = v[0] || "free";
     blocked = !!v[1];
+    until = blockedUntil(v[1]);
   }
-  const caller: Caller = { kind: "user", id: u.localId, email: u.email || "", plan, blocked };
+  const caller: Caller = { kind: "user", id: u.localId, email: u.email || "", plan, blocked, until };
   if (cache.size > 500) cache.clear();
-  cache.set(token, { caller, until: Date.now() + 5 * 60_000 });
+  // A suspension that ends sooner must not outlive its end in the cache.
+  cache.set(token, { caller, until: Math.min(Date.now() + 5 * 60_000, until ? Date.parse(until) : Infinity) });
   return caller;
 }
 
@@ -68,7 +72,7 @@ export async function authorize(req: Request, opts: { allowBlocked?: boolean } =
   try {
     const user = await userFromToken(token);
     if (user && user.kind === "user") {
-      if (user.blocked && !opts.allowBlocked) return json({ error: "account blocked" }, 403);
+      if (user.blocked && !opts.allowBlocked) return json({ error: "account blocked", until: user.until ?? null }, 403);
       void touch(user, platform);
       return { ...user, platform };
     }

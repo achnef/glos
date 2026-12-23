@@ -168,6 +168,13 @@ public final class Account: @unchecked Sendable {
             if let l = cloud["language"] as? String { Shared.language = l }
             if let r = cloud["rewrite"] as? Bool { Shared.rewrite = r }
             if let t = cloud["tones"] as? [String: String] { for (k, v) in t { Shared.setTone(k, v) } }
+            // Languages you speak: accounts saved before these synced get this phone's list.
+            if let langs = cloud["spoken"] as? [String] {
+                let known = langs.filter { Languages.known.contains($0) }
+                if !known.isEmpty { Shared.spokenLanguages = known }
+            } else {
+                try await pushSettings()
+            }
         } else {
             try await pushSettings()
         }
@@ -194,7 +201,7 @@ public final class Account: @unchecked Sendable {
     public func pushSettings() async throws {
         guard signedIn else { return }
         let token = try await bearer()
-        let row: [String: Any] = ["data": ["language": Shared.language, "rewrite": Shared.rewrite,
+        let row: [String: Any] = ["data": ["language": Shared.language, "rewrite": Shared.rewrite, "spoken": Shared.spokenLanguages,
                                            "tones": ["chat": Shared.tone("chat"), "email": Shared.tone("email"), "other": Shared.tone("other")]]]
         _ = try await send("POST", URL(string: api + "/settings")!, body: try JSONSerialization.data(withJSONObject: row),
                            headers: ["Authorization": "Bearer \(token)"])
