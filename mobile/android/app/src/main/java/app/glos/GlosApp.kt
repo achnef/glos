@@ -647,6 +647,7 @@ private fun SettingsScreen(a: MainActivity, tick: Int) {
                                         when (e.kind) {
                                             CloudError.Kind.NO_CODE -> t("Zaloguj się albo wpisz kod", "Sign in or enter a code")
                                             CloudError.Kind.BAD_CODE -> t("Nie działa: zaloguj się ponownie", "Not accepted: sign in again")
+                                            CloudError.Kind.BLOCKED -> CloudError.blockedText(a, e)
                                             CloudError.Kind.NETWORK -> t("Brak połączenia", "No connection")
                                             else -> t("Serwer nie odpowiedział", "The server didn't respond")
                                         }
@@ -803,12 +804,12 @@ private fun AccountSection(a: MainActivity, tick: Int) {
                 Button(onClick = { syncing = true; a.background { a.account.sync(a.data); a.main.post { syncing = false } } }, enabled = !syncing) {
                     Text(if (syncing) t("Synchronizuję…", "Syncing…") else t("Synchronizuj", "Sync now"))
                 }
-                OutlinedButton(onClick = {
-                    val site = a.prefs.serverUrl.trimEnd('/').removeSuffix("/v1")
-                    a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$site/account.html")))
-                }) { Text(t("Konto w przeglądarce", "Manage online")) }
+                OutlinedButton(onClick = { a.startActivity(Account.pageIntent(a.prefs)) }) { Text(t("Konto w przeglądarce", "Manage online")) }
             }
             TextButton(onClick = { a.background { a.account.signOut() } }, contentPadding = PaddingValues(0.dp)) { Text(t("Wyloguj", "Sign out")) }
+            TextButton(onClick = { a.startActivity(Account.pageIntent(a.prefs, "#delete")) }, contentPadding = PaddingValues(0.dp)) {
+                Text(t("Usuń konto", "Delete account"), color = MaterialTheme.colorScheme.error)
+            }
         } else {
             Text(t("Zaloguj się, aby słownik i style były na wszystkich Twoich urządzeniach.", "Sign in to keep your dictionary and styles on all your devices."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))

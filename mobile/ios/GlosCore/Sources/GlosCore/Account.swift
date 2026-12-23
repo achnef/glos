@@ -33,6 +33,8 @@ public final class Account: @unchecked Sendable {
     }
 
     public var accountPageURL: URL? { URL(string: site + "/account.html") }
+    /// Opens the account page with the deletion question.
+    public var deleteAccountURL: URL? { URL(string: site + "/account.html#delete") }
 
     /// Glosay Cloud base (…/v1). Sign-in and sync go through it; it talks to Firebase.
     private var api: String {

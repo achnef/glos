@@ -50,7 +50,7 @@ object Dictation {
                     val prompt = TextRules.systemPrompt(style, toneFor(prefs, style), data.words().map { it.word }, prefs.spokenLanguages)
                     TextRules.acceptRewrite(base, client.chat(prompt, base))
                 } catch (e: CloudError) {
-                    if (e.kind == CloudError.Kind.BAD_CODE) throw e
+                    if (e.kind == CloudError.Kind.BAD_CODE || e.kind == CloudError.Kind.BLOCKED) throw e
                     base // the rewrite is a bonus: keep the plain transcript if it fails
                 }
             } else base

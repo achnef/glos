@@ -22,6 +22,12 @@ class Account(context: Context) {
     private val p = context.applicationContext.getSharedPreferences("glos_account", Context.MODE_PRIVATE)
     private val prefs = Prefs(context)
 
+    companion object {
+        /** Opens the website account page; [part] "#delete" goes straight to the deletion question. */
+        fun pageIntent(prefs: Prefs, part: String = ""): android.content.Intent =
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(prefs.serverUrl.trimEnd('/').removeSuffix("/v1") + "/account.html" + part))
+    }
+
     val signedIn: Boolean get() = (p.getString("refresh", null) ?: "").isNotEmpty()
     val email: String get() = p.getString("email", "") ?: ""
     val userId: String get() = p.getString("uid", "") ?: ""

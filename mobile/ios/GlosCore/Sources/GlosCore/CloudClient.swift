@@ -1,7 +1,7 @@
 import Foundation
 
 public struct CloudError: Error, Equatable {
-    public enum Kind: Sendable { case noCode, badCode, tooLong, limit, network, server }
+    public enum Kind: Sendable { case noCode, badCode, tooLong, limit, blocked, network, server }
     public let kind: Kind
     public let message: String
     public init(_ kind: Kind, _ message: String) { self.kind = kind; self.message = message }
@@ -202,7 +202,7 @@ public struct CloudClient: Sendable {
             do {
                 let prompt = TextRules.systemPrompt(style, tone: tone, words: personal.words, languages: Shared.spokenLanguages)
                 text = TextRules.acceptRewrite(base: base, reply: try await chat(system: prompt, user: base))
-            } catch let e as CloudError where e.kind == .badCode {
+            } catch let e as CloudError where e.kind == .badCode || e.kind == .blocked {
                 throw e
             } catch {
                 text = base
@@ -336,6 +336,26 @@ public struct CloudClient: Sendable {
         return message.hasPrefix("estimate=") && n.count == 2 ? (n[0], n[1]) : nil
     }
 
+    /// The end of a suspension from a 403 "account blocked" answer: "" when it has no end, nil when the 403 is something else.
+    static func blockedUntil(_ data: Data) -> String? {
+        guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], j["error"] as? String == "account blocked" else { return nil }
+        return j["until"] as? String ?? ""
+    }
+
+    /// What a blocked person reads.
+    public static func blockedText(until: String = Shared.blockedUntil) -> String {
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let end = iso.date(from: until) else {
+            return L("Twoje konto jest zablokowane. Szczegóły na stronie konta.", "Your account is blocked. See your account page for details.")
+        }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: uiLanguage)
+        f.setLocalizedDateFormatFromTemplate("dMMMMjmm")
+        let date = f.string(from: end)
+        return L("Twoje konto jest zawieszone do \(date). Szczegóły na stronie konta.", "Your account is suspended until \(date). See your account page for details.")
+    }
+
     public static func error(forStatus status: Int) -> CloudError {
         switch status {
         case 401: return CloudError(.badCode, "invalid access code")
@@ -366,6 +386,10 @@ public struct CloudClient: Sendable {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             if status == 429, let s = Self.shortfall(data) { throw CloudError(.limit, "estimate=\(s.estimate) left=\(s.left)") }
+            if status == 403, let until = Self.blockedUntil(data) {
+                Shared.blockedUntil = until // the keyboard and the app share it, so either can show the date
+                throw CloudError(.blocked, until)
+            }
             throw Self.error(forStatus: status)
         }
         if path == "/dictate", recordTiming {

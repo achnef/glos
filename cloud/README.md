@@ -66,5 +66,15 @@ when an app calls the server, and each day keeps anonymous totals (active accoun
 Platform is guessed from the User-Agent. Plan and block changes reach the apps within about 5 minutes (sign-in cache).
 Deleting someone's synced data does not remove their Firebase sign-in; do that in the Firebase console.
 
+Messages people send from their account page wait in the Messages tab. For an email alert when someone new is waiting:
+
+1. Verify your domain at resend.com (it gives you DNS records to add) and create an API key.
+2. In Vercel add `RESEND_API_KEY` = the key and `GLOS_MAIL_FROM` = `Glosay <alerts@your-domain>`, then redeploy.
+3. Alerts go to `GLOS_ADMIN_EMAILS`. They contain no name, address or message text. System tab → "Email alert for messages" shows `on`.
+
+Deleting an account that uses Sign in with Apple also disconnects Glosay from the person's Apple account. This runs through
+Firebase, which needs the Apple provider's Services ID, Team ID, Key ID and private key filled in (Firebase console →
+Authentication → Sign-in method → Apple). Without them the account is still deleted, only the Apple link stays.
+
 Optional: `GLOS_COST_PER_10K_PLN` (default 1.4) for the cost estimate.
 

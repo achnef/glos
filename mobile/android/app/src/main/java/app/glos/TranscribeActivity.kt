@@ -190,6 +190,7 @@ class TranscribeActivity : ComponentActivity() {
         CloudError.Kind.LIMIT -> CloudClient.shortfall(e)?.let { (est, left) ->
             t("To nagranie ma około $est słów, a zostało Ci $left.", "This recording is about $est words, but you have $left words left.")
         } ?: t("Limit słów wykorzystany. Szczegóły w aplikacji Głosay.", "Word limit reached. Details in the Glosay app.")
+        CloudError.Kind.BLOCKED -> CloudError.blockedText(this, e)
         CloudError.Kind.NETWORK -> t("Brak połączenia z internetem.", "No internet connection.")
         CloudError.Kind.SERVER ->
             if (e.message?.endsWith("415") == true) t("Tego formatu nie da się przepisać.", "This format can’t be transcribed.")

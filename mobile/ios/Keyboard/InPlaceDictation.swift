@@ -113,6 +113,7 @@ final class InPlaceDictation {
                 case .badCode: err = "badcode"
                 case .tooLong: err = "toolong"
                 case .limit: err = "limit"
+                case .blocked: err = "blocked"
                 case .network: err = "offline"
                 case .server: err = "server"
                 }

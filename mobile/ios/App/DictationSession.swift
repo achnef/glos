@@ -485,6 +485,7 @@ final class DictationSession: ObservableObject {
         case .badCode: return "badcode"
         case .tooLong: return "toolong"
         case .limit: return "limit"
+        case .blocked: return "blocked"
         case .network: return "offline"
         case .server: return "server"
         }

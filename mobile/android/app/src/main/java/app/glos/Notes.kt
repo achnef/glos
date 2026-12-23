@@ -183,6 +183,7 @@ private fun NoteEditor(a: MainActivity, id: String, dictateNow: Boolean, onClose
                     }
                 }.onFailure { e ->
                     if ((e as? CloudError)?.kind == CloudError.Kind.LIMIT) flash(t("Limit słów wykorzystany. Szczegóły: Ustawienia → Twój plan.", "Word limit reached. Details: Settings → Your plan."))
+                    else if (e is CloudError && e.kind == CloudError.Kind.BLOCKED) flash(CloudError.blockedText(a, e))
                     else flash(t("Głosay Cloud nie odpowiedział.", "Glosay Cloud didn’t respond."))
                 }
             }
@@ -195,12 +196,15 @@ private fun NoteEditor(a: MainActivity, id: String, dictateNow: Boolean, onClose
         working = label
         Thread {
             var limited = false
+            var blocked: CloudError? = null
             val out = try {
                 CloudClient(a.prefs.serverUrl, Account(a).bearer()).chat(prompt, before).substringAfter("</think>").trim()
-            } catch (e: CloudError) { limited = e.kind == CloudError.Kind.LIMIT; null } catch (_: Exception) { null }
+            } catch (e: CloudError) { limited = e.kind == CloudError.Kind.LIMIT; if (e.kind == CloudError.Kind.BLOCKED) blocked = e; null } catch (_: Exception) { null }
             a.main.post {
                 state = NoteState.IDLE
-                if (limited) flash(t("Dzienny limit funkcji AI wykorzystany. Spróbuj jutro.", "Daily AI limit used. Try again tomorrow."))
+                val b = blocked
+                if (b != null) flash(CloudError.blockedText(a, b))
+                else if (limited) flash(t("Dzienny limit funkcji AI wykorzystany. Spróbuj jutro.", "Daily AI limit used. Try again tomorrow."))
                 else if (out.isNullOrBlank()) flash(t("Nie udało się. Spróbuj ponownie.", "That didn’t work. Try again."))
                 else if (text == before) { undo = before; save(out) }
             }

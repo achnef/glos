@@ -414,6 +414,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
                 CloudError.Kind.BAD_CODE -> setStatus(getString(R.string.kb_bad_code), ::openApp)
                 CloudError.Kind.TOO_LONG -> flash(getString(R.string.kb_too_long))
                 CloudError.Kind.LIMIT -> flash(getString(R.string.kb_limit))
+                CloudError.Kind.BLOCKED -> setStatus(CloudError.blockedText(this, e as CloudError), ::openAccountPage)
                 CloudError.Kind.NETWORK -> flash(getString(R.string.kb_offline))
                 CloudError.Kind.SERVER -> flash(getString(R.string.kb_server_error))
             }
@@ -631,6 +632,11 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
                 variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
                 variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
             )) || (cls == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+    }
+
+    /** The website account page: why an account is blocked, contact, deletion. */
+    private fun openAccountPage() {
+        startActivity(Account.pageIntent(prefs).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun openApp() {

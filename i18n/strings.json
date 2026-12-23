@@ -7677,17 +7677,6 @@
   "pt": "Comprou na App Store ou no Google Play? Faça a gestão lá.",
   "nl": "Gekocht in de App Store of Google Play? Beheer het daar."
  },
- "Delete your Glosay account? This can't be undone.": {
-  "uk": "Видалити обліковий запис Glosay? Скасувати це неможливо.",
-  "cs": "Smazat účet Glosay? Nelze to vrátit.",
-  "sk": "Vymazať účet Glosay? Nedá sa to vrátiť.",
-  "de": "Dein Glosay-Konto löschen? Das lässt sich nicht rückgängig machen.",
-  "es": "¿Eliminar tu cuenta de Glosay? No se puede deshacer.",
-  "fr": "Supprimer votre compte Glosay ? Action irréversible.",
-  "it": "Eliminare il tuo account Glosay? L’operazione è irreversibile.",
-  "pt": "Eliminar a sua conta Glosay? Não é possível anular.",
-  "nl": "Je Glosay-account verwijderen? Dit kan niet ongedaan worden gemaakt."
- },
  "Account deleted.": {
   "uk": "Обліковий запис видалено.",
   "cs": "Účet smazán.",
@@ -8534,5 +8523,93 @@
   "it": "Tutto facoltativo.",
   "pt": "Tudo opcional.",
   "nl": "Alles is optioneel."
+ },
+ "Delete the account {email} and everything stored with it? This can't be undone.": {
+  "uk": "Видалити обліковий запис {email} і все, що з ним збережено? Скасувати це неможливо.",
+  "cs": "Smazat účet {email} a vše, co je s ním uloženo? Nelze to vrátit.",
+  "sk": "Vymazať účet {email} a všetko, čo je s ním uložené? Nedá sa to vrátiť.",
+  "de": "Das Konto {email} und alles, was damit gespeichert ist, löschen? Das lässt sich nicht rückgängig machen.",
+  "es": "¿Eliminar la cuenta {email} y todo lo guardado en ella? No se puede deshacer.",
+  "fr": "Supprimer le compte {email} et tout ce qui y est enregistré ? Action irréversible.",
+  "it": "Eliminare l’account {email} e tutto ciò che vi è salvato? Non si può annullare.",
+  "pt": "Eliminar a conta {email} e tudo o que está guardado nela? Não é possível anular.",
+  "nl": "Het account {email} en alles wat erbij is opgeslagen verwijderen? Dit kan niet ongedaan worden gemaakt."
+ },
+ "Deleting your account doesn't cancel a Plus subscription. Cancel it first where you bought it.": {
+  "uk": "Видалення облікового запису не скасовує підписку Plus. Спершу скасуйте її там, де придбали.",
+  "cs": "Smazáním účtu se předplatné Plus nezruší. Nejdřív ho zrušte tam, kde jste ho koupili.",
+  "sk": "Vymazaním účtu sa predplatné Plus nezruší. Najprv ho zrušte tam, kde ste ho kúpili.",
+  "de": "Das Löschen des Kontos kündigt kein Plus-Abo. Kündige es zuerst dort, wo du es gekauft hast.",
+  "es": "Eliminar la cuenta no cancela la suscripción Plus. Cancélala primero donde la compraste.",
+  "fr": "Supprimer votre compte n’annule pas un abonnement Plus. Annulez-le d’abord là où vous l’avez acheté.",
+  "it": "Eliminare l’account non annulla l’abbonamento Plus. Annullalo prima dove l’hai acquistato.",
+  "pt": "Eliminar a conta não cancela a subscrição Plus. Cancele-a primeiro onde a comprou.",
+  "nl": "Je account verwijderen zegt een Plus-abonnement niet op. Zeg het eerst op waar je het hebt gekocht."
+ },
+ "Apple will ask you to confirm, so Glosay can be disconnected from your Apple account.": {
+  "uk": "Apple попросить підтвердження, щоб від’єднати Glosay від вашого облікового запису Apple.",
+  "cs": "Apple vás požádá o potvrzení, aby bylo možné odpojit Glosay od vašeho účtu Apple.",
+  "sk": "Apple vás požiada o potvrdenie, aby sa Glosay odpojil od vášho účtu Apple.",
+  "de": "Apple bittet dich um Bestätigung, damit Glosay von deinem Apple Account getrennt werden kann.",
+  "es": "Apple te pedirá confirmación para desconectar Glosay de tu cuenta de Apple.",
+  "fr": "Apple vous demandera de confirmer pour dissocier Glosay de votre compte Apple.",
+  "it": "Apple ti chiederà conferma per scollegare Glosay dal tuo account Apple.",
+  "pt": "A Apple vai pedir confirmação para desligar o Glosay da sua conta Apple.",
+  "nl": "Apple vraagt je om bevestiging, zodat Glosay van je Apple-account kan worden losgekoppeld."
+ },
+ "Download my data": {
+  "uk": "Завантажити мої дані",
+  "cs": "Stáhnout moje data",
+  "sk": "Stiahnuť moje údaje",
+  "de": "Meine Daten herunterladen",
+  "es": "Descargar mis datos",
+  "fr": "Télécharger mes données",
+  "it": "Scarica i miei dati",
+  "pt": "Transferir os meus dados",
+  "nl": "Mijn gegevens downloaden"
+ },
+ "Reason: {r}": {
+  "uk": "Причина: {r}",
+  "cs": "Důvod: {r}",
+  "sk": "Dôvod: {r}",
+  "de": "Grund: {r}",
+  "es": "Motivo: {r}",
+  "fr": "Motif : {r}",
+  "it": "Motivo: {r}",
+  "pt": "Motivo: {r}",
+  "nl": "Reden: {r}"
+ },
+ "For your safety, sign in again to delete your account.": {
+  "uk": "Для безпеки увійдіть ще раз, щоб видалити обліковий запис.",
+  "cs": "Pro jistotu se znovu přihlaste, než účet smažete.",
+  "sk": "Pre istotu sa znova prihláste, aby ste mohli účet vymazať.",
+  "de": "Melde dich zu deiner Sicherheit erneut an, um dein Konto zu löschen.",
+  "es": "Por seguridad, vuelve a iniciar sesión para eliminar tu cuenta.",
+  "fr": "Par sécurité, reconnectez-vous pour supprimer votre compte.",
+  "it": "Per sicurezza, accedi di nuovo per eliminare l’account.",
+  "pt": "Por segurança, inicie sessão novamente para eliminar a conta.",
+  "nl": "Log voor de zekerheid opnieuw in om je account te verwijderen."
+ },
+ "Your account is blocked. See your account page for details.": {
+  "uk": "Ваш обліковий запис заблоковано. Подробиці на сторінці облікового запису.",
+  "cs": "Váš účet je zablokován. Podrobnosti najdete na stránce účtu.",
+  "sk": "Váš účet je zablokovaný. Podrobnosti nájdete na stránke účtu.",
+  "de": "Dein Konto ist gesperrt. Details auf deiner Kontoseite.",
+  "es": "Tu cuenta está bloqueada. Consulta los detalles en la página de tu cuenta.",
+  "fr": "Votre compte est bloqué. Détails sur la page de votre compte.",
+  "it": "Il tuo account è bloccato. Dettagli nella pagina dell’account.",
+  "pt": "A sua conta está bloqueada. Veja os detalhes na página da conta.",
+  "nl": "Je account is geblokkeerd. Zie je accountpagina voor details."
+ },
+ "Your account is suspended until {0}. See your account page for details.": {
+  "uk": "Ваш обліковий запис призупинено до {0}. Подробиці на сторінці облікового запису.",
+  "cs": "Váš účet je pozastaven do {0}. Podrobnosti najdete na stránce účtu.",
+  "sk": "Váš účet je pozastavený do {0}. Podrobnosti nájdete na stránke účtu.",
+  "de": "Dein Konto ist bis {0} gesperrt. Details auf deiner Kontoseite.",
+  "es": "Tu cuenta está suspendida hasta el {0}. Consulta los detalles en la página de tu cuenta.",
+  "fr": "Votre compte est suspendu jusqu’au {0}. Détails sur la page de votre compte.",
+  "it": "Il tuo account è sospeso fino al {0}. Dettagli nella pagina dell’account.",
+  "pt": "A sua conta está suspensa até {0}. Veja os detalhes na página da conta.",
+  "nl": "Je account is opgeschort tot {0}. Zie je accountpagina voor details."
  }
 }

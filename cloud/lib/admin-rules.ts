@@ -28,16 +28,19 @@ export function isAdmin(email: string | undefined, verified: boolean | undefined
 
 export const UID = /^[A-Za-z0-9_-]{6,128}$/;
 
-export type Action = { action: string; uid: string; plan?: string; until?: string | number | null };
+export type Action = { action: string; uid: string; plan?: string; until?: string | number | null; reason?: unknown; note?: unknown };
 
 export type Checked =
   | { kind: "plan"; uid: string; plan: "plus" | "team" | "none"; untilMs: number | null }
-  | { kind: "suspend"; uid: string; untilMs: number }
-  | { kind: "reset-trial" | "reset-usage" | "block" | "unblock" | "wipe" | "answered"; uid: string };
+  | { kind: "suspend"; uid: string; untilMs: number; reason: string }
+  | { kind: "block"; uid: string; reason: string }
+  | { kind: "note"; uid: string; note: string }
+  | { kind: "reset-trial" | "reset-usage" | "unblock" | "wipe" | "answered"; uid: string };
 
 /** Checks an admin action. Returns an error message for bad input. */
 export function checkAction(a: Action, now = Date.now()): Checked | string {
   if (!a || !UID.test(a.uid || "")) return "bad uid";
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   switch (a.action) {
     case "plan": {
       if (a.plan !== "plus" && a.plan !== "team" && a.plan !== "none") return "plan must be plus, team or none";
@@ -49,11 +52,17 @@ export function checkAction(a: Action, now = Date.now()): Checked | string {
     case "suspend": {
       const until = typeof a.until === "number" ? a.until : Date.parse(String(a.until ?? ""));
       if (!Number.isFinite(until) || until <= now) return "until must be a future date";
-      return { kind: "suspend", uid: a.uid, untilMs: until };
+      if (text(a.reason).length > 300) return "reason is too long";
+      return { kind: "suspend", uid: a.uid, untilMs: until, reason: text(a.reason) };
     }
+    case "block":
+      if (text(a.reason).length > 300) return "reason is too long";
+      return { kind: "block", uid: a.uid, reason: text(a.reason) };
+    case "note":
+      if (text(a.note).length > 2000) return "note is too long";
+      return { kind: "note", uid: a.uid, note: text(a.note) };
     case "reset-trial":
     case "reset-usage":
-    case "block":
     case "unblock":
     case "wipe":
     case "answered":

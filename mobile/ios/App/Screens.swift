@@ -774,6 +774,7 @@ struct SettingsView: View {
                             Button(model.syncing ? L("Synchronizuję…", "Syncing…") : L("Synchronizuj teraz", "Sync now")) { Task { await model.sync() } }
                             Button(L("Zarządzaj kontem w przeglądarce", "Manage account online")) { if let u = Account.shared.accountPageURL { openURL(u) } }
                             Button(L("Wyloguj", "Sign out"), role: .destructive) { model.signOut() }
+                            Button(L("Usuń konto", "Delete account"), role: .destructive) { if let u = Account.shared.deleteAccountURL { openURL(u) } }
                         } else {
                             Button(L("Zaloguj się lub utwórz konto", "Sign in or create an account")) { login = true }
                         }

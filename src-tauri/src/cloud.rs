@@ -141,6 +141,7 @@ pub fn chat(system: &str, user: &str, settings: &Settings) -> Result<String, Str
 fn friendly(status: reqwest::StatusCode) -> String {
     match status.as_u16() {
         401 => "cloud: invalid access code".into(),
+        403 => "cloud: account blocked — see your account page (Account → Manage online)".into(),
         413 => "cloud: recording too long".into(),
         429 => "cloud: word limit reached — see your plan in Account".into(),
         _ => format!("cloud: error {status}"),

@@ -52,5 +52,19 @@ export function checkMessage(v: unknown): string | null {
   return s && s.length <= MESSAGE_MAX ? s : null;
 }
 
-/** The end of a suspension from the stored block value ("1" = no end date), or null. */
-export const blockedUntil = (v: string | null | undefined): string | null => (v && /^\d{4}-/.test(v) ? v : null);
+export const REASON_MAX = 300;
+export const NOTE_MAX = 2000;
+
+/** until: end of a suspension (ISO), null when there is none. reason: shown to the person, may be empty. */
+export type Block = { until: string | null; reason: string };
+
+/** Reads the stored block: JSON, or the older "1" (no end) and plain ISO date. Null when not blocked. */
+export function parseBlock(v: string | null | undefined): Block | null {
+  if (!v) return null;
+  if (/^\d{4}-/.test(v)) return { until: v, reason: "" };
+  try {
+    const j = JSON.parse(v) as unknown;
+    if (isObject(j)) return { until: typeof j.until === "string" ? j.until : null, reason: typeof j.reason === "string" ? j.reason : "" };
+  } catch { /* an unknown value still blocks */ }
+  return { until: null, reason: "" };
+}

@@ -7,7 +7,27 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class CloudError(val kind: Kind, message: String) : Exception(message) {
-    enum class Kind { NO_CODE, BAD_CODE, TOO_LONG, LIMIT, NETWORK, SERVER }
+    enum class Kind { NO_CODE, BAD_CODE, TOO_LONG, LIMIT, BLOCKED, NETWORK, SERVER }
+
+    companion object {
+        /** The end of a suspension from a 403 "account blocked" answer: "" when it has no end, null when the 403 is something else. */
+        fun blockedUntil(body: String): String? = try {
+            val j = JSONObject(body)
+            if (j.optString("error") != "account blocked") null else if (j.isNull("until")) "" else j.optString("until")
+        } catch (e: org.json.JSONException) { null }
+
+        /** What a blocked person reads. [e]'s message is the end of the suspension (ISO, UTC) or empty. */
+        fun blockedText(context: android.content.Context, e: CloudError): String {
+            val until = try {
+                java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
+                    .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.parse(e.message.orEmpty())
+            } catch (_: java.text.ParseException) { null }
+                ?: return UIText.pick(context, "Twoje konto jest zablokowane. Szczegóły na stronie konta.", "Your account is blocked. See your account page for details.")
+            val date = android.text.format.DateUtils.formatDateTime(context, until.time,
+                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME)
+            return UIText.pick(context, "Twoje konto jest zawieszone do $date. Szczegóły na stronie konta.", "Your account is suspended until $date. See your account page for details.")
+        }
+    }
 }
 
 /**
@@ -159,6 +179,7 @@ class CloudClient(baseUrl: String, private val code: String, private val spoken:
             val stream = if (status in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
             if (status == 429) shortfall(text)?.let { throw CloudError(CloudError.Kind.LIMIT, "estimate=${it.first} left=${it.second}") }
+            if (status == 403) CloudError.blockedUntil(text)?.let { throw CloudError(CloudError.Kind.BLOCKED, it) }
             if (status !in 200..299) throw errorFor(status)
             return text
         } catch (e: CloudError) {
