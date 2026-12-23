@@ -787,6 +787,11 @@ private fun AccountSection(a: MainActivity, tick: Int) {
     var login by remember { mutableStateOf(false) }
     var syncing by remember { mutableStateOf(false) }
     val signedIn = remember(tick) { a.account.signedIn }
+    var details by remember { mutableStateOf(false) }
+    var admin by remember(tick) { mutableStateOf(a.account.isAdmin) }
+    LaunchedEffect(tick) {
+        if (signedIn) Thread { a.account.planInfo(); val v = a.account.isAdmin; a.main.post { admin = v } }.start()
+    }
     Section {
         Text(t("Konto", "Account"), style = MaterialTheme.typography.titleMedium)
         if (signedIn) {
@@ -806,6 +811,10 @@ private fun AccountSection(a: MainActivity, tick: Int) {
                 }
                 OutlinedButton(onClick = { a.startActivity(Account.pageIntent(a.prefs)) }) { Text(t("Konto w przeglądarce", "Manage online")) }
             }
+            TextButton(onClick = { details = true }, contentPadding = PaddingValues(0.dp)) { Text(t("Twoje dane", "Your details")) }
+            if (admin) TextButton(onClick = { a.startActivity(Account.pageIntent(a.prefs, page = "admin.html")) }, contentPadding = PaddingValues(0.dp)) {
+                Text(t("Tryb administratora", "Admin mode"))
+            }
             TextButton(onClick = { a.background { a.account.signOut() } }, contentPadding = PaddingValues(0.dp)) { Text(t("Wyloguj", "Sign out")) }
             TextButton(onClick = { a.startActivity(Account.pageIntent(a.prefs, "#delete")) }, contentPadding = PaddingValues(0.dp)) {
                 Text(t("Usuń konto", "Delete account"), color = MaterialTheme.colorScheme.error)
@@ -817,6 +826,74 @@ private fun AccountSection(a: MainActivity, tick: Int) {
         }
     }
     if (login) LoginDialog(a) { login = false }
+    if (details) DetailsDialog(a) { details = false }
+}
+
+/** First name, last name and date of birth. All optional, saved to the account. */
+@Composable
+private fun DetailsDialog(a: MainActivity, onClose: () -> Unit) {
+    val t = a::t
+    var first by remember { mutableStateOf("") }
+    var last by remember { mutableStateOf("") }
+    var birthday by remember { mutableStateOf("") }
+    var loaded by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf("") }
+    val failed = t("Coś poszło nie tak. Spróbuj ponownie.", "Something went wrong. Try again.")
+
+    LaunchedEffect(Unit) {
+        Thread {
+            val p = runCatching { a.account.profile() }.getOrNull()
+            a.main.post {
+                // Until the details are here, saving would overwrite them with empty fields.
+                if (p == null) msg = failed else { first = p.firstName; last = p.lastName; birthday = p.birthday; loaded = true }
+            }
+        }.start()
+    }
+
+    fun save() {
+        busy = true; msg = ""
+        Thread {
+            val e = runCatching { a.account.saveProfile(Profile(first, last, birthday)) }.exceptionOrNull()
+            a.main.post {
+                busy = false
+                if (e == null) onClose()
+                else msg = when ((e as? Profile.Refused)?.message) {
+                    "bad birthday" -> t("Sprawdź datę urodzenia.", "Check the date of birth.")
+                    "too young" -> t("Głosay jest dla osób od 16 lat.", "Glosay is for people aged 16 and over.")
+                    else -> failed
+                }
+            }
+        }.start()
+    }
+
+    fun pickDate() {
+        val d = runCatching { java.time.LocalDate.parse(birthday) }.getOrDefault(java.time.LocalDate.now().minusYears(30))
+        android.app.DatePickerDialog(a, { _, y, m, day -> birthday = java.time.LocalDate.of(y, m + 1, day).toString() }, d.year, d.monthValue - 1, d.dayOfMonth)
+            .apply { datePicker.maxDate = System.currentTimeMillis() }.show()
+    }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(t("Twoje dane", "Your details")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("Wszystko opcjonalne.", "All optional."), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(first, { first = it.take(80) }, label = { Text(t("Imię", "First name")) }, singleLine = true, enabled = loaded && !busy, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(last, { last = it.take(80) }, label = { Text(t("Nazwisko", "Last name")) }, singleLine = true, enabled = loaded && !busy, modifier = Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pickDate() }, enabled = loaded && !busy) {
+                        val shown = runCatching { java.time.LocalDate.parse(birthday).format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)) }.getOrNull()
+                        Text(t("Data urodzenia", "Date of birth") + if (shown != null) ": $shown" else "")
+                    }
+                    if (birthday.isNotEmpty()) TextButton(onClick = { birthday = "" }, enabled = !busy) { Text(t("Wyczyść", "Clear")) }
+                }
+                if (msg.isNotEmpty()) Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = { save() }, enabled = loaded && !busy) { Text(t("Zapisz", "Save")) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(t("Anuluj", "Cancel")) } },
+    )
 }
 
 @Composable

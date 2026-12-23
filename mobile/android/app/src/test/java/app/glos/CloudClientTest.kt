@@ -172,6 +172,11 @@ class CloudClientTest {
         }
     }
 
+    @Test fun adminFlag() {
+        assertEquals(true, PlanInfo.parse("""{"admin":true,"usage":{}}""")?.admin)
+        assertEquals(false, PlanInfo.parse("""{"usage":{}}""")?.admin)
+    }
+
     @Test fun blockedAnswer() {
         assertEquals("2026-12-30T00:00:00.000Z", CloudError.blockedUntil("""{"error":"account blocked","until":"2026-12-30T00:00:00.000Z","reason":""}"""))
         assertEquals("", CloudError.blockedUntil("""{"error":"account blocked","until":null,"reason":"x"}"""))

@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/auth.css">
 <style>
 main{max-width:1180px;margin:4px auto 60px;padding:0 24px}
-.tabs{max-width:860px;margin:6px 0 22px;overflow-x:auto}
+.tabs{max-width:960px;margin:6px 0 22px;overflow-x:auto}
 .tabs button{white-space:nowrap}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
@@ -62,6 +62,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
 .ok{color:var(--ok);font-weight:600}.bad{color:var(--red);font-weight:600}
 .gate{max-width:460px;margin:60px auto;padding:30px}
 @media (max-width:900px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media (max-width:640px){header.top{flex-wrap:wrap;height:auto;row-gap:8px;padding-top:10px;padding-bottom:10px}header.top .right{flex-wrap:wrap;row-gap:8px;min-width:0}}
 </style>
 </head>
 <body>
@@ -69,13 +70,14 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
   <a class="brand" href="/"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span>Glosay admin</a>
   <div class="right">
     <span class="muted small" id="who"></span>
+    <a class="btn ghost" id="b-mine" href="/account.html" style="height:38px">My account</a>
     <button class="btn ghost hidden" id="b-out" style="height:38px">Sign out</button>
   </div>
 </header>
 
 <section class="card gate hidden" id="gate">
   <h1>Admin</h1>
-  <p class="muted" id="gate-text">Sign in with an account listed in <code>GLOS_ADMIN_EMAILS</code>.</p>
+  <p class="muted" id="gate-text">Sign in with an admin account.</p>
   <button class="btn primary full" id="b-google">Sign in with Google</button>
   <p class="small muted" style="margin-top:14px">Or <a href="/login.html">sign in another way</a>, then open <a href="/admin.html">/admin.html</a> again.</p>
   <p class="note" id="gate-note" role="status"></p>
@@ -88,6 +90,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
     <button role="tab" data-tab="messages">Messages<span id="m-count"></span></button>
     <button role="tab" data-tab="codes">Beta codes</button>
     <button role="tab" data-tab="waitlist">Waitlist</button>
+    <button role="tab" data-tab="admins">Admins</button>
     <button role="tab" data-tab="system">System</button>
     <button role="tab" data-tab="audit">Log</button>
   </div>
@@ -111,6 +114,7 @@ dialog::backdrop{background:rgba(20,20,19,.35)}
   <section data-pane="messages" class="hidden"></section>
   <section data-pane="codes" class="hidden"></section>
   <section data-pane="waitlist" class="hidden"></section>
+  <section data-pane="admins" class="hidden"></section>
   <section data-pane="system" class="hidden"></section>
   <section data-pane="audit" class="hidden"></section>
 </main>
@@ -154,7 +158,7 @@ onAuthStateChanged(auth, async u => {
   try { await api("?do=system"); }
   catch (e) {
     $("#gate").classList.remove("hidden"); $("#b-google").classList.add("hidden");
-    $("#gate-text").textContent = e.status === 403 ? `${u.email} is not an admin. Add it to GLOS_ADMIN_EMAILS in Vercel (the email must be verified).` : "Could not open admin: " + e.message;
+    $("#gate-text").textContent = e.status === 403 ? `${u.email} is not an admin. Ask an owner to add this email under Admins.` : "Could not open admin: " + e.message;
     return;
   }
   $("#gate").classList.add("hidden"); $("#main").classList.remove("hidden");
@@ -382,6 +386,33 @@ loaders.waitlist = async () => {
   };
 };
 
+// ---- admins ----
+loaders.admins = async () => {
+  const { owners, admins, owner } = await api("?do=admins");
+  const pane = $('[data-pane="admins"]');
+  pane.innerHTML = `
+    <p class="muted small">Admins see everything on this page and can change plans, block people and answer messages. Only owners can add or remove admins. Every change is in the Log.</p>
+    ${owner ? `<form class="row" id="f-admin" novalidate>
+      <input id="ad-email" type="email" maxlength="254" autocomplete="off" placeholder="name@example.com" aria-label="Email of the new admin" style="flex:1;min-width:240px;max-width:420px">
+      <button class="btn primary" type="submit" style="height:44px;padding:0 18px">Add admin</button></form>
+      <p class="small muted3">They sign in to Glosay with this email. Signing in with Google, Apple or the email link confirms the email. With a password, they first click the link in the confirmation email.</p>` : ""}
+    <p class="note" id="ad-note" role="status"></p>
+    <div class="tablewrap"><table><thead><tr><th>Email</th><th>Role</th><th>Added</th><th></th></tr></thead><tbody>
+    ${owners.map(e => `<tr class="static"><td>${esc(e)}</td><td>Owner</td><td class="muted">Set in Vercel</td><td></td></tr>`).join("")}
+    ${admins.map(a => `<tr class="static"><td>${esc(a.email)}</td><td>Admin</td><td>${a.at ? esc(date(Date.parse(a.at))) + " by " + esc(a.by) : ""}</td><td class="n">${owner ? `<button class="btn danger" data-rm="${esc(a.email)}" style="height:34px;padding:0 12px;font-size:14px">Remove</button>` : ""}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  const change = async (action, email) => {
+    try { await api("", { method: "POST", body: JSON.stringify({ action, email }) }); await loaders.admins(); $("#ad-note").textContent = `${email} ${action === "admin-add" ? "is now an admin." : "is no longer an admin."}`; $("#ad-note").className = "note ok"; }
+    catch (e) { $("#ad-note").textContent = e.message; $("#ad-note").className = "note err"; }
+  };
+  if (owner) $("#f-admin").onsubmit = e => {
+    e.preventDefault();
+    const email = $("#ad-email").value.trim().toLowerCase();
+    if (email && confirm(`Make ${email} an admin? They will see every account and message, and can block people.`)) change("admin-add", email);
+  };
+  pane.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { if (confirm(`Remove ${b.dataset.rm} as admin?`)) change("admin-remove", b.dataset.rm); });
+};
+
 // ---- system ----
 loaders.system = async () => {
   const s = await api("?do=system");
@@ -425,7 +456,7 @@ loaders.audit = async () => {
   $('[data-pane="audit"]').innerHTML = `
     <p class="muted small">Every change made on this page, newest first (last 1,000 kept).</p>
     <div class="tablewrap"><table><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Account</th></tr></thead><tbody>
-    ${audit.map(a => `<tr data-uid="${esc(a.uid)}"><td>${esc(new Date(a.at).toLocaleString("en-GB"))}</td><td>${esc(a.by)}</td><td>${esc(a.action)}${a.plan ? " " + esc(a.plan) : ""}${a.until ? " until " + esc(String(a.until).slice(0, 10)) : ""}</td><td>${esc(a.email || a.uid)}</td></tr>`).join("") || '<tr class="static"><td colspan="4" class="muted">No changes yet.</td></tr>'}
+    ${audit.map(a => `<tr ${a.uid ? `data-uid="${esc(a.uid)}"` : 'class="static"'}><td>${esc(new Date(a.at).toLocaleString("en-GB"))}</td><td>${esc(a.by)}</td><td>${esc(a.action)}${a.plan ? " " + esc(a.plan) : ""}${a.until ? " until " + esc(String(a.until).slice(0, 10)) : ""}</td><td>${esc(a.email || a.uid)}</td></tr>`).join("") || '<tr class="static"><td colspan="4" class="muted">No changes yet.</td></tr>'}
     </tbody></table></div>`;
   $('[data-pane="audit"] tbody').querySelectorAll("tr[data-uid]").forEach(tr => tr.onclick = () => openUser(tr.dataset.uid));
 };

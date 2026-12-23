@@ -16,6 +16,8 @@ public struct PlanInfo: Sendable, Equatable {
     public var warn: Bool
     /// Paid plans are switched on (after the beta).
     public var billing: Bool
+    /// May open the admin page.
+    public var admin = false
 
     public var isPaid: Bool { plan == "plus" || plan == "team" }
 
@@ -35,7 +37,8 @@ public struct PlanInfo: Sendable, Equatable {
             period: u["period"] as? String ?? "week",
             resets: resets,
             warn: u["warn"] as? Bool ?? false,
-            billing: j["billing"] as? Bool ?? false
+            billing: j["billing"] as? Bool ?? false,
+            admin: j["admin"] as? Bool ?? false
         )
     }
 

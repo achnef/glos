@@ -1,10 +1,12 @@
 // Admin API, served at /v1/admin through /api/v1/config (vercel.json rewrite: the Hobby plan allows 12 functions).
-// Only signed-in accounts whose verified email is listed in GLOS_ADMIN_EMAILS (comma-separated) get in.
+// Two roles, both by verified email: owners (GLOS_ADMIN_EMAILS, comma-separated) and the admins they add on the page.
+// Admins can do everything except add or remove admins. Nobody can block an owner or an admin.
 // It shows counts, account details and messages people sent to the admin: never their profile (name, birthday),
 // notes, dictionary entries, settings or anything dictated.
 //
-// GET  /v1/admin?do=overview | users | user&uid= | messages | codes | waitlist | system | audit
+// GET  /v1/admin?do=overview | users | user&uid= | messages | codes | waitlist | system | audit | admins
 // POST /v1/admin  { action: "plan" | "reset-trial" | "reset-usage" | "block" | "suspend" | "unblock" | "wipe" | "answered" | "note", uid, plan?, until?, reason?, note? }
+// POST /v1/admin  { action: "admin-add" | "admin-remove", email }   (owners only)
 import { json } from "./common.js";
 import { firebase, idt } from "./firebase.js";
 import { cmd, key, pipe, redis, type Db } from "./redis.js";
@@ -12,15 +14,17 @@ import { codeId } from "./auth.js";
 import { forgetCmds } from "./activity.js";
 import { mailReady } from "./mail.js";
 import { parseBlock } from "./profile.js";
-import { UID, adminEmails, checkAction, costPln, dayKey, isAdmin, summarize, type Action } from "./admin-rules.js";
+import { adminRole } from "./admins.js";
+import { MAX_ADMINS, UID, adminEmails, checkAction, checkAdminChange, costPln, dayKey, summarize, type Action } from "./admin-rules.js";
 import { decide, limits, monthKey, quarterKey, weekStart, type Standing } from "./plans.js";
 
 const DAY = 86_400_000;
 
-/** The admin's email, or an error Response. */
-async function requireAdmin(req: Request): Promise<string | Response> {
-  const allowed = adminEmails();
-  if (!allowed.length) return json({ error: "admin not configured: set GLOS_ADMIN_EMAILS" }, 503);
+type Admin = { email: string; owner: boolean };
+
+/** The admin, or an error Response. */
+async function requireAdmin(req: Request): Promise<Admin | Response> {
+  if (!adminEmails().length) return json({ error: "admin not configured: set GLOS_ADMIN_EMAILS" }, 503);
   const fb = firebase();
   if (!fb) return json({ error: "accounts not configured" }, 503);
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -30,8 +34,10 @@ async function requireAdmin(req: Request): Promise<string | Response> {
   const u = data?.users?.[0] as { email?: string; emailVerified?: boolean } | undefined;
   const email = (u?.email || "").toLowerCase();
   if (status !== 200 || !email) return json({ error: "sign in required" }, 401);
-  if (!isAdmin(email, u?.emailVerified, allowed)) return json({ error: "not an admin" }, 403);
-  return email;
+  let role;
+  try { role = await adminRole(redis(), email, u?.emailVerified); } catch { return json({ error: "storage error" }, 502); }
+  if (!role) return json({ error: "not an admin" }, 403);
+  return { email, owner: role === "owner" };
 }
 
 const hash = (v: unknown): Record<string, string> => {
@@ -254,12 +260,36 @@ function system() {
   };
 }
 
+/** Admins added on the page, by email. */
+async function addedAdmins(db: Db) {
+  return Object.entries(hash(await cmd(db, ["HGETALL", key.admins]))).map(([email, v]) => {
+    let j: { by?: string; at?: string } = {};
+    try { j = JSON.parse(v); } catch { /* still listed, so it can be removed */ }
+    return { email, by: j.by || "", at: j.at || "" };
+  }).sort((a, b) => a.email.localeCompare(b.email));
+}
+
+const log = (db: Db, entry: Record<string, unknown>) => pipe(db, [["LPUSH", key.audit, JSON.stringify(entry)], ["LTRIM", key.audit, 0, 999]]);
+
+async function changeAdmin(db: Db, me: Admin, a: { action?: string; email?: unknown }): Promise<Response> {
+  if (!me.owner) return json({ error: "only an owner can add or remove admins" }, 403);
+  const c = checkAdminChange(a, adminEmails());
+  if (typeof c === "string") return json({ error: c }, 400);
+  const at = new Date().toISOString();
+  if (c.kind === "admin-add") {
+    if (Number(await cmd(db, ["HLEN", key.admins])) >= MAX_ADMINS) return json({ error: `at most ${MAX_ADMINS} added admins` }, 400);
+    await cmd(db, ["HSET", key.admins, c.email, JSON.stringify({ by: me.email, at })]);
+  } else await cmd(db, ["HDEL", key.admins, c.email]);
+  await log(db, { at, by: me.email, action: c.kind, uid: "", email: c.email });
+  return json({ ok: true });
+}
+
 export async function adminGet(req: Request): Promise<Response> {
   const admin = await requireAdmin(req);
   if (admin instanceof Response) return admin;
   const url = new URL(req.url);
   const what = url.searchParams.get("do") || "overview";
-  if (what === "system") return json({ ...system(), you: admin });
+  if (what === "system") return json({ ...system(), you: admin.email, owner: admin.owner });
   const db = redis();
   if (!db) return json({ error: "storage not configured" }, 503);
   try {
@@ -273,6 +303,7 @@ export async function adminGet(req: Request): Promise<Response> {
       }
       case "codes": return json({ codes: await codes(db) });
       case "messages": return json({ threads: await messages(db) });
+      case "admins": return json({ owners: adminEmails(), admins: await addedAdmins(db), owner: admin.owner });
       case "waitlist": return json(await waitlist(db));
       case "audit": {
         const a = ((await cmd(db, ["LRANGE", key.audit, 0, 199])) as string[]) || [];
@@ -310,11 +341,14 @@ export async function adminPost(req: Request): Promise<Response> {
   if (!db) return json({ error: "storage not configured" }, 503);
   let a: Action;
   try { a = (await req.json()) as Action; } catch { return json({ error: "expected JSON" }, 400); }
+  if (a?.action === "admin-add" || a?.action === "admin-remove") {
+    try { return await changeAdmin(db, admin, a as unknown as { action: string; email?: unknown }); } catch { return json({ error: "storage error" }, 502); }
+  }
   const c = checkAction(a);
   if (typeof c === "string") return json({ error: c }, 400);
   try {
-    const email = (hash(await cmd(db, ["HGETALL", key.user(c.uid)])).email) || "";
-    if ((c.kind === "block" || c.kind === "suspend") && adminEmails().includes(email)) return json({ error: "an admin account can't be blocked" }, 400);
+    const email = (hash(await cmd(db, ["HGETALL", key.user(c.uid)])).email || "").toLowerCase();
+    if ((c.kind === "block" || c.kind === "suspend") && email && (await adminRole(db, email, true))) return json({ error: "an admin account can't be blocked" }, 400);
     if (c.kind === "wipe") {
       // Same data as DELETE /v1/account. The Firebase sign-in itself can only be removed in the Firebase console.
       const uid = c.uid;
@@ -324,8 +358,8 @@ export async function adminPost(req: Request): Promise<Response> {
     } else {
       await pipe(db, actionCmds(c));
     }
-    const entry = { at: new Date().toISOString(), by: admin, action: c.kind, uid: c.uid, email, plan: c.kind === "plan" ? c.plan : undefined, until: (c.kind === "plan" || c.kind === "suspend") && c.untilMs ? new Date(c.untilMs).toISOString() : undefined, reason: (c.kind === "block" || c.kind === "suspend") && c.reason ? c.reason : undefined };
-    await pipe(db, [["LPUSH", key.audit, JSON.stringify(entry)], ["LTRIM", key.audit, 0, 999]]);
+    const entry = { at: new Date().toISOString(), by: admin.email, action: c.kind, uid: c.uid, email, plan: c.kind === "plan" ? c.plan : undefined, until: (c.kind === "plan" || c.kind === "suspend") && c.untilMs ? new Date(c.untilMs).toISOString() : undefined, reason: (c.kind === "block" || c.kind === "suspend") && c.reason ? c.reason : undefined };
+    await log(db, entry);
     return json({ ok: true, note: "Apps pick up plan and block changes within about 5 minutes." });
   } catch {
     return json({ error: "storage error" }, 502);

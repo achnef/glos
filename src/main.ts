@@ -41,7 +41,8 @@ let obStep = 0;
 let obMic: { level?: number; error?: string } = {};
 let llmTest: { busy?: boolean; ok?: string; err?: string } = {};
 let cloudTest: { busy?: boolean; ok?: string; err?: string } = {};
-let account: { email?: string | null; busy?: boolean; msg?: string; ok?: boolean; codeSent?: boolean } = {};
+let account: { email?: string | null; busy?: boolean; msg?: string; ok?: boolean; codeSent?: boolean; admin?: boolean; profile?: Profile } = {};
+type Profile = { firstName: string; lastName: string; birthday: string };
 const signedIn = () => !!account.email;
 
 const app = document.getElementById("app")!;
@@ -81,9 +82,23 @@ async function refresh() {
   snap = await invoke<Snapshot>("get_state");
   history = await invoke<HistoryItem[]>("get_history");
   account.email = (await invoke<{ email: string | null }>("account_status")).email;
+  if (signedIn() && !account.profile) void loadAccount();
   setLang(snap.settings.ui_language);
   document.documentElement.lang = lang();
   render();
+}
+
+/** Your details and the admin button, from the server. Each quietly stays away when offline. */
+async function loadAccount() {
+  const who = account.email;
+  const [profile, admin] = await Promise.all([
+    invoke<Profile>("account_profile").catch(() => undefined),
+    invoke<boolean>("account_is_admin").catch(() => false),
+  ]);
+  if (account.email !== who) return; // signed out or switched while loading
+  if (profile) account.profile = { firstName: profile.firstName ?? "", lastName: profile.lastName ?? "", birthday: profile.birthday ?? "" };
+  account.admin = admin;
+  if (page === "settings" && !(document.activeElement instanceof HTMLInputElement)) render();
 }
 
 async function saveSettings(patch: Partial<Settings>) {
@@ -454,7 +469,14 @@ function accountBlock() {
   if (signedIn()) {
     return `<div class="row spread"><div><div class="small muted">${t("accSignedIn")}</div><strong>${esc(account.email || "")}</strong></div>
       <div class="row"><button class="btn" data-action="acc-sync" ${account.busy ? "disabled" : ""}>${account.busy ? t("accSyncing") : t("accSync")}</button>
-      <button class="btn" data-action="acc-manage">${t("accManage")}</button><button class="btn" data-action="acc-out">${t("accOut")}</button></div></div>${msg}`;
+      <button class="btn" data-action="acc-manage">${t("accManage")}</button>${account.admin ? `<button class="btn" data-action="acc-admin">${t("accAdmin")}</button>` : ""}<button class="btn" data-action="acc-out">${t("accOut")}</button></div></div>${msg}
+      ${account.profile ? `<strong>${t("accDetails")}</strong><p class="small muted">${t("accOptional")}</p>
+      <div class="row">
+        <label class="field" style="flex:1 1 160px"><span>${t("accFirst")}</span><input type="text" data-profile="firstName" maxlength="80" autocomplete="given-name" value="${esc(account.profile.firstName)}"></label>
+        <label class="field" style="flex:1 1 160px"><span>${t("accLast")}</span><input type="text" data-profile="lastName" maxlength="80" autocomplete="family-name" value="${esc(account.profile.lastName)}"></label>
+        <label class="field" style="flex:1 1 160px"><span>${t("accBirthday")}</span><input type="date" data-profile="birthday" min="1900-01-01" value="${esc(account.profile.birthday)}"></label>
+      </div>
+      <div class="row"><button class="btn" data-action="acc-save" ${account.busy ? "disabled" : ""}>${t("accSave")}</button></div>` : ""}`;
   }
   return `<p class="small muted">${t("accLead")}</p>
     <div class="row"><button class="btn primary" data-action="acc-web" ${account.busy ? "disabled" : ""}>${account.busy ? t("accWaiting") : t("accWeb")}</button>
@@ -473,6 +495,8 @@ function accountBlock() {
 
 function accountError(err: unknown): string {
   const e = String(err);
+  if (e.includes("bad birthday")) return t("accBadDate");
+  if (e.includes("too young")) return t("accTooYoung");
   if (e.includes("wrong-login")) return t("accWrong");
   if (e.includes("exists")) return t("accExists");
   if (e.includes("confirm-email")) return t("accConfirm");
@@ -507,7 +531,9 @@ async function accountAction(kind: string, el: HTMLElement) {
     });
     case "acc-sync": return run(() => invoke("account_sync"), t("accSynced"));
     case "acc-out": await invoke("account_sign_out"); account = {}; return refresh();
-    case "acc-manage": return invoke("open_url", { url: snap.settings.cloud_url.replace(/\/v1\/?$/, "") + "/account.html" });
+    case "acc-save": return run(() => invoke("account_save_profile", { profile: account.profile }), t("accSaved"));
+    case "acc-manage": case "acc-admin":
+      return invoke("open_url", { url: snap.settings.cloud_url.replace(/\/v1\/?$/, "") + (kind === "acc-admin" ? "/admin.html" : "/account.html") });
   }
 }
 
@@ -644,6 +670,7 @@ app.addEventListener("click", async (e) => {
   const d = el.dataset;
   if (d.nav) {
     page = d.nav as Page; flash = null; openNote = null; render();
+    if (page === "settings" && signedIn()) void loadAccount();
     if (page === "notes") loadNotes(true);
     return;
   }
@@ -723,7 +750,7 @@ app.addEventListener("click", async (e) => {
     case "open-folder":
       await invoke("open_data_folder");
       break;
-    case "acc-web": case "acc-signin": case "acc-signup": case "acc-send-code": case "acc-sync": case "acc-out": case "acc-manage":
+    case "acc-web": case "acc-signin": case "acc-signup": case "acc-send-code": case "acc-sync": case "acc-out": case "acc-manage": case "acc-save": case "acc-admin":
       await accountAction(d.action!, el);
       break;
     case "wipe":
@@ -770,6 +797,7 @@ app.addEventListener("change", async (e) => {
 app.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
   if (el.id === "note-text") { setNoteText(el.value); return; }
+  if (el.dataset.profile && account.profile) { account.profile[el.dataset.profile as keyof Profile] = el.value; return; }
   if (el.id === "cloud-code") {
     // Enable "Next" in onboarding while typing; the value is saved on change.
     snap.settings.cloud_code = el.value.trim();

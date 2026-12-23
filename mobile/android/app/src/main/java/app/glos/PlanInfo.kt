@@ -19,6 +19,8 @@ data class PlanInfo(
     val warn: Boolean,
     /** Paid plans are switched on (after the beta). */
     val billing: Boolean,
+    /** May open the admin page. */
+    val admin: Boolean = false,
 ) {
     val isPaid: Boolean get() = plan == "plus" || plan == "team"
 
@@ -37,6 +39,7 @@ data class PlanInfo(
                 resets = u.optString("resets", "").takeIf { it.isNotEmpty() }?.let { runCatching { Instant.parse(it) }.getOrNull() },
                 warn = u.optBoolean("warn", false),
                 billing = j.optBoolean("billing", false),
+                admin = j.optBoolean("admin", false),
             )
         } catch (_: Exception) { null }
 

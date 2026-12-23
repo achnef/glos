@@ -8611,5 +8611,16 @@
   "it": "Il tuo account è sospeso fino al {0}. Dettagli nella pagina dell’account.",
   "pt": "A sua conta está suspensa até {0}. Veja os detalhes na página da conta.",
   "nl": "Je account is opgeschort tot {0}. Zie je accountpagina voor details."
+ },
+ "Admin mode": {
+  "uk": "Режим адміністратора",
+  "cs": "Režim správce",
+  "sk": "Režim správcu",
+  "de": "Admin-Modus",
+  "es": "Modo administrador",
+  "fr": "Mode administrateur",
+  "it": "Modalità amministratore",
+  "pt": "Modo de administrador",
+  "nl": "Beheermodus"
  }
 }

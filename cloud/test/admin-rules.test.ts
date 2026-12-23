@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types --test cloud/test/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adminEmails, checkAction, costPln, isAdmin, platformOf, summarize } from "../lib/admin-rules.ts";
+import { adminEmails, checkAction, checkAdminChange, costPln, isAdmin, platformOf, summarize } from "../lib/admin-rules.ts";
 
 test("platform from the apps' default User-Agents", () => {
   assert.equal(platformOf("Dalvik/2.1.0 (Linux; U; Android 14; Pixel 8)"), "android");
@@ -60,4 +60,13 @@ test("cost estimate", () => {
   assert.equal(costPln(100_000), 14);
   assert.equal(costPln(0), 0);
   assert.equal(costPln(12_345, 1.13), 1.39);
+});
+
+test("admin list: full emails only, owners stay in Vercel", () => {
+  const owners = ["boss@x.pl"];
+  assert.deepEqual(checkAdminChange({ action: "admin-add", email: " Ola@X.pl " }, owners), { kind: "admin-add", email: "ola@x.pl" });
+  assert.deepEqual(checkAdminChange({ action: "admin-remove", email: "ola@x.pl" }, owners), { kind: "admin-remove", email: "ola@x.pl" });
+  assert.match(String(checkAdminChange({ action: "admin-remove", email: "BOSS@x.pl" }, owners)), /owner/);
+  for (const email of ["", "ola", "ola@x", "a@b.c, d@e.f", "<a@b.c>", null]) assert.equal(checkAdminChange({ action: "admin-add", email }, owners), "enter a full email address");
+  assert.equal(checkAdminChange({ action: "plan", email: "ola@x.pl" }, owners), "unknown action");
 });

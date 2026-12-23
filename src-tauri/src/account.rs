@@ -265,6 +265,48 @@ pub fn web_login(
     }
 }
 
+/// One signed-in request to Glosay Cloud. Errors: "network", or what the server answered.
+fn signed(store: &Store, settings: &Settings, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value, String> {
+    if load(store).is_none() {
+        return Err("signed-out".into());
+    }
+    let mut r = client()?
+        .request(method, format!("{}{path}", api(settings)))
+        .bearer_auth(bearer(store, settings));
+    if let Some(b) = body {
+        r = r.json(&b);
+    }
+    let r = r.send().map_err(|_| "network".to_string())?;
+    let ok = r.status().is_success();
+    let v = r.json::<Value>().unwrap_or(Value::Null);
+    if ok {
+        Ok(v)
+    } else {
+        Err(v["error"].as_str().unwrap_or("server").to_string())
+    }
+}
+
+/// First name, last name and birthday (YYYY-MM-DD). All optional.
+pub fn profile(store: &Store, settings: &Settings) -> Result<Value, String> {
+    let v = signed(store, settings, reqwest::Method::GET, "/account", None)?;
+    if v["profile"].is_object() {
+        Ok(v["profile"].clone())
+    } else {
+        Err("server".into())
+    }
+}
+
+pub fn save_profile(store: &Store, settings: &Settings, profile: Value) -> Result<(), String> {
+    signed(store, settings, reqwest::Method::PUT, "/account", Some(profile)).map(|_| ())
+}
+
+/// May this account open the admin page? The page checks the role again itself.
+pub fn is_admin(store: &Store, settings: &Settings) -> bool {
+    signed(store, settings, reqwest::Method::GET, "/me", None)
+        .map(|v| v["admin"].as_bool().unwrap_or(false))
+        .unwrap_or(false)
+}
+
 /// The token Glosay Cloud needs: a fresh account token when signed in, otherwise the beta access code.
 pub fn bearer(store: &Store, settings: &Settings) -> String {
     let Some(a) = load(store) else {
