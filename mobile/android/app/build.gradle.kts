@@ -72,7 +72,7 @@ dependencies {
     // Streaming dictation (WebSocket to Mistral's realtime model).
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // Plus subscriptions in Google Play (one subscription for Android, iPhone, Mac and Windows).
-    implementation("com.revenuecat.purchases:purchases:8.10.0")
+    implementation("com.revenuecat.purchases:purchases:10.30.7")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
