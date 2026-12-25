@@ -1726,16 +1726,16 @@
   "pt": "Privacidade",
   "nl": "Privacy"
  },
- "Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account when you are signed in.": {
-  "uk": "Ваш голос обробляє Glosay Cloud на серверах у ЄС (Mistral). Glosay ніколи не зберігає записи; Mistral може зберігати їх до 30 днів лише для виявлення зловживань і ніколи для навчання. Нотатки синхронізуються з вашим обліковим записом, коли ви ввійшли.",
-  "cs": "Váš hlas zpracovává Glosay Cloud na serverech v EU (Mistral). Glosay nikdy neukládá nahrávky; Mistral je může uchovat až 30 dní výhradně k odhalování zneužití, nikdy k tréninku. Poznámky se synchronizují s vaším účtem, když jste přihlášeni.",
-  "sk": "Váš hlas spracúva Glosay Cloud na serveroch v EÚ (Mistral). Glosay nikdy neukladá nahrávky; Mistral ich môže uchovať až 30 dní výhradne na odhaľovanie zneužitia, nikdy na tréning. Poznámky sa synchronizujú s vaším účtom, keď ste prihlásení.",
-  "de": "Deine Stimme wird von Glosay Cloud auf EU-Servern (Mistral) verarbeitet. Glosay speichert nie Aufnahmen; Mistral darf sie bis zu 30 Tage ausschließlich zur Missbrauchserkennung aufbewahren, nie zum Training. Notizen werden mit deinem Konto synchronisiert, wenn du angemeldet bist.",
-  "es": "Tu voz la procesa Glosay Cloud en servidores de la UE (Mistral). Glosay nunca guarda grabaciones; Mistral puede conservarlas hasta 30 días solo para detectar abusos, nunca para entrenar. Las notas se sincronizan con tu cuenta cuando has iniciado sesión.",
-  "fr": "Votre voix est traitée par Glosay Cloud sur des serveurs dans l’UE (Mistral). Glosay ne conserve jamais les enregistrements ; Mistral peut les conserver jusqu’à 30 jours uniquement pour détecter les abus, jamais pour l’entraînement. Les notes se synchronisent avec votre compte quand vous êtes connecté.",
-  "it": "La tua voce viene elaborata da Glosay Cloud su server nell’UE (Mistral). Glosay non conserva mai le registrazioni; Mistral può tenerle fino a 30 giorni solo per rilevare abusi, mai per l’addestramento. Le note si sincronizzano con il tuo account quando hai effettuato l’accesso.",
-  "pt": "A sua voz é processada pelo Glosay Cloud em servidores na UE (Mistral). O Glosay nunca guarda gravações; a Mistral pode mantê-las até 30 dias apenas para detetar abusos, nunca para treino. As notas sincronizam com a sua conta quando tem sessão iniciada.",
-  "nl": "Je stem wordt verwerkt door Glosay Cloud op servers in de EU (Mistral). Glosay bewaart nooit opnames; Mistral mag ze tot 30 dagen bewaren, alleen om misbruik op te sporen, nooit voor training. Notities synchroniseren met je account als je bent ingelogd."
+ "Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them and use them to improve its models. Notes sync to your account when you are signed in.": {
+  "uk": "Ваш голос обробляє Glosay Cloud на серверах у ЄС (Mistral). Glosay ніколи не зберігає записи; Mistral може зберігати їх і використовувати для вдосконалення своїх моделей. Нотатки синхронізуються з вашим обліковим записом, коли ви ввійшли.",
+  "cs": "Váš hlas zpracovává Glosay Cloud na serverech v EU (Mistral). Glosay nikdy neukládá nahrávky; Mistral je může uchovávat a používat ke zlepšování svých modelů. Poznámky se synchronizují s vaším účtem, když jste přihlášeni.",
+  "sk": "Váš hlas spracúva Glosay Cloud na serveroch v EÚ (Mistral). Glosay nikdy neukladá nahrávky; Mistral ich môže uchovávať a používať na zlepšovanie svojich modelov. Poznámky sa synchronizujú s vaším účtom, keď ste prihlásení.",
+  "de": "Deine Stimme wird von Glosay Cloud auf EU-Servern (Mistral) verarbeitet. Glosay speichert nie Aufnahmen; Mistral kann sie aufbewahren und zur Verbesserung seiner Modelle verwenden. Notizen werden mit deinem Konto synchronisiert, wenn du angemeldet bist.",
+  "es": "Tu voz la procesa Glosay Cloud en servidores de la UE (Mistral). Glosay nunca guarda grabaciones; Mistral puede conservarlas y usarlas para mejorar sus modelos. Las notas se sincronizan con tu cuenta cuando has iniciado sesión.",
+  "fr": "Votre voix est traitée par Glosay Cloud sur des serveurs dans l’UE (Mistral). Glosay ne conserve jamais les enregistrements ; Mistral peut les conserver et les utiliser pour améliorer ses modèles. Les notes se synchronisent avec votre compte quand vous êtes connecté.",
+  "it": "La tua voce viene elaborata da Glosay Cloud su server nell’UE (Mistral). Glosay non conserva mai le registrazioni; Mistral può conservarle e usarle per migliorare i propri modelli. Le note si sincronizzano con il tuo account quando hai effettuato l’accesso.",
+  "pt": "A sua voz é processada pelo Glosay Cloud em servidores na UE (Mistral). O Glosay nunca guarda gravações; a Mistral pode mantê-las e usá-las para melhorar os seus modelos. As notas sincronizam com a sua conta quando tem sessão iniciada.",
+  "nl": "Je stem wordt verwerkt door Glosay Cloud op servers in de EU (Mistral). Glosay bewaart nooit opnames; Mistral kan ze bewaren en gebruiken om zijn modellen te verbeteren. Notities synchroniseren met je account als je bent ingelogd."
  },
  "Beta code and server": {
   "uk": "Бета-код і сервер",
@@ -2199,16 +2199,16 @@
   "pt": "Plus mensal",
   "nl": "Plus per maand"
  },
- "2 months free": {
-  "uk": "2 місяці безкоштовно",
-  "cs": "2 měsíce zdarma",
-  "sk": "2 mesiace zadarmo",
-  "de": "2 Monate gratis",
-  "es": "2 meses gratis",
-  "fr": "2 mois offerts",
-  "it": "2 mesi gratis",
-  "pt": "2 meses grátis",
-  "nl": "2 maanden gratis"
+ "Save 20%": {
+  "uk": "Знижка 20%",
+  "cs": "Ušetříte 20 %",
+  "sk": "Ušetríte 20 %",
+  "de": "20 % sparen",
+  "es": "Ahorra un 20 %",
+  "fr": "20 % d’économie",
+  "it": "Risparmi il 20%",
+  "pt": "Poupe 20%",
+  "nl": "Bespaar 20%"
  },
  "Get Plus": {
   "uk": "Отримати Plus",
@@ -3607,16 +3607,16 @@
   "pt": "Toque aqui e mantenha premida a bolha azul do Glosay sobre o teclado",
   "nl": "Tik hier en houd de blauwe Glosay-bubbel boven je toetsenbord ingedrukt"
  },
- "Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account if you sign in. Glosay sees only the name of the app you type in, to choose the writing style.": {
-  "uk": "Ваш голос обробляє Glosay Cloud на серверах у ЄС (Mistral). Glosay ніколи не зберігає записи; Mistral може зберігати їх до 30 днів лише для виявлення зловживань і ніколи для навчання. Нотатки синхронізуються з вашим обліковим записом, якщо ви ввійдете. Glosay бачить лише назву застосунку, у якому ви пишете, щоб вибрати стиль.",
-  "cs": "Váš hlas zpracovává Glosay Cloud na serverech v EU (Mistral). Glosay nikdy neukládá nahrávky; Mistral je může uchovat až 30 dní výhradně k odhalování zneužití, nikdy k tréninku. Poznámky se synchronizují s vaším účtem, pokud se přihlásíte. Glosay vidí jen název aplikace, ve které píšete, aby zvolil styl.",
-  "sk": "Váš hlas spracúva Glosay Cloud na serveroch v EÚ (Mistral). Glosay nikdy neukladá nahrávky; Mistral ich môže uchovať až 30 dní výhradne na odhaľovanie zneužitia, nikdy na tréning. Poznámky sa synchronizujú s vaším účtom, ak sa prihlásite. Glosay vidí len názov aplikácie, v ktorej píšete, aby zvolil štýl.",
-  "de": "Deine Stimme wird von Glosay Cloud auf EU-Servern (Mistral) verarbeitet. Glosay speichert nie Aufnahmen; Mistral darf sie bis zu 30 Tage ausschließlich zur Missbrauchserkennung aufbewahren, nie zum Training. Notizen werden mit deinem Konto synchronisiert, wenn du dich anmeldest. Glosay sieht nur den Namen der App, in der du schreibst, um den Schreibstil zu wählen.",
-  "es": "Tu voz la procesa Glosay Cloud en servidores de la UE (Mistral). Glosay nunca guarda grabaciones; Mistral puede conservarlas hasta 30 días solo para detectar abusos, nunca para entrenar. Las notas se sincronizan con tu cuenta si inicias sesión. Glosay solo ve el nombre de la app en la que escribes, para elegir el estilo.",
-  "fr": "Votre voix est traitée par Glosay Cloud sur des serveurs dans l’UE (Mistral). Glosay ne conserve jamais les enregistrements ; Mistral peut les conserver jusqu’à 30 jours uniquement pour détecter les abus, jamais pour l’entraînement. Les notes se synchronisent avec votre compte si vous vous connectez. Glosay ne voit que le nom de l’app dans laquelle vous écrivez, pour choisir le style.",
-  "it": "La tua voce viene elaborata da Glosay Cloud su server nell’UE (Mistral). Glosay non conserva mai le registrazioni; Mistral può tenerle fino a 30 giorni solo per rilevare abusi, mai per l’addestramento. Le note si sincronizzano con il tuo account se accedi. Glosay vede solo il nome dell’app in cui scrivi, per scegliere lo stile.",
-  "pt": "A sua voz é processada pelo Glosay Cloud em servidores na UE (Mistral). O Glosay nunca guarda gravações; a Mistral pode mantê-las até 30 dias apenas para detetar abusos, nunca para treino. As notas sincronizam com a sua conta se iniciar sessão. O Glosay só vê o nome da app em que escreve, para escolher o estilo.",
-  "nl": "Je stem wordt verwerkt door Glosay Cloud op servers in de EU (Mistral). Glosay bewaart nooit opnames; Mistral mag ze tot 30 dagen bewaren, alleen om misbruik op te sporen, nooit voor training. Notities synchroniseren met je account als je inlogt. Glosay ziet alleen de naam van de app waarin je typt, om de schrijfstijl te kiezen."
+ "Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them and use them to improve its models. Notes sync to your account if you sign in. Glosay sees only the name of the app you type in, to choose the writing style.": {
+  "uk": "Ваш голос обробляє Glosay Cloud на серверах у ЄС (Mistral). Glosay ніколи не зберігає записи; Mistral може зберігати їх і використовувати для вдосконалення своїх моделей. Нотатки синхронізуються з вашим обліковим записом, якщо ви ввійдете. Glosay бачить лише назву застосунку, у якому ви пишете, щоб вибрати стиль.",
+  "cs": "Váš hlas zpracovává Glosay Cloud na serverech v EU (Mistral). Glosay nikdy neukládá nahrávky; Mistral je může uchovávat a používat ke zlepšování svých modelů. Poznámky se synchronizují s vaším účtem, pokud se přihlásíte. Glosay vidí jen název aplikace, ve které píšete, aby zvolil styl.",
+  "sk": "Váš hlas spracúva Glosay Cloud na serveroch v EÚ (Mistral). Glosay nikdy neukladá nahrávky; Mistral ich môže uchovávať a používať na zlepšovanie svojich modelov. Poznámky sa synchronizujú s vaším účtom, ak sa prihlásite. Glosay vidí len názov aplikácie, v ktorej píšete, aby zvolil štýl.",
+  "de": "Deine Stimme wird von Glosay Cloud auf EU-Servern (Mistral) verarbeitet. Glosay speichert nie Aufnahmen; Mistral kann sie aufbewahren und zur Verbesserung seiner Modelle verwenden. Notizen werden mit deinem Konto synchronisiert, wenn du dich anmeldest. Glosay sieht nur den Namen der App, in der du schreibst, um den Schreibstil zu wählen.",
+  "es": "Tu voz la procesa Glosay Cloud en servidores de la UE (Mistral). Glosay nunca guarda grabaciones; Mistral puede conservarlas y usarlas para mejorar sus modelos. Las notas se sincronizan con tu cuenta si inicias sesión. Glosay solo ve el nombre de la app en la que escribes, para elegir el estilo.",
+  "fr": "Votre voix est traitée par Glosay Cloud sur des serveurs dans l’UE (Mistral). Glosay ne conserve jamais les enregistrements ; Mistral peut les conserver et les utiliser pour améliorer ses modèles. Les notes se synchronisent avec votre compte si vous vous connectez. Glosay ne voit que le nom de l’app dans laquelle vous écrivez, pour choisir le style.",
+  "it": "La tua voce viene elaborata da Glosay Cloud su server nell’UE (Mistral). Glosay non conserva mai le registrazioni; Mistral può conservarle e usarle per migliorare i propri modelli. Le note si sincronizzano con il tuo account se accedi. Glosay vede solo il nome dell’app in cui scrivi, per scegliere lo stile.",
+  "pt": "A sua voz é processada pelo Glosay Cloud em servidores na UE (Mistral). O Glosay nunca guarda gravações; a Mistral pode mantê-las e usá-las para melhorar os seus modelos. As notas sincronizam com a sua conta se iniciar sessão. O Glosay só vê o nome da app em que escreve, para escolher o estilo.",
+  "nl": "Je stem wordt verwerkt door Glosay Cloud op servers in de EU (Mistral). Glosay bewaart nooit opnames; Mistral kan ze bewaren en gebruiken om zijn modellen te verbeteren. Notities synchroniseren met je account als je inlogt. Glosay ziet alleen de naam van de app waarin je typt, om de schrijfstijl te kiezen."
  },
  "Glosay bubble": {
   "uk": "Бульбашка Glosay",
@@ -5532,16 +5532,16 @@
   "pt": "Glosay Cloud",
   "nl": "Glosay Cloud"
  },
- "Nothing to download, works right away on any computer. Speech and text are processed on EU servers (Mistral) and deleted immediately.": {
-  "uk": "Нічого не треба завантажувати, працює одразу на будь-якому комп’ютері. Мовлення й текст обробляються на серверах у ЄС (Mistral) і одразу видаляються.",
-  "cs": "Nic se nestahuje, funguje hned na každém počítači. Řeč a text se zpracují na serverech v EU (Mistral) a hned se smažou.",
-  "sk": "Nič sa nesťahuje, funguje hneď na každom počítači. Reč a text sa spracujú na serveroch v EÚ (Mistral) a hneď sa vymažú.",
-  "de": "Nichts herunterladen, funktioniert sofort auf jedem Computer. Sprache und Text werden auf EU-Servern (Mistral) verarbeitet und sofort gelöscht.",
-  "es": "Nada que descargar, funciona al momento en cualquier ordenador. La voz y el texto se procesan en servidores de la UE (Mistral) y se eliminan de inmediato.",
-  "fr": "Rien à télécharger, ça marche tout de suite sur n’importe quel ordinateur. La voix et le texte sont traités sur des serveurs dans l’UE (Mistral) et supprimés immédiatement.",
-  "it": "Niente da scaricare, funziona subito su qualsiasi computer. Voce e testo vengono elaborati su server nell’UE (Mistral) ed eliminati subito.",
-  "pt": "Nada para transferir, funciona de imediato em qualquer computador. A voz e o texto são processados em servidores na UE (Mistral) e eliminados de imediato.",
-  "nl": "Niets te downloaden, werkt meteen op elke computer. Spraak en tekst worden verwerkt op servers in de EU (Mistral) en direct verwijderd."
+ "Nothing to download, works right away on any computer. Speech and text are processed on EU servers (Mistral). Glosay doesn't store them.": {
+  "uk": "Нічого не треба завантажувати, працює одразу на будь-якому комп’ютері. Мовлення й текст обробляються на серверах у ЄС (Mistral). Glosay їх не зберігає.",
+  "cs": "Nic se nestahuje, funguje hned na každém počítači. Řeč a text se zpracují na serverech v EU (Mistral). Glosay je neukládá.",
+  "sk": "Nič sa nesťahuje, funguje hneď na každom počítači. Reč a text sa spracujú na serveroch v EÚ (Mistral). Glosay ich neukladá.",
+  "de": "Nichts herunterladen, funktioniert sofort auf jedem Computer. Sprache und Text werden auf EU-Servern (Mistral) verarbeitet. Glosay speichert sie nicht.",
+  "es": "Nada que descargar, funciona al momento en cualquier ordenador. La voz y el texto se procesan en servidores de la UE (Mistral). Glosay no los guarda.",
+  "fr": "Rien à télécharger, ça marche tout de suite sur n’importe quel ordinateur. La voix et le texte sont traités sur des serveurs dans l’UE (Mistral). Glosay ne les conserve pas.",
+  "it": "Niente da scaricare, funziona subito su qualsiasi computer. Voce e testo vengono elaborati su server nell’UE (Mistral). Glosay non li conserva.",
+  "pt": "Nada para transferir, funciona de imediato em qualquer computador. A voz e o texto são processados em servidores na UE (Mistral). O Glosay não os guarda.",
+  "nl": "Niets te downloaden, werkt meteen op elke computer. Spraak en tekst worden verwerkt op servers in de EU (Mistral). Glosay bewaart ze niet."
  },
  "Private mode": {
   "uk": "Приватний режим",
@@ -6258,27 +6258,27 @@
   "pt": "Processado em servidores na UE (Frankfurt, Mistral)",
   "nl": "Verwerkt op servers in de EU (Frankfurt, Mistral)"
  },
- "Audio and text deleted right after processing": {
-  "uk": "Аудіо й текст видаляються одразу після обробки",
-  "cs": "Zvuk a text smazány hned po zpracování",
-  "sk": "Zvuk a text vymazané hneď po spracovaní",
-  "de": "Audio und Text werden direkt nach der Verarbeitung gelöscht",
-  "es": "Audio y texto eliminados justo después del procesamiento",
-  "fr": "Audio et texte supprimés juste après le traitement",
-  "it": "Audio e testo eliminati subito dopo l’elaborazione",
-  "pt": "Áudio e texto eliminados logo após o processamento",
-  "nl": "Audio en tekst direct na verwerking verwijderd"
+ "Glosay doesn't store your recordings or dictated text": {
+  "uk": "Glosay не зберігає ваші записи й продиктований текст",
+  "cs": "Glosay neukládá vaše nahrávky ani nadiktovaný text",
+  "sk": "Glosay neukladá vaše nahrávky ani nadiktovaný text",
+  "de": "Glosay speichert weder Aufnahmen noch diktierten Text",
+  "es": "Glosay no guarda tus grabaciones ni el texto dictado",
+  "fr": "Glosay ne conserve ni vos enregistrements ni le texte dicté",
+  "it": "Glosay non conserva le registrazioni né il testo dettato",
+  "pt": "O Glosay não guarda as gravações nem o texto ditado",
+  "nl": "Glosay bewaart je opnames en gedicteerde tekst niet"
  },
- "Your data is never used to train models": {
-  "uk": "Ваші дані ніколи не використовуються для навчання моделей",
-  "cs": "Vaše data se nikdy nepoužívají k tréninku modelů",
-  "sk": "Vaše údaje sa nikdy nepoužívajú na tréning modelov",
-  "de": "Deine Daten werden nie zum Training von Modellen verwendet",
-  "es": "Tus datos nunca se usan para entrenar modelos",
-  "fr": "Vos données ne servent jamais à entraîner des modèles",
-  "it": "I tuoi dati non vengono mai usati per addestrare modelli",
-  "pt": "Os seus dados nunca são usados para treinar modelos",
-  "nl": "Je gegevens worden nooit gebruikt om modellen te trainen"
+ "Mistral may keep the data and use it to improve its models": {
+  "uk": "Mistral може зберігати дані й використовувати їх для вдосконалення своїх моделей",
+  "cs": "Mistral může data uchovávat a používat ke zlepšování svých modelů",
+  "sk": "Mistral môže údaje uchovávať a používať na zlepšovanie svojich modelov",
+  "de": "Mistral kann die Daten aufbewahren und zur Verbesserung seiner Modelle verwenden",
+  "es": "Mistral puede conservar los datos y usarlos para mejorar sus modelos",
+  "fr": "Mistral peut conserver les données et les utiliser pour améliorer ses modèles",
+  "it": "Mistral può conservare i dati e usarli per migliorare i propri modelli",
+  "pt": "A Mistral pode manter os dados e usá-los para melhorar os seus modelos",
+  "nl": "Mistral kan de gegevens bewaren en gebruiken om zijn modellen te verbeteren"
  },
  "Everything on your computer, even offline.": {
   "uk": "Усе на вашому комп’ютері, навіть офлайн.",
@@ -6874,16 +6874,16 @@
   "pt": "iPhone, Android, Mac e Windows numa só conta",
   "nl": "iPhone, Android, Mac en Windows met één account"
  },
- "Or 390 zł a year (2 months free)": {
-  "uk": "Або 390 zł на рік (2 місяці безкоштовно)",
-  "cs": "Nebo 390 zł ročně (2 měsíce zdarma)",
-  "sk": "Alebo 390 zł ročne (2 mesiace zadarmo)",
-  "de": "Oder 390 zł pro Jahr (2 Monate gratis)",
-  "es": "O 390 zł al año (2 meses gratis)",
-  "fr": "Ou 390 zł par an (2 mois offerts)",
-  "it": "Oppure 390 zł all’anno (2 mesi gratis)",
-  "pt": "Ou 390 zł por ano (2 meses grátis)",
-  "nl": "Of 390 zł per jaar (2 maanden gratis)"
+ "Or 374 zł a year (save 20%)": {
+  "uk": "Або 374 zł на рік (знижка 20%)",
+  "cs": "Nebo 374 zł ročně (ušetříte 20 %)",
+  "sk": "Alebo 374 zł ročne (ušetríte 20 %)",
+  "de": "Oder 374 zł pro Jahr (20 % sparen)",
+  "es": "O 374 zł al año (ahorra un 20 %)",
+  "fr": "Ou 374 zł par an (20 % d’économie)",
+  "it": "Oppure 374 zł all’anno (risparmi il 20%)",
+  "pt": "Ou 374 zł por ano (poupe 20%)",
+  "nl": "Of 374 zł per jaar (bespaar 20%)"
  },
  "Soon": {
   "uk": "Незабаром",
@@ -7655,16 +7655,16 @@
   "pt": "Obter Plus · 39 zł / mês",
   "nl": "Plus nemen · 39 zł / maand"
  },
- "or 390 zł a year. In the iPhone and Android apps you can also buy in the app.": {
-  "uk": "або 390 zł на рік. У застосунках для iPhone і Android можна також купити в застосунку.",
-  "cs": "nebo 390 zł ročně. V aplikacích pro iPhone a Android můžete koupit i přímo v aplikaci.",
-  "sk": "alebo 390 zł ročne. V aplikáciách pre iPhone a Android môžete kúpiť aj priamo v aplikácii.",
-  "de": "oder 390 zł pro Jahr. In den Apps für iPhone und Android kannst du auch in der App kaufen.",
-  "es": "o 390 zł al año. En las apps de iPhone y Android también puedes comprar dentro de la app.",
-  "fr": "ou 390 zł par an. Dans les apps iPhone et Android, vous pouvez aussi acheter dans l’app.",
-  "it": "oppure 390 zł all’anno. Nelle app per iPhone e Android puoi anche acquistare dall’app.",
-  "pt": "ou 390 zł por ano. Nas apps para iPhone e Android também pode comprar na app.",
-  "nl": "of 390 zł per jaar. In de apps voor iPhone en Android kun je ook in de app kopen."
+ "or 374 zł a year. In the iPhone and Android apps you can also buy in the app.": {
+  "uk": "або 374 zł на рік. У застосунках для iPhone і Android можна також купити в застосунку.",
+  "cs": "nebo 374 zł ročně. V aplikacích pro iPhone a Android můžete koupit i přímo v aplikaci.",
+  "sk": "alebo 374 zł ročne. V aplikáciách pre iPhone a Android môžete kúpiť aj priamo v aplikácii.",
+  "de": "oder 374 zł pro Jahr. In den Apps für iPhone und Android kannst du auch in der App kaufen.",
+  "es": "o 374 zł al año. En las apps de iPhone y Android también puedes comprar dentro de la app.",
+  "fr": "ou 374 zł par an. Dans les apps iPhone et Android, vous pouvez aussi acheter dans l’app.",
+  "it": "oppure 374 zł all’anno. Nelle app per iPhone e Android puoi anche acquistare dall’app.",
+  "pt": "ou 374 zł por ano. Nas apps para iPhone e Android também pode comprar na app.",
+  "nl": "of 374 zł per jaar. In de apps voor iPhone en Android kun je ook in de app kopen."
  },
  "Bought in the App Store or Google Play? Manage it there.": {
   "uk": "Купили в App Store чи Google Play? Керуйте там.",

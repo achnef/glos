@@ -67,7 +67,7 @@
     <string name="rewrite_text">Krátce a neformálně v chatu, zdvořile v e-mailu. Vypnuto: jen oprava interpunkce.</string>
     <string name="try_title">Vyzkoušejte to tady</string>
     <string name="try_hint">Klepněte sem a pak na bublinu Glosay nebo mikrofon na klávesnici Glosay</string>
-    <string name="privacy_note">Váš hlas zpracovává Glosay Cloud na serverech v EU (Mistral). Glosay nikdy neukládá nahrávky; Mistral je může uchovat až 30 dní výhradně k odhalování zneužití, nikdy k tréninku. Poznámky se synchronizují s vaším účtem, pokud se přihlásíte. Glosay vidí jen název aplikace, ve které píšete, aby zvolil styl.</string>
+    <string name="privacy_note">Váš hlas zpracovává Glosay Cloud na serverech v EU (Mistral). Glosay nikdy neukládá nahrávky; Mistral je může uchovávat a používat ke zlepšování svých modelů. Poznámky se synchronizují s vaším účtem, pokud se přihlásíte. Glosay vidí jen název aplikace, ve které píšete, aby zvolil styl.</string>
     <string name="bubble_name">Bublina Glosay</string>
     <string name="bubble_desc">Glosay: podržte a mluvte</string>
     <string name="bubble_service_desc">Zobrazuje bublinu Glosay nad klávesnicí, když píšete. Podržte ji a mluvte; Glosay vloží text do pole. Glosay čte jen pole, do kterého píšete, jen během diktování, a nikdy neukládá, co je na obrazovce.</string>

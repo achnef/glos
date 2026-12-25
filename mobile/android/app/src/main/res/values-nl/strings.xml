@@ -67,7 +67,7 @@
     <string name="rewrite_text">Kort en informeel in chatapps, beleefd in e-mail. Uit: alleen leestekens.</string>
     <string name="try_title">Probeer het hier</string>
     <string name="try_hint">Tik hier en tik dan op de Glosay-bubbel of de microfoon op het Glosay-toetsenbord</string>
-    <string name="privacy_note">Je stem wordt verwerkt door Glosay Cloud op servers in de EU (Mistral). Glosay bewaart nooit opnames; Mistral mag ze tot 30 dagen bewaren, alleen om misbruik op te sporen, nooit voor training. Notities synchroniseren met je account als je inlogt. Glosay ziet alleen de naam van de app waarin je typt, om de schrijfstijl te kiezen.</string>
+    <string name="privacy_note">Je stem wordt verwerkt door Glosay Cloud op servers in de EU (Mistral). Glosay bewaart nooit opnames; Mistral kan ze bewaren en gebruiken om zijn modellen te verbeteren. Notities synchroniseren met je account als je inlogt. Glosay ziet alleen de naam van de app waarin je typt, om de schrijfstijl te kiezen.</string>
     <string name="bubble_name">Glosay-bubbel</string>
     <string name="bubble_desc">Glosay: ingedrukt houden om te praten</string>
     <string name="bubble_service_desc">Toont de Glosay-bubbel boven je toetsenbord als je typt. Houd hem ingedrukt en praat; Glosay zet de tekst in het veld. Glosay leest alleen het veld waarin je typt, alleen tijdens het dicteren, en bewaart nooit wat er op je scherm staat.</string>

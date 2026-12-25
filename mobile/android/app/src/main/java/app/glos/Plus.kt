@@ -108,7 +108,7 @@ fun PlanSection(a: MainActivity, tick: Int) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(if (annual) t("Plus na rok", "Plus yearly") else t("Plus na miesiąc", "Plus monthly"), fontWeight = FontWeight.SemiBold)
-                            if (annual) Text(t("2 miesiące gratis", "2 months free"), style = MaterialTheme.typography.bodySmall)
+                            if (annual) Text(t("20% taniej", "Save 20%"), style = MaterialTheme.typography.bodySmall)
                         }
                         Text(p.product.price.formatted, fontWeight = FontWeight.SemiBold)
                     }

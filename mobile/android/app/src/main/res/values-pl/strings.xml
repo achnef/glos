@@ -80,7 +80,7 @@
     <string name="rewrite_text">Krótko i swobodnie w komunikatorach, uprzejmie w mailach. Wyłączone: tylko poprawa interpunkcji.</string>
     <string name="try_title">Wypróbuj tutaj</string>
     <string name="try_hint">Stuknij tutaj, potem dotknij dymek Głosay albo mikrofon na klawiaturze Głosay</string>
-    <string name="privacy_note">Twój głos przetwarza Głosay Cloud na serwerach w UE (Mistral). Głosay nigdy nie zapisuje nagrań; Mistral może je przechowywać do 30 dni wyłącznie w celu wykrywania nadużyć, nigdy do trenowania. Notatki synchronizują się z kontem, jeśli się zalogujesz. Głosay widzi tylko nazwę aplikacji, w której piszesz, żeby dobrać styl.</string>
+    <string name="privacy_note">Twój głos przetwarza Głosay Cloud na serwerach w UE (Mistral). Głosay nigdy nie zapisuje nagrań; Mistral może je przechowywać i używać ich do ulepszania swoich modeli. Notatki synchronizują się z kontem, jeśli się zalogujesz. Głosay widzi tylko nazwę aplikacji, w której piszesz, żeby dobrać styl.</string>
 
     <string name="bubble_name">Dymek Głosay</string>
     <string name="bubble_desc">Głosay: przytrzymaj i mów</string>

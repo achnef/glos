@@ -139,7 +139,7 @@ struct PlusView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(p.packageType == .annual ? L("Plus na rok", "Plus yearly") : L("Plus na miesiąc", "Plus monthly")).font(.headline)
-                                    if p.packageType == .annual { Text(L("2 miesiące gratis", "2 months free")).font(.caption).foregroundStyle(.secondary) }
+                                    if p.packageType == .annual { Text(L("20% taniej", "Save 20%")).font(.caption).foregroundStyle(.secondary) }
                                 }
                                 Spacer()
                                 // The one cobalt button on this screen: the yearly plan.

@@ -842,8 +842,8 @@ struct SettingsView: View {
                             .onChange(of: saveHistory) { Shared.saveHistory = $0 }
                         Button(L("Wyczyść historię", "Clear history"), role: .destructive) { confirmClear = true }
                     } header: { Text(L("Prywatność", "Privacy")) } footer: {
-                        Text(L("Twój głos przetwarza Głosay Cloud na serwerach w UE (Mistral). Głosay nigdy nie zapisuje nagrań; Mistral może je przechowywać do 30 dni wyłącznie w celu wykrywania nadużyć, nigdy do trenowania. Notatki synchronizują się z kontem, gdy jesteś zalogowany.",
-                               "Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account when you are signed in."))
+                        Text(L("Twój głos przetwarza Głosay Cloud na serwerach w UE (Mistral). Głosay nigdy nie zapisuje nagrań; Mistral może je przechowywać i używać ich do ulepszania swoich modeli. Notatki synchronizują się z kontem, gdy jesteś zalogowany.",
+                               "Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them and use them to improve its models. Notes sync to your account when you are signed in."))
                     }
                     .listRowBackground(Color.sheet)
                     Section(L("Kod bety i serwer", "Beta code and server")) {
