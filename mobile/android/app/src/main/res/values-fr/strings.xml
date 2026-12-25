@@ -67,7 +67,7 @@
     <string name="rewrite_text">Court et décontracté dans les messageries, poli dans les e-mails. Désactivé : ponctuation uniquement.</string>
     <string name="try_title">Essayez ici</string>
     <string name="try_hint">Touchez ici, puis la bulle Glosay ou le micro du clavier Glosay</string>
-    <string name="privacy_note">Votre voix est traitée par Glosay Cloud sur des serveurs dans l’UE (Mistral). Glosay ne conserve jamais les enregistrements ; Mistral peut les conserver jusqu’à 30 jours uniquement pour détecter les abus, jamais pour l’entraînement. Les notes se synchronisent avec votre compte si vous vous connectez. Glosay ne voit que le nom de l’app dans laquelle vous écrivez, pour choisir le style.</string>
+    <string name="privacy_note">Votre voix est traitée par Glosay Cloud sur des serveurs dans l’UE (Mistral). Glosay ne conserve jamais les enregistrements ; Mistral peut les conserver et les utiliser pour améliorer ses modèles. Les notes se synchronisent avec votre compte si vous vous connectez. Glosay ne voit que le nom de l’app dans laquelle vous écrivez, pour choisir le style.</string>
     <string name="bubble_name">Bulle Glosay</string>
     <string name="bubble_desc">Glosay : maintenez pour parler</string>
     <string name="bubble_service_desc">Affiche la bulle Glosay au-dessus de votre clavier quand vous écrivez. Maintenez-la et parlez ; Glosay insère le texte dans le champ. Glosay lit uniquement le champ dans lequel vous écrivez, uniquement pendant la dictée, et ne conserve jamais ce qui est à l’écran.</string>

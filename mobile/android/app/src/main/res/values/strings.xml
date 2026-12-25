@@ -79,7 +79,7 @@
     <string name="rewrite_text">Short and casual in messengers, polite in email. Off: punctuation fixes only.</string>
     <string name="try_title">Try it here</string>
     <string name="try_hint">Tap here, then tap the Glosay bubble or the mic on the Glosay keyboard</string>
-    <string name="privacy_note">Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them up to 30 days for abuse monitoring only, never for training. Notes sync to your account if you sign in. Glosay sees only the name of the app you type in, to choose the writing style.</string>
+    <string name="privacy_note">Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them and use them to improve its models. Notes sync to your account if you sign in. Glosay sees only the name of the app you type in, to choose the writing style.</string>
 
     <!-- bubble -->
     <string name="bubble_name">Glosay bubble</string>

@@ -67,7 +67,7 @@
     <string name="rewrite_text">Breve e informale nelle chat, cortese nelle email. Disattivato: solo punteggiatura.</string>
     <string name="try_title">Prova qui</string>
     <string name="try_hint">Tocca qui, poi la bolla di Glosay o il microfono sulla tastiera Glosay</string>
-    <string name="privacy_note">La tua voce viene elaborata da Glosay Cloud su server nell’UE (Mistral). Glosay non conserva mai le registrazioni; Mistral può tenerle fino a 30 giorni solo per rilevare abusi, mai per l’addestramento. Le note si sincronizzano con il tuo account se accedi. Glosay vede solo il nome dell’app in cui scrivi, per scegliere lo stile.</string>
+    <string name="privacy_note">La tua voce viene elaborata da Glosay Cloud su server nell’UE (Mistral). Glosay non conserva mai le registrazioni; Mistral può conservarle e usarle per migliorare i propri modelli. Le note si sincronizzano con il tuo account se accedi. Glosay vede solo il nome dell’app in cui scrivi, per scegliere lo stile.</string>
     <string name="bubble_name">Bolla di Glosay</string>
     <string name="bubble_desc">Glosay: tieni premuto per parlare</string>
     <string name="bubble_service_desc">Mostra la bolla di Glosay sopra la tastiera quando scrivi. Tienila premuta e parla; Glosay inserisce il testo nel campo. Glosay legge solo il campo in cui scrivi, solo mentre detti, e non conserva mai ciò che è sullo schermo.</string>

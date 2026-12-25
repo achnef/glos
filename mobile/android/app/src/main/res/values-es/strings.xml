@@ -67,7 +67,7 @@
     <string name="rewrite_text">Breve e informal en mensajería, cortés en el correo. Desactivado: solo puntuación.</string>
     <string name="try_title">Pruébalo aquí</string>
     <string name="try_hint">Toca aquí y luego la burbuja de Glosay o el micrófono del teclado Glosay</string>
-    <string name="privacy_note">Tu voz la procesa Glosay Cloud en servidores de la UE (Mistral). Glosay nunca guarda grabaciones; Mistral puede conservarlas hasta 30 días solo para detectar abusos, nunca para entrenar. Las notas se sincronizan con tu cuenta si inicias sesión. Glosay solo ve el nombre de la app en la que escribes, para elegir el estilo.</string>
+    <string name="privacy_note">Tu voz la procesa Glosay Cloud en servidores de la UE (Mistral). Glosay nunca guarda grabaciones; Mistral puede conservarlas y usarlas para mejorar sus modelos. Las notas se sincronizan con tu cuenta si inicias sesión. Glosay solo ve el nombre de la app en la que escribes, para elegir el estilo.</string>
     <string name="bubble_name">Burbuja de Glosay</string>
     <string name="bubble_desc">Glosay: mantén pulsado para hablar</string>
     <string name="bubble_service_desc">Muestra la burbuja de Glosay sobre tu teclado cuando escribes. Mantenla pulsada y habla; Glosay pone el texto en el campo. Glosay solo lee el campo en el que escribes, solo mientras dictas, y nunca guarda lo que hay en tu pantalla.</string>
