@@ -7666,6 +7666,17 @@
   "pt": "ou 374 zł por ano. Nas apps para iPhone e Android também pode comprar na app.",
   "nl": "of 374 zł per jaar. In de apps voor iPhone en Android kun je ook in de app kopen."
  },
+ "Purchases on our website are sold through Link, a Stripe service, which handles payment, VAT, invoices and refunds. We provide the Glosay app and support for it.": {
+  "uk": "Покупки на нашому сайті продає Link, сервіс Stripe, який відповідає за оплату, ПДВ, рахунки та повернення коштів. Ми надаємо застосунок Glosay і підтримку для нього.",
+  "cs": "Nákupy na našem webu prodává Link, služba společnosti Stripe, která zajišťuje platbu, DPH, faktury a vrácení peněz. My poskytujeme aplikaci Glosay a její podporu.",
+  "sk": "Nákupy na našom webe predáva Link, služba spoločnosti Stripe, ktorá zabezpečuje platbu, DPH, faktúry a vrátenie peňazí. My poskytujeme aplikáciu Glosay a jej podporu.",
+  "de": "Käufe auf unserer Website werden über Link verkauft, einen Dienst von Stripe, der Zahlung, Mehrwertsteuer, Rechnungen und Erstattungen übernimmt. Wir stellen die Glosay-App und den Support dafür bereit.",
+  "es": "Las compras en nuestro sitio web se venden a través de Link, un servicio de Stripe que gestiona el pago, el IVA, las facturas y los reembolsos. Nosotros ofrecemos la app Glosay y su soporte.",
+  "fr": "Les achats sur notre site sont vendus par Link, un service de Stripe qui gère le paiement, la TVA, les factures et les remboursements. Nous fournissons l’app Glosay et son assistance.",
+  "it": "Gli acquisti sul nostro sito sono venduti tramite Link, un servizio di Stripe che gestisce pagamento, IVA, fatture e rimborsi. Noi forniamo l’app Glosay e la relativa assistenza.",
+  "pt": "As compras no nosso site são vendidas através da Link, um serviço da Stripe que trata do pagamento, do IVA, das faturas e dos reembolsos. Nós fornecemos a app Glosay e o respetivo apoio.",
+  "nl": "Aankopen op onze website worden verkocht via Link, een dienst van Stripe die de betaling, btw, facturen en terugbetalingen regelt. Wij leveren de Glosay-app en de ondersteuning daarvoor."
+ },
  "Bought in the App Store or Google Play? Manage it there.": {
   "uk": "Купили в App Store чи Google Play? Керуйте там.",
   "cs": "Koupeno v App Store nebo Google Play? Spravujte to tam.",
