@@ -48,6 +48,10 @@ class BubbleService : AccessibilityService() {
     private lateinit var wm: WindowManager
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
+    /** Streaming keys: on their own thread, so a slow one never holds up the recording's upload. */
+    private val keys = Executors.newSingleThreadExecutor()
+    private var streamRetried = false
+    private var lastWarmAt = 0L
 
     private var root: LinearLayout? = null
     private lateinit var params: WindowManager.LayoutParams
@@ -117,6 +121,7 @@ class BubbleService : AccessibilityService() {
         stream = null
         main.removeCallbacksAndMessages(null)
         worker.shutdownNow()
+        keys.shutdownNow()
         root?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         super.onDestroy()
     }
@@ -222,12 +227,20 @@ class BubbleService : AccessibilityService() {
             params.y = aboveKeyboard + prefs.bubbleLift
             applySide()
             keyboardTopY = aboveKeyboard
-            if (!shown) { r.visibility = View.VISIBLE; shown = true }
+            if (!shown) { r.visibility = View.VISIBLE; shown = true; warm() }
             try { wm.updateViewLayout(r, params) } catch (_: Exception) {}
         } else if (shown) {
             r.visibility = View.GONE
             shown = false
         }
+    }
+
+    /** Gets the sign-in and streaming key ready while the bubble is on screen, so the first words come sooner. */
+    private fun warm() {
+        val now = SystemClock.elapsedRealtime()
+        if ((lastWarmAt != 0L && now - lastWarmAt < 5 * 60_000L) || !Account(this).ready()) return
+        lastWarmAt = now
+        keys.execute { Dictation.warm(this, prefs) }
     }
 
     // ---------- dictation ----------
@@ -347,12 +360,13 @@ class BubbleService : AccessibilityService() {
 
     // ---------- streaming (same engine as the Glosay keyboard) ----------
 
-    private fun startStream() {
+    private fun startStream(fresh: Boolean = false) {
         val gen = ++streamGen
+        streamRetried = fresh
         stream?.cancel(); stream = null; streamSent = 0
         val lang = prefs.speechLanguage
-        worker.execute {
-            val ticket = Dictation.realtimeTicket(this, prefs) ?: return@execute
+        keys.execute {
+            val ticket = Dictation.realtimeTicket(this, prefs, fresh) ?: return@execute
             val vocab = Dictation.vocab(this)
             main.post {
                 if (gen != streamGen || state != State.RECORDING) return@post
@@ -360,6 +374,7 @@ class BubbleService : AccessibilityService() {
                 s.open()
                 stream = s
                 sendStreamAudio()
+                main.removeCallbacks(streamTick)
                 main.postDelayed(streamTick, 300)
             }
         }
@@ -368,7 +383,7 @@ class BubbleService : AccessibilityService() {
     private fun sendStreamAudio() {
         val s = stream ?: return
         val r = recorder ?: return
-        if (s.failed) return
+        if (s.failed) { if (!streamRetried) startStream(fresh = true); return }
         val fresh = r.copyFrom(streamSent)
         streamSent += fresh.size
         s.append(fresh)
@@ -413,7 +428,7 @@ class BubbleService : AccessibilityService() {
             var result: Result<String>? = null
             if (st != null && !st.failed) {
                 st.append(pcm.copyOfRange(sent, pcm.size))
-                val t = st.end(2_500)?.trim()
+                val t = st.end()?.trim()
                 if (!t.isNullOrEmpty()) result = Dictation.run(this, prefs, pcm, pkg, durationMs = Wav.durationMs(pcm.size), streamedText = t)
             } else st?.cancel()
             val outcome = result ?: Dictation.run(this, prefs, pcm, pkg)

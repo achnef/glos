@@ -71,13 +71,16 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     // Streaming dictation (when Glosay Cloud has it on): audio goes to Mistral while you speak.
     private var stream: RealtimeStream? = null
     private var streamSent = 0
+    /** A failed connection is tried once more, with a new key. */
+    private var streamRetried = false
 
-    private fun startStream() {
+    private fun startStream(fresh: Boolean = false) {
+        streamRetried = fresh
         val gen = liveGen
         val p = prefs
         val lang = p.speechLanguage
         livePool.execute {
-            val ticket = Dictation.realtimeTicket(this, p) ?: return@execute
+            val ticket = Dictation.realtimeTicket(this, p, fresh) ?: return@execute
             val vocab = Dictation.vocab(this)
             main.post {
                 if (gen != liveGen || state != State.RECORDING) return@post
@@ -114,6 +117,9 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
             val st = stream
             if (st != null && !st.failed) {
                 sendStreamAudio()
+            } else if (st != null && !streamRetried && liveCut == 0) {
+                stream = null
+                startStream(fresh = true)
             } else if (liveFutures.size < 20) {
                 val pending = r.copyFrom(liveCut)
                 // Short dictations go to the cloud whole at release: more accurate than joined pieces.
@@ -358,7 +364,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
             // Streaming: the words are (almost) ready; only the cleanup is left.
             if (st != null && !st.failed) {
                 st.append(pcm.copyOfRange(sent, pcm.size))
-                val t = st.end(2_500)?.trim()
+                val t = st.end()?.trim()
                 if (!t.isNullOrEmpty()) {
                     val result = Dictation.run(this, prefs, pcm, pkg, durationMs = Wav.durationMs(pcm.size), streamedText = t)
                     main.post { if (myJob == job) deliver(result) }

@@ -60,10 +60,22 @@ pub fn warm(settings: &Settings) {
     }
 }
 
+/// The last streaming key and who it is for, so a dictation connects at once instead of asking the server first.
+static TICKET: std::sync::Mutex<Option<(String, crate::realtime::Ticket)>> = std::sync::Mutex::new(None);
+
 /// A key for streaming straight to Mistral while the person speaks, or None when streaming is off.
-pub fn realtime_ticket(settings: &Settings) -> Option<crate::realtime::Ticket> {
+/// It works for several dictations until it expires; `fresh` asks for a new one after a failed connection.
+pub fn realtime_ticket(settings: &Settings, fresh: bool) -> Option<crate::realtime::Ticket> {
     if settings.cloud_code.trim().is_empty() {
         return None;
+    }
+    let who = format!("{}|{}", base(settings), settings.cloud_code.trim());
+    if !fresh {
+        if let Some((w, t)) = TICKET.lock().unwrap().as_ref() {
+            if *w == who && t.reuse_until.is_some_and(|u| u > std::time::Instant::now()) {
+                return Some(t.clone());
+            }
+        }
     }
     let resp = client(5)
         .ok()?
@@ -75,7 +87,9 @@ pub fn realtime_ticket(settings: &Settings) -> Option<crate::realtime::Ticket> {
     if !resp.status().is_success() {
         return None;
     }
-    crate::realtime::Ticket::parse(&resp.json::<serde_json::Value>().ok()?)
+    let ticket = crate::realtime::Ticket::parse(&resp.json::<serde_json::Value>().ok()?)?;
+    *TICKET.lock().unwrap() = Some((who, ticket.clone()));
+    Some(ticket)
 }
 
 /// Streaming dictation: the words are known already, so Glosay Cloud only rewrites them (when `system`
