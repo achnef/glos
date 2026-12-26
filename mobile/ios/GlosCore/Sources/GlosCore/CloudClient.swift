@@ -257,9 +257,14 @@ public struct CloudClient: Sendable {
 
     /// A key for streaming straight to Mistral while the person speaks, or nil when streaming is off
     /// or unavailable (the app then uses the normal dictation).
-    public func realtimeTicket() async -> RealtimeStream.Ticket? {
+    /// The key works for several dictations until it expires; `fresh` asks for a new one after a failed connection.
+    public func realtimeTicket(fresh: Bool = false) async -> RealtimeStream.Ticket? {
+        let cache = RealtimeStream.TicketCache.shared, key = base + "|" + code
+        if !fresh, let t = cache.get(key) { return t }
         guard let data = try? await call("GET", "/realtime", contentType: nil, body: nil, timeout: 4) else { return nil }
-        return RealtimeStream.Ticket.parse(data)
+        let t = RealtimeStream.Ticket.parse(data)
+        cache.set(key, t)
+        return t
     }
 
     /// Live dictation: transcribes one finished piece, without the rewrite.

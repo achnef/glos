@@ -53,6 +53,10 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
             guard let self, self.state == .listening || self.state == .writing else { return }
             self.panel.setCaption(text.trimmingCharacters(in: .whitespaces))
         }
+        inPlace.onNoLiveText = { [weak self] in
+            guard let self, self.state == .listening else { return }
+            self.panel.setHint(L("Podgląd na żywo niedostępny. Tekst pojawi się, gdy stukniesz G", "Live preview unavailable. Your text appears when you tap the G"))
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -66,6 +70,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         checkPending()
         if Shared.sessionAlive { DarwinBus.post(DarwinBus.warm) }
         if hasFullAccess && !webMicBroken { webMic.prepare(in: view) }
+        if hasFullAccess && Account.shared.ready && !Shared.sessionAlive { inPlace.warm() }
     }
 
     override func viewDidAppear(_ animated: Bool) {
