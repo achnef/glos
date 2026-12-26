@@ -41,6 +41,7 @@ struct DetailsView: View {
                 if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(failed ? Color.red : Color.secondary) }
             }
         }
+        .roomForTabBar()
         .navigationTitle(L("Twoje dane", "Your details"))
         .navigationBarTitleDisplayMode(.inline)
         .task { if !loaded { await load() } }
