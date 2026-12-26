@@ -83,7 +83,7 @@
     <string name="b2_text">Glosay hört nur zu, während du die Blase hältst, oder zwischen zwei Tippern.</string>
     <string name="b3_title">Zugangscode eingeben</string>
     <string name="disclosure_title">Bevor du es einschaltest</string>
-    <string name="disclosure_text">Glosay nutzt die Bedienungshilfe von Android, um die Blase über deiner Tastatur anzuzeigen und deinen diktierten Text in das Feld einzufügen, in dem du schreibst.\n\nGlosay liest nur das aktive Textfeld, nur um Text einzufügen, und erfasst, speichert oder teilt nie, was auf deinem Bildschirm ist. Deine Stimme wird nur während des Diktierens an Glosay Cloud (EU-Server) gesendet, und Glosay speichert sie nie.</string>
+    <string name="disclosure_text">Glosay nutzt die Bedienungshilfe von Android, um die Blase über deiner Tastatur anzuzeigen und deinen diktierten Text in das Feld einzufügen, in dem du schreibst.\n\nGlosay liest nur zwei Dinge: das Textfeld, in dem du schreibst, um deinen Text am Cursor einzufügen, und den Namen der App, um einen Schreibstil zu wählen und deinen Verlauf auf diesem Telefon zu beschriften. Nichts von deinem Bildschirm wird gesendet oder geteilt.</string>
     <string name="disclosure_ok">Einverstanden, Einstellungen öffnen</string>
     <string name="disclosure_cancel">Nicht jetzt</string>
     <string name="kb_option_title">Lieber eine Tastatur?</string>

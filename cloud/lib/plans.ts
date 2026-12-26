@@ -165,7 +165,7 @@ export function quarterKey(now = new Date()): string {
   return `${now.getUTCFullYear()}Q${Math.floor(now.getUTCMonth() / 3) + 1}`;
 }
 
-/** Gross amount the customer paid, in złoty (other currencies via the USD price). Used to watch the unregistered-business limit. */
+/** Gross amount the customer paid, in złoty (other currencies via the USD price). Used for the quarterly total on the admin page. */
 export function grossPln(e: RcEvent, usdPln = 4.16): number {
   if (e.currency === "PLN" && typeof e.price_in_purchased_currency === "number") return e.price_in_purchased_currency;
   return typeof e.price === "number" ? e.price * usdPln : 0;

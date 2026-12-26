@@ -83,7 +83,7 @@
     <string name="b2_text">O Glosay só ouve enquanto mantém premida a bolha, ou entre dois toques.</string>
     <string name="b3_title">Adicione o seu código de acesso</string>
     <string name="disclosure_title">Antes de ativar</string>
-    <string name="disclosure_text">O Glosay usa o serviço de acessibilidade do Android para mostrar a bolha sobre o teclado e inserir o texto ditado no campo em que escreve.\n\nO Glosay só lê o campo de texto ativo, só para inserir texto, e nunca recolhe, guarda ou partilha o que está no ecrã. A sua voz só é enviada para o Glosay Cloud (servidores na UE) enquanto dita, e o Glosay nunca a guarda.</string>
+    <string name="disclosure_text">O Glosay usa o serviço de acessibilidade do Android para mostrar a bolha sobre o teclado e inserir o texto ditado no campo em que escreve.\n\nO Glosay só lê duas coisas: o campo de texto em que escreve, para inserir o texto no cursor, e o nome da app, para escolher um estilo e identificar o histórico neste telemóvel. Nada do ecrã é enviado nem partilhado.</string>
     <string name="disclosure_ok">Aceito, abrir definições</string>
     <string name="disclosure_cancel">Agora não</string>
     <string name="kb_option_title">Prefere um teclado?</string>

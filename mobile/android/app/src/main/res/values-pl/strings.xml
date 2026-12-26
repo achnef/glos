@@ -97,7 +97,7 @@
     <string name="b2_text">Głosay słucha tylko wtedy, gdy trzymasz dymek albo między dwoma stuknięciami.</string>
     <string name="b3_title">Dodaj kod dostępu</string>
     <string name="disclosure_title">Zanim włączysz</string>
-    <string name="disclosure_text">Głosay używa usługi ułatwień dostępu Androida, żeby pokazać dymek nad klawiaturą i wstawić podyktowany tekst do pola, w którym piszesz.\n\nGłosay czyta tylko aktywne pole tekstowe, wyłącznie po to, żeby wstawić tekst, i nigdy nie zbiera, nie zapisuje ani nie udostępnia zawartości ekranu. Twój głos trafia do Głosay Cloud (serwery w UE) tylko podczas dyktowania, a Głosay nigdy go nie zapisuje.</string>
+    <string name="disclosure_text">Głosay używa usługi ułatwień dostępu Androida, żeby pokazać dymek nad klawiaturą i wstawić podyktowany tekst do pola, w którym piszesz.\n\nGłosay odczytuje tylko dwie rzeczy: pole, w którym piszesz, żeby wstawić tekst w miejscu kursora, oraz nazwę aplikacji, żeby dobrać styl i opisać historię na tym telefonie. Nic z ekranu nie jest wysyłane ani udostępniane.</string>
     <string name="disclosure_ok">Zgadzam się, otwórz ustawienia</string>
     <string name="disclosure_cancel">Nie teraz</string>
     <string name="kb_option_title">Wolisz klawiaturę?</string>

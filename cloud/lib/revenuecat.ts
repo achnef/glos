@@ -33,12 +33,12 @@ export async function revenuecatWebhook(req: Request): Promise<Response> {
         await cmd(db, ["DEL", key.plan(c.uid)]);
       }
     }
-    // Money taken this quarter (gross, what customers paid), to watch the unregistered-business limit.
+    // Money taken this quarter (gross, what customers paid), shown on the admin page. GLOS_QUARTER_LIMIT_PLN adds an optional limit to watch.
     const pln = event.environment === "SANDBOX" ? 0 : grossPln(event, Number(process.env.GLOS_USD_PLN) || 4.16);
     if (pln) {
       const total = Number(await cmd(db, ["INCRBYFLOAT", key.revenue(quarterKey()), pln.toFixed(2)]));
-      const limit = Number(process.env.GLOS_QUARTER_LIMIT_PLN) || 10_813.5;
-      if (total >= 0.8 * limit) console.warn(`revenue this quarter ${total.toFixed(2)} zł — ${Math.round((total / limit) * 100)}% of the ${limit} zł limit`);
+      const limit = Number(process.env.GLOS_QUARTER_LIMIT_PLN) || null;
+      if (limit && total >= 0.8 * limit) console.warn(`revenue this quarter ${total.toFixed(2)} zł — ${Math.round((total / limit) * 100)}% of the ${limit} zł limit`);
     }
   } catch {
     return json({ error: "storage error" }, 502); // RevenueCat retries
@@ -55,6 +55,6 @@ export async function revenuecatRevenue(req: Request): Promise<Response> {
   if (!db) return json({ error: "storage not configured" }, 503);
   const q = quarterKey();
   const total = Number(await cmd(db, ["GET", key.revenue(q)])) || 0;
-  const limit = Number(process.env.GLOS_QUARTER_LIMIT_PLN) || 10_813.5;
-  return json({ quarter: q, grossPln: Math.round(total * 100) / 100, limitPln: limit, percent: Math.round((total / limit) * 100) });
+  const limit = Number(process.env.GLOS_QUARTER_LIMIT_PLN) || null;
+  return json({ quarter: q, grossPln: Math.round(total * 100) / 100, limitPln: limit, percent: limit ? Math.round((total / limit) * 100) : null });
 }

@@ -3761,16 +3761,16 @@
   "pt": "Antes de ativar",
   "nl": "Voordat je het aanzet"
  },
- "Glosay uses Android's accessibility service to show the bubble above your keyboard and insert your dictated text into the field you are typing in.\n\nGlosay reads only the focused text field, only to insert text, and never collects, stores or shares what is on your screen. Your voice is sent to Glosay Cloud (EU servers) only while you dictate, and Glosay never stores it.": {
-  "uk": "Glosay використовує службу спеціальних можливостей Android, щоб показувати бульбашку над клавіатурою й вставляти надиктований текст у поле, де ви пишете.\n\nGlosay читає лише активне текстове поле, лише щоб вставити текст, і ніколи не збирає, не зберігає й не передає те, що на екрані. Ваш голос надсилається в Glosay Cloud (сервери в ЄС) лише під час диктування, і Glosay ніколи його не зберігає.",
-  "cs": "Glosay používá službu usnadnění systému Android, aby zobrazil bublinu nad klávesnicí a vložil nadiktovaný text do pole, do kterého píšete.\n\nGlosay čte jen aktivní textové pole, jen kvůli vložení textu, a nikdy neshromažďuje, neukládá ani nesdílí, co je na obrazovce. Váš hlas se do Glosay Cloud (servery v EU) posílá jen během diktování a Glosay ho nikdy neukládá.",
-  "sk": "Glosay používa službu dostupnosti systému Android, aby zobrazil bublinu nad klávesnicou a vložil nadiktovaný text do poľa, do ktorého píšete.\n\nGlosay číta len aktívne textové pole, len na vloženie textu, a nikdy nezhromažďuje, neukladá ani nezdieľa, čo je na obrazovke. Váš hlas sa do Glosay Cloud (servery v EÚ) posiela len počas diktovania a Glosay ho nikdy neukladá.",
-  "de": "Glosay nutzt die Bedienungshilfe von Android, um die Blase über deiner Tastatur anzuzeigen und deinen diktierten Text in das Feld einzufügen, in dem du schreibst.\n\nGlosay liest nur das aktive Textfeld, nur um Text einzufügen, und erfasst, speichert oder teilt nie, was auf deinem Bildschirm ist. Deine Stimme wird nur während des Diktierens an Glosay Cloud (EU-Server) gesendet, und Glosay speichert sie nie.",
-  "es": "Glosay usa el servicio de accesibilidad de Android para mostrar la burbuja sobre tu teclado e insertar el texto dictado en el campo en el que escribes.\n\nGlosay solo lee el campo de texto activo, solo para insertar texto, y nunca recopila, guarda ni comparte lo que hay en tu pantalla. Tu voz se envía a Glosay Cloud (servidores de la UE) solo mientras dictas, y Glosay nunca la guarda.",
-  "fr": "Glosay utilise le service d’accessibilité d’Android pour afficher la bulle au-dessus de votre clavier et insérer votre texte dicté dans le champ où vous écrivez.\n\nGlosay lit uniquement le champ de texte actif, uniquement pour insérer du texte, et ne collecte, n’enregistre ni ne partage jamais ce qui est à l’écran. Votre voix n’est envoyée à Glosay Cloud (serveurs dans l’UE) que pendant la dictée, et Glosay ne la conserve jamais.",
-  "it": "Glosay usa il servizio di accessibilità di Android per mostrare la bolla sopra la tastiera e inserire il testo dettato nel campo in cui scrivi.\n\nGlosay legge solo il campo di testo attivo, solo per inserire testo, e non raccoglie, conserva né condivide mai ciò che è sullo schermo. La tua voce viene inviata a Glosay Cloud (server nell’UE) solo mentre detti, e Glosay non la conserva mai.",
-  "pt": "O Glosay usa o serviço de acessibilidade do Android para mostrar a bolha sobre o teclado e inserir o texto ditado no campo em que escreve.\n\nO Glosay só lê o campo de texto ativo, só para inserir texto, e nunca recolhe, guarda ou partilha o que está no ecrã. A sua voz só é enviada para o Glosay Cloud (servidores na UE) enquanto dita, e o Glosay nunca a guarda.",
-  "nl": "Glosay gebruikt de toegankelijkheidsservice van Android om de bubbel boven je toetsenbord te tonen en je gedicteerde tekst in te voegen in het veld waarin je typt.\n\nGlosay leest alleen het actieve tekstveld, alleen om tekst in te voegen, en verzamelt, bewaart of deelt nooit wat er op je scherm staat. Je stem wordt alleen tijdens het dicteren naar Glosay Cloud (servers in de EU) gestuurd, en Glosay bewaart hem nooit."
+ "Glosay uses Android's accessibility service to show the bubble above your keyboard and insert your dictated text into the field you are typing in.\n\nGlosay reads only two things: the text field you are typing in, to insert your text at the cursor, and the app's name, to choose a writing style and label your history on this phone. Nothing from your screen is sent or shared.": {
+  "uk": "Glosay використовує службу спеціальних можливостей Android, щоб показувати бульбашку над клавіатурою й вставляти надиктований текст у поле, де ви пишете.\n\nGlosay читає лише дві речі: текстове поле, у якому ви пишете, щоб вставити текст на місці курсора, і назву застосунку, щоб вибрати стиль і підписати історію на цьому телефоні. Нічого з екрана не надсилається й не передається.",
+  "cs": "Glosay používá službu usnadnění systému Android, aby zobrazil bublinu nad klávesnicí a vložil nadiktovaný text do pole, do kterého píšete.\n\nGlosay čte jen dvě věci: textové pole, do kterého píšete, aby vložil text na místo kurzoru, a název aplikace, aby zvolil styl a popsal historii v tomto telefonu. Nic z obrazovky se neodesílá ani nesdílí.",
+  "sk": "Glosay používa službu dostupnosti systému Android, aby zobrazil bublinu nad klávesnicou a vložil nadiktovaný text do poľa, do ktorého píšete.\n\nGlosay číta len dve veci: textové pole, do ktorého píšete, aby vložil text na miesto kurzora, a názov aplikácie, aby zvolil štýl a popísal históriu v tomto telefóne. Nič z obrazovky sa neodosiela ani nezdieľa.",
+  "de": "Glosay nutzt die Bedienungshilfe von Android, um die Blase über deiner Tastatur anzuzeigen und deinen diktierten Text in das Feld einzufügen, in dem du schreibst.\n\nGlosay liest nur zwei Dinge: das Textfeld, in dem du schreibst, um deinen Text am Cursor einzufügen, und den Namen der App, um einen Schreibstil zu wählen und deinen Verlauf auf diesem Telefon zu beschriften. Nichts von deinem Bildschirm wird gesendet oder geteilt.",
+  "es": "Glosay usa el servicio de accesibilidad de Android para mostrar la burbuja sobre tu teclado e insertar el texto dictado en el campo en el que escribes.\n\nGlosay solo lee dos cosas: el campo de texto en el que escribes, para insertar el texto en el cursor, y el nombre de la app, para elegir un estilo y etiquetar tu historial en este teléfono. Nada de tu pantalla se envía ni se comparte.",
+  "fr": "Glosay utilise le service d’accessibilité d’Android pour afficher la bulle au-dessus de votre clavier et insérer votre texte dicté dans le champ où vous écrivez.\n\nGlosay ne lit que deux choses : le champ de texte où vous écrivez, pour insérer le texte au curseur, et le nom de l’application, pour choisir un style et étiqueter votre historique sur ce téléphone. Rien de votre écran n’est envoyé ni partagé.",
+  "it": "Glosay usa il servizio di accessibilità di Android per mostrare la bolla sopra la tastiera e inserire il testo dettato nel campo in cui scrivi.\n\nGlosay legge solo due cose: il campo di testo in cui scrivi, per inserire il testo al cursore, e il nome dell’app, per scegliere uno stile ed etichettare la cronologia su questo telefono. Nulla dello schermo viene inviato o condiviso.",
+  "pt": "O Glosay usa o serviço de acessibilidade do Android para mostrar a bolha sobre o teclado e inserir o texto ditado no campo em que escreve.\n\nO Glosay só lê duas coisas: o campo de texto em que escreve, para inserir o texto no cursor, e o nome da app, para escolher um estilo e identificar o histórico neste telemóvel. Nada do ecrã é enviado nem partilhado.",
+  "nl": "Glosay gebruikt de toegankelijkheidsservice van Android om de bubbel boven je toetsenbord te tonen en je gedicteerde tekst in te voegen in het veld waarin je typt.\n\nGlosay leest maar twee dingen: het tekstveld waarin je typt, om je tekst bij de cursor in te voegen, en de naam van de app, om een schrijfstijl te kiezen en je geschiedenis op deze telefoon te labelen. Niets van je scherm wordt verzonden of gedeeld."
  },
  "I agree, open settings": {
   "uk": "Погоджуюся, відкрити налаштування",
@@ -6445,16 +6445,16 @@
   "pt": "Preço",
   "nl": "Prijs"
  },
- "about $700 one-time": {
-  "uk": "близько 700 $ одноразово",
-  "cs": "asi 700 $ jednorázově",
-  "sk": "asi 700 $ jednorazovo",
-  "de": "ca. 700 $ einmalig",
-  "es": "unos 700 $ en un pago",
-  "fr": "environ 700 $ une fois",
-  "it": "circa 700 $ una tantum",
-  "pt": "cerca de 700 $ pagamento único",
-  "nl": "ca. $ 700 eenmalig"
+ "about 2,800 zł one-time": {
+  "uk": "близько 2800 zł одноразово",
+  "cs": "asi 2 800 zł jednorázově",
+  "sk": "asi 2 800 zł jednorazovo",
+  "de": "ca. 2.800 zł einmalig",
+  "es": "unos 2800 zł en un pago",
+  "fr": "environ 2 800 zł une fois",
+  "it": "circa 2.800 zł una tantum",
+  "pt": "cerca de 2800 zł pagamento único",
+  "nl": "ca. 2.800 zł eenmalig"
  },
  "from 0 zł, Plus 39 zł/month": {
   "uk": "від 0 zł, Plus 39 zł/міс.",
@@ -6808,16 +6808,16 @@
   "pt": "Línguas detetadas automaticamente",
   "nl": "Talen worden automatisch herkend"
  },
- "Most popular": {
-  "uk": "Найпопулярніший",
-  "cs": "Nejoblíbenější",
-  "sk": "Najobľúbenejší",
-  "de": "Am beliebtesten",
-  "es": "El más popular",
-  "fr": "Le plus populaire",
-  "it": "Il più scelto",
-  "pt": "O mais popular",
-  "nl": "Populairst"
+ "Recommended": {
+  "uk": "Рекомендуємо",
+  "cs": "Doporučujeme",
+  "sk": "Odporúčame",
+  "de": "Empfohlen",
+  "es": "Recomendado",
+  "fr": "Recommandé",
+  "it": "Consigliato",
+  "pt": "Recomendado",
+  "nl": "Aanbevolen"
  },
  " / month": {
   "uk": " / міс.",
@@ -8655,5 +8655,38 @@
   "it": "Il mio account",
   "pt": "A minha conta",
   "nl": "Mijn account"
+ },
+ "Are we going to the gym tomorrow?": {
+  "uk": "Йдемо завтра до спортзалу?",
+  "cs": "Jdeme zítra do posilovny?",
+  "sk": "Ideme zajtra do posilňovne?",
+  "de": "Gehen wir morgen ins Fitnessstudio?",
+  "es": "¿Vamos mañana al gimnasio?",
+  "fr": "On va à la salle demain ?",
+  "it": "Andiamo in palestra domani?",
+  "pt": "Vamos ao ginásio amanhã?",
+  "nl": "Gaan we morgen naar de sportschool?"
+ },
+ "Sure, I'll be there at 6 PM. Bring a towel!": {
+  "uk": "Так, буду о 18:00. Візьми рушник!",
+  "cs": "Jasně, budu tam v 18:00. Vezmi si ručník!",
+  "sk": "Jasné, budem tam o 18:00. Vezmi si uterák!",
+  "de": "Klar, ich bin um 18 Uhr da. Bring ein Handtuch mit!",
+  "es": "Claro, estaré a las 18:00. ¡Trae una toalla!",
+  "fr": "Oui, j’y serai à 18 h. Prends une serviette !",
+  "it": "Certo, ci sarò alle 18:00. Porta un asciugamano!",
+  "pt": "Claro, estarei lá às 18h00. Traz uma toalha!",
+  "nl": "Ja, ik ben er om 18.00 uur. Neem een handdoek mee!"
+ },
+ "Message": {
+  "uk": "Повідомлення",
+  "cs": "Zpráva",
+  "sk": "Správa",
+  "de": "Nachricht",
+  "es": "Mensaje",
+  "fr": "Message",
+  "it": "Messaggio",
+  "pt": "Mensagem",
+  "nl": "Bericht"
  }
 }

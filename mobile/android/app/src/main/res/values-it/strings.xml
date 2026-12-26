@@ -83,7 +83,7 @@
     <string name="b2_text">Glosay ascolta solo mentre tieni premuta la bolla, o tra due tocchi.</string>
     <string name="b3_title">Aggiungi il codice di accesso</string>
     <string name="disclosure_title">Prima di attivarlo</string>
-    <string name="disclosure_text">Glosay usa il servizio di accessibilità di Android per mostrare la bolla sopra la tastiera e inserire il testo dettato nel campo in cui scrivi.\n\nGlosay legge solo il campo di testo attivo, solo per inserire testo, e non raccoglie, conserva né condivide mai ciò che è sullo schermo. La tua voce viene inviata a Glosay Cloud (server nell’UE) solo mentre detti, e Glosay non la conserva mai.</string>
+    <string name="disclosure_text">Glosay usa il servizio di accessibilità di Android per mostrare la bolla sopra la tastiera e inserire il testo dettato nel campo in cui scrivi.\n\nGlosay legge solo due cose: il campo di testo in cui scrivi, per inserire il testo al cursore, e il nome dell’app, per scegliere uno stile ed etichettare la cronologia su questo telefono. Nulla dello schermo viene inviato o condiviso.</string>
     <string name="disclosure_ok">Accetto, apri le impostazioni</string>
     <string name="disclosure_cancel">Non ora</string>
     <string name="kb_option_title">Preferisci una tastiera?</string>
