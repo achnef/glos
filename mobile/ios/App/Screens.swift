@@ -749,6 +749,59 @@ struct ToneCard: View {
 
 // MARK: - Account
 
+extension View {
+    /// Keeps the last rows of a form clear of the floating tab bar. The bar's own inset (RootView)
+    /// doesn't reach a form inside a NavigationStack.
+    func roomForTabBar() -> some View {
+        safeAreaInset(edge: .bottom) { Color.clear.frame(height: 84) }
+    }
+}
+
+/// Access code and server address. On its own page, with the fields at the top, so the keyboard never covers them.
+/// An empty address means the normal Glosay server.
+struct ServerView: View {
+    @State private var code = Shared.code
+    @State private var server = Shared.server
+
+    var body: some View {
+        Form {
+            Section(L("Serwer", "Server")) {
+                TextField(CloudClient.defaultServer, text: $server)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
+                    .modifier(ClearButton(text: $server))
+                    .onChange(of: server) { Shared.server = $0 }
+            }
+            .listRowBackground(Color.sheet)
+            Section(L("Kod dostępu (opcjonalnie)", "Access code (optional)")) {
+                TextField(L("Kod dostępu (opcjonalnie)", "Access code (optional)"), text: $code)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .onChange(of: code) { Shared.code = $0 }
+            }
+            .listRowBackground(Color.sheet)
+        }
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.paper.ignoresSafeArea())
+        .navigationTitle(L("Kod bety i serwer", "Beta code and server"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A small x that empties the field in one tap.
+private struct ClearButton: ViewModifier {
+    @Binding var text: String
+    func body(content: Content) -> some View {
+        HStack {
+            content
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("Wyczyść", "Clear"))
+            }
+        }
+    }
+}
+
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.openURL) private var openURL
@@ -758,8 +811,6 @@ struct SettingsView: View {
     @State private var saveHistory = Shared.saveHistory
     @State private var speechHints = Shared.speechHints
     @State private var sessionMinutes = Shared.sessionMinutes
-    @State private var code = Shared.code
-    @State private var server = Shared.server
     @State private var confirmClear = false
     @State private var admin = Account.shared.isAdmin
     @State private var showDetails = false
@@ -846,17 +897,13 @@ struct SettingsView: View {
                                "Your voice is processed by Glosay Cloud on EU servers (Mistral). Glosay never stores recordings; Mistral may keep them and use them to improve its models. Notes sync to your account when you are signed in."))
                     }
                     .listRowBackground(Color.sheet)
-                    Section(L("Kod bety i serwer", "Beta code and server")) {
-                        TextField(L("Kod dostępu (opcjonalnie)", "Access code (optional)"), text: $code)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .onChange(of: code) { Shared.code = $0 }
-                        TextField("https://…/v1", text: $server)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-                            .onChange(of: server) { Shared.server = $0 }
+                    Section {
+                        NavigationLink(L("Kod bety i serwer", "Beta code and server")) { ServerView() }
                     }
                     .listRowBackground(Color.sheet)
                 }
                 .scrollContentBackground(.hidden)
+                .roomForTabBar()
             }
             .background(Color.paper.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)

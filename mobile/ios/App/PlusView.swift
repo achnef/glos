@@ -177,6 +177,7 @@ struct PlusView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .roomForTabBar()
         .background(Color.paper.ignoresSafeArea())
         .navigationTitle(L("Twój plan", "Your plan"))
         .navigationBarTitleDisplayMode(.inline)
