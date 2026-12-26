@@ -9,26 +9,42 @@ import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
  * Streaming dictation: sends the microphone to Mistral's realtime model while the person speaks,
- * so the text is ready when they let go. Glosay Cloud hands out a key that lasts about a minute;
+ * so the text is ready when they let go. Glosay Cloud hands out a short-lived key;
  * the real API key never reaches the phone. Anything unexpected marks the stream as failed and
  * the keyboard uses the normal one-request dictation.
  */
 class RealtimeStream(private val ticket: Ticket, private val language: String, private val vocab: List<String>) {
-    data class Ticket(val token: String, val url: String, val delayMs: Int) {
+    /** [goodUntil]: when the key stops working (ms since 1970), or 0 if the server didn't say. */
+    data class Ticket(val token: String, val url: String, val delayMs: Int, val goodUntil: Long = 0L) {
+        /** True while the key can start one more dictation (which may last two minutes). */
+        fun usable(now: Long = System.currentTimeMillis()): Boolean = goodUntil - now > 150_000L
+
         companion object {
             /** Parses GET /v1/realtime. Only Mistral's own address is accepted. */
-            fun parse(body: String): Ticket? = try {
+            fun parse(body: String, now: Long = System.currentTimeMillis()): Ticket? = try {
                 val j = JSONObject(body)
                 val token = j.optString("token", "")
                 val url = j.optString("url", "")
                 if (token.isBlank() || !url.startsWith("wss://api.mistral.ai/")) null
-                else Ticket(token, url, j.optInt("delay_ms", 480))
+                else Ticket(token, url, j.optInt("delay_ms", 480), j.optLong("expires_in", 0L).let { if (it > 0) now + it * 1000 else 0L })
             } catch (_: Exception) { null }
         }
+    }
+
+    /** Keeps the last key in memory, so a dictation connects at once instead of asking the server first. */
+    object TicketCache {
+        private var key = ""
+        private var ticket: Ticket? = null
+
+        @Synchronized fun get(key: String, now: Long = System.currentTimeMillis()): Ticket? =
+            ticket?.takeIf { key == this.key && it.usable(now) }
+
+        @Synchronized fun set(key: String, t: Ticket?) { this.key = key; ticket = t }
     }
 
     sealed class Event {
@@ -40,6 +56,10 @@ class RealtimeStream(private val ticket: Ticket, private val language: String, p
 
     companion object {
         private val http: OkHttpClient by lazy { OkHttpClient.Builder().pingInterval(15, TimeUnit.SECONDS).build() }
+        private val clock by lazy { Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "glos-stream").apply { isDaemon = true } } }
+
+        /** The server greets every connection; without that greeting in this time, the connection is given up. */
+        private const val GREETING_MS = 2_500L
 
         fun sessionUpdate(language: String, vocab: List<String>, delayMs: Int): String {
             val session = JSONObject()
@@ -74,6 +94,7 @@ class RealtimeStream(private val ticket: Ticket, private val language: String, p
     private var finalText: String? = null
     @Volatile var failed = false
         private set
+    @Volatile private var answered = false
     private val doneLatch = CountDownLatch(1)
 
     /** Called on a background thread with the text so far, whenever it grows. */
@@ -84,6 +105,7 @@ class RealtimeStream(private val ticket: Ticket, private val language: String, p
         val req = Request.Builder().url(ticket.url).header("Sec-WebSocket-Protocol", "realtime, ${ticket.token}").build()
         socket = http.newWebSocket(req, object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
+                answered = true
                 when (val e = parse(text)) {
                     is Event.Delta -> {
                         val now = synchronized(lock) { this@RealtimeStream.text.append(e.text); this@RealtimeStream.text.toString() }
@@ -101,6 +123,7 @@ class RealtimeStream(private val ticket: Ticket, private val language: String, p
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (synchronized(lock) { finalText == null }) fail() }
         })
         socket?.send(sessionUpdate(language, vocab, ticket.delayMs))
+        clock.schedule({ if (!answered) { fail(); cancel() } }, GREETING_MS, TimeUnit.MILLISECONDS)
     }
 
     fun append(pcm: ByteArray) {
@@ -115,9 +138,13 @@ class RealtimeStream(private val ticket: Ticket, private val language: String, p
         }
     }
 
-    /** Ends the audio and waits for the final text. Null if the stream failed or took too long. Call off the main thread. */
-    fun end(timeoutMs: Long): String? {
+    /**
+     * Ends the audio and waits for the final text. Null if the stream failed or took too long. Call off the main thread.
+     * A stream that wrote nothing by now is stalled, so it doesn't hold up the upload for long.
+     */
+    fun end(): String? {
         if (failed) return null
+        val timeoutMs = if (synchronized(lock) { text.isEmpty() }) 800L else 1_500L
         socket?.send(END)
         doneLatch.await(timeoutMs, TimeUnit.MILLISECONDS)
         val result = synchronized(lock) { finalText }

@@ -96,15 +96,22 @@ object Dictation {
         return if (stem.length >= 2) stem else null
     }
 
-    /** A streaming key from Glosay Cloud, or null when streaming is off or unavailable. Call off the main thread. */
-    fun realtimeTicket(context: Context, prefs: Prefs): RealtimeStream.Ticket? {
+    /**
+     * A streaming key from Glosay Cloud, or null when streaming is off or unavailable. Call off the main thread.
+     * The key works for several dictations until it expires; [fresh] asks for a new one after a failed connection.
+     */
+    fun realtimeTicket(context: Context, prefs: Prefs, fresh: Boolean = false): RealtimeStream.Ticket? {
         val token = try { Account(context).bearer() } catch (_: Exception) { return null }
-        return CloudClient(prefs.serverUrl, token).realtimeTicket()
+        val key = prefs.serverUrl + "|" + token
+        if (!fresh) RealtimeStream.TicketCache.get(key)?.let { return it }
+        return CloudClient(prefs.serverUrl, token).realtimeTicket().also { RealtimeStream.TicketCache.set(key, it) }
     }
 
     fun warm(context: Context, prefs: Prefs) {
         val token = try { Account(context).bearer() } catch (_: Exception) { return }
         CloudClient(prefs.serverUrl, token).warm()
+        // Also the streaming key, so live words start without waiting for it.
+        realtimeTicket(context, prefs)
     }
 
     fun toneFor(prefs: Prefs, style: TextRules.Style): TextRules.Tone? {

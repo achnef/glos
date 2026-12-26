@@ -1,5 +1,5 @@
 //! Streaming dictation: the microphone goes to Mistral's realtime model (EU) while the person speaks,
-//! so the words are ready when they let go. Glosay Cloud hands out a key that lasts about a minute;
+//! so the words are ready when they let go. Glosay Cloud hands out a short-lived key;
 //! the real API key never reaches this computer. Anything unexpected marks the stream as failed and
 //! Glosay uses the normal one-request dictation instead.
 
@@ -15,10 +15,13 @@ use tungstenite::client::IntoClientRequest;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
+#[derive(Clone)]
 pub struct Ticket {
     pub token: String,
     pub url: String,
     pub delay_ms: u64,
+    /// Until when the key can start one more dictation (which may last two minutes); None = use it once.
+    pub reuse_until: Option<Instant>,
 }
 
 impl Ticket {
@@ -29,7 +32,8 @@ impl Ticket {
         if token.is_empty() || !url.starts_with("wss://api.mistral.ai/") {
             return None;
         }
-        Some(Ticket { token, url, delay_ms: v["delay_ms"].as_u64().unwrap_or(480) })
+        let reuse_until = v["expires_in"].as_u64().filter(|s| *s > 150).map(|s| Instant::now() + Duration::from_secs(s - 150));
+        Some(Ticket { token, url, delay_ms: v["delay_ms"].as_u64().unwrap_or(480), reuse_until })
     }
 }
 
@@ -83,7 +87,12 @@ struct Shared {
     text: String,
     done: Option<String>,
     failed: bool,
+    /// The server said something (it greets every connection).
+    answered: bool,
 }
+
+/// Without the server's greeting in this time, the connection counts as failed.
+const GREETING: Duration = Duration::from_millis(2500);
 
 /// One streaming dictation. Audio goes in with `append`; `end` returns the final words.
 pub struct Stream {
@@ -91,13 +100,14 @@ pub struct Stream {
     state: Arc<(Mutex<Shared>, Condvar)>,
     /// 16 kHz samples sent so far.
     pub sent: Mutex<usize>,
+    opened: Instant,
 }
 
 impl Stream {
     pub fn open(ticket: Ticket, language: &str, vocab: &[String]) -> Arc<Stream> {
         let (tx, rx) = mpsc::channel::<Out>();
         let state = Arc::new((Mutex::new(Shared::default()), Condvar::new()));
-        let stream = Arc::new(Stream { tx: Mutex::new(Some(tx)), state: state.clone(), sent: Mutex::new(0) });
+        let stream = Arc::new(Stream { tx: Mutex::new(Some(tx)), state: state.clone(), sent: Mutex::new(0), opened: Instant::now() });
         let hello = session_update(language, vocab, ticket.delay_ms);
         thread::Builder::new()
             .name("glos-realtime".into())
@@ -115,7 +125,7 @@ impl Stream {
     }
 
     pub fn failed(&self) -> bool {
-        self.state.0.lock().map(|s| s.failed).unwrap_or(true)
+        self.state.0.lock().map(|s| s.failed || (!s.answered && self.opened.elapsed() > GREETING)).unwrap_or(true)
     }
 
     pub fn append(&self, samples: Vec<f32>) {
@@ -129,13 +139,14 @@ impl Stream {
     }
 
     /// Ends the audio and waits for the final text. None if the stream failed or took too long.
-    pub fn end(&self, timeout: Duration) -> Option<String> {
+    /// A stream that wrote nothing by now is stalled, so it doesn't hold up the upload for long.
+    pub fn end(&self) -> Option<String> {
         if let Some(tx) = self.tx.lock().unwrap().take() {
             let _ = tx.send(Out::End);
         }
         let (lock, cv) = &*self.state;
-        let deadline = Instant::now() + timeout;
         let mut s = lock.lock().unwrap();
+        let deadline = Instant::now() + Duration::from_millis(if s.text.is_empty() { 800 } else { 1500 });
         while s.done.is_none() && !s.failed {
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
@@ -190,7 +201,9 @@ fn run(ticket: &Ticket, hello: &str, rx: mpsc::Receiver<Out>, state: &Arc<(Mutex
             }
         }
         match ws.read() {
-            Ok(Message::Text(t)) => match parse(t.as_str()) {
+            Ok(Message::Text(t)) => {
+                state.0.lock().unwrap().answered = true;
+                match parse(t.as_str()) {
                 Event::Delta(d) => state.0.lock().unwrap().text.push_str(&d),
                 Event::Done(f) => {
                     let (lock, cv) = &**state;
@@ -203,7 +216,8 @@ fn run(ticket: &Ticket, hello: &str, rx: mpsc::Receiver<Out>, state: &Arc<(Mutex
                 }
                 Event::Error => return Err("stream error".into()),
                 Event::Other => {}
-            },
+                }
+            }
             Ok(Message::Close(_)) => return Err("closed".into()),
             Ok(_) => {}
             Err(tungstenite::Error::Io(e)) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
@@ -237,6 +251,14 @@ mod tests {
         assert!(Ticket::parse(&json!({"token":"rt_a","url":"wss://api.mistral.ai/v1/audio/transcriptions/realtime?model=m"})).is_some());
         assert!(Ticket::parse(&json!({"token":"rt_a","url":"wss://evil.example/x"})).is_none());
         assert!(Ticket::parse(&json!({"error":"streaming off"})).is_none());
+    }
+
+    #[test]
+    fn key_is_reused_only_with_time_left() {
+        let t = |s: Value| Ticket::parse(&json!({"token":"rt_a","url":"wss://api.mistral.ai/x","expires_in":s})).unwrap().reuse_until;
+        assert!(t(json!(900)).unwrap() > Instant::now() + Duration::from_secs(700));
+        assert!(t(json!(100)).is_none());
+        assert!(t(json!(null)).is_none());
     }
 
     #[test]

@@ -8,6 +8,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RealtimeStreamTest {
+    @Test fun keyIsReusedUntilItNearlyExpires() {
+        val now = 1_800_000_000_000L
+        val t = RealtimeStream.Ticket.parse("""{"token":"rt_a","url":"wss://api.mistral.ai/x","expires_in":900}""", now)!!
+        assertTrue(t.usable(now))
+        assertTrue(!t.usable(now + 800_000L))
+        assertTrue(!RealtimeStream.Ticket.parse("""{"token":"rt_a","url":"wss://api.mistral.ai/x"}""", now)!!.usable(now))
+        RealtimeStream.TicketCache.set("a", t)
+        assertEquals(t, RealtimeStream.TicketCache.get("a", now))
+        assertNull(RealtimeStream.TicketCache.get("b", now))
+        assertNull(RealtimeStream.TicketCache.get("a", now + 800_000L))
+        RealtimeStream.TicketCache.set("", null)
+    }
+
     @Test
     fun ticketOnlyForMistral() {
         assertEquals("rt_a", RealtimeStream.Ticket.parse("""{"token":"rt_a","url":"wss://api.mistral.ai/v1/audio/transcriptions/realtime?model=m"}""")?.token)

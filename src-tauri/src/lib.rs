@@ -252,7 +252,7 @@ fn start_session(app: &AppHandle, command: bool) {
         thread::spawn(move || {
             let st = app4.state::<AppState>();
             let s = with_account(&st.store, base);
-            let Some(ticket) = cloud::realtime_ticket(&s) else { return };
+            let Some(ticket) = cloud::realtime_ticket(&s, false) else { return };
             let vocab = cleanup::vocab(&st.store.dictionary());
             let stream = realtime::Stream::open(ticket, &speech_language(&s), &vocab);
             {
@@ -264,7 +264,20 @@ fn start_session(app: &AppHandle, command: bool) {
             }
             *live.lock().unwrap() = Some(stream);
             let mut raw_off = 0usize;
+            let mut retried = false;
             loop {
+                // A failed connection is tried once more, with a new key and the recording from its start.
+                let failed = live.lock().unwrap().as_ref().is_some_and(|s| s.failed());
+                if failed && !retried {
+                    retried = true;
+                    let Some(ticket) = cloud::realtime_ticket(&s, true) else { break };
+                    let mut guard = live.lock().unwrap();
+                    // Taken: the person already finished, and the recording is being uploaded.
+                    let Some(old) = guard.as_ref() else { break };
+                    old.cancel();
+                    *guard = Some(realtime::Stream::open(ticket, &speech_language(&s), &vocab));
+                    raw_off = 0;
+                }
                 {
                     let guard = live.lock().unwrap();
                     let Some(stream) = guard.as_ref() else { break };
@@ -379,7 +392,7 @@ fn process(
             let sent = (*stream.sent.lock().unwrap()).min(rec.samples.len());
             stream.append(rec.samples[sent..].to_vec());
             streamed = stream
-                .end(Duration::from_millis(2500))
+                .end()
                 .map(|t| t.trim().to_string())
                 .filter(|t| !t.is_empty())
                 // Automatic language: a stream in a language the person doesn't speak is dropped, and the
