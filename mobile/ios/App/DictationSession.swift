@@ -204,6 +204,8 @@ final class DictationSession: ObservableObject {
         Task.detached(priority: .userInitiated) {
             let token = (try? await Account.shared.bearer()) ?? ""
             await CloudClient(server: server, code: token).warm()
+            // Also the streaming key, so live words start without waiting for it.
+            _ = await CloudClient(server: server, code: token).realtimeTicket()
         }
     }
 
@@ -220,15 +222,16 @@ final class DictationSession: ObservableObject {
     /// Streaming dictation (when Glosay Cloud has it switched on): audio goes to Mistral while you speak.
     private var stream: RealtimeStream?
     private var streamSent = 0
+    private var streamRetried = false
     private var lastStreamPost = Date.distantPast
 
-    private func startStream() {
+    private func startStream(fresh: Bool = false) {
         let gen = liveGen
         let server = Shared.server, language = Shared.speechLanguage
         let vocab = Store.shared.personal.vocab
         Task.detached(priority: .userInitiated) {
             guard let token = try? await Account.shared.bearer(),
-                  let ticket = await CloudClient(server: server, code: token).realtimeTicket() else { return }
+                  let ticket = await CloudClient(server: server, code: token).realtimeTicket(fresh: fresh) else { return }
             await MainActor.run {
                 guard gen == self.liveGen, self.buffer.capturing else { return }
                 let s = RealtimeStream(ticket: ticket, language: language, vocab: vocab)
@@ -278,6 +281,7 @@ final class DictationSession: ObservableObject {
         stream = nil
         streamSent = 0
         liveGen += 1
+        streamRetried = false
         liveTimer?.invalidate()
         liveTimer = nil
         liveCut = 0
@@ -287,6 +291,13 @@ final class DictationSession: ObservableObject {
 
     private func liveTick() {
         if let s = stream, !s.failed { sendStreamAudio(); return }
+        // One more try with a new key; until then the phone's own preview and the pieces below carry on.
+        if stream != nil, !streamRetried, buffer.capturing, liveCut == 0 {
+            streamRetried = true
+            stream = nil
+            startStream(fresh: true)
+            return
+        }
         guard buffer.capturing, liveTasks.count < 20 else { return }
         let pending = buffer.copy(from: liveCut)
         // Short dictations go to the cloud whole at release: more accurate than joined pieces.
@@ -428,7 +439,7 @@ final class DictationSession: ObservableObject {
                 if let stream, !stream.failed {
                     stream.append(Array(samples[sent...]))
                     let waitStart = Date()
-                    if let t = await stream.end(timeout: 2.5)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
+                    if let t = await stream.end(timeout: stream.finalWait)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
                         // Automatic language: a stream that came out in a language the person doesn't speak is
                         // dropped, and the recording goes to the server, which checks the language and redoes it.
                         if !(language.isEmpty && Languages.isWrongLanguage(t, spoken: Shared.spokenLanguages)) {

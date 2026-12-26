@@ -1,7 +1,7 @@
 import Foundation
 
 /// Streaming dictation: sends the microphone to Mistral's realtime model while the person speaks,
-/// so the text is ready when they let go. Glosay Cloud hands out a key that lasts about a minute
+/// so the text is ready when they let go. Glosay Cloud hands out a short-lived key
 /// (`CloudClient.realtimeTicket`); the real API key never reaches the phone.
 /// Anything unexpected marks the stream as failed and the app uses the normal one-request dictation.
 public final class RealtimeStream: @unchecked Sendable {
@@ -9,9 +9,25 @@ public final class RealtimeStream: @unchecked Sendable {
         public let token: String
         public let url: URL
         public let delayMs: Int
+        /// When the key stops working; nil if the server didn't say.
+        public let expires: Date?
 
-        public init(token: String, url: URL, delayMs: Int) {
-            self.token = token; self.url = url; self.delayMs = delayMs
+        public init(token: String, url: URL, delayMs: Int, expires: Date? = nil) {
+            self.token = token; self.url = url; self.delayMs = delayMs; self.expires = expires
+        }
+
+        /// True while the key can start one more dictation (which may last two minutes).
+        public func usable(at now: Date = Date()) -> Bool {
+            guard let expires else { return false }
+            return expires.timeIntervalSince(now) > 150
+        }
+
+        static func date(_ v: Any?) -> Date? {
+            if let n = v as? Double { return Date(timeIntervalSince1970: n) }
+            guard let s = v as? String else { return nil }
+            let f = ISO8601DateFormatter()
+            f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            return f.date(from: s) ?? ISO8601DateFormatter().date(from: s)
         }
 
         /// Parses GET /v1/realtime. Only Mistral's own address is accepted, so a bad answer can't send audio elsewhere.
@@ -21,7 +37,25 @@ public final class RealtimeStream: @unchecked Sendable {
                   let s = j["url"] as? String, let url = URL(string: s),
                   url.scheme == "wss", url.host == "api.mistral.ai" else { return nil }
             let delay = (j["delay_ms"] as? Int) ?? 480
-            return Ticket(token: token, url: url, delayMs: delay)
+            return Ticket(token: token, url: url, delayMs: delay, expires: date(j["expires_at"]))
+        }
+    }
+
+    /// Keeps the last key in memory, so a dictation connects at once instead of asking the server first.
+    final class TicketCache: @unchecked Sendable {
+        static let shared = TicketCache()
+        private let lock = NSLock()
+        private var key = ""
+        private var ticket: Ticket?
+
+        func get(_ key: String, now: Date = Date()) -> Ticket? {
+            lock.lock(); defer { lock.unlock() }
+            guard key == self.key, let t = ticket, t.usable(at: now) else { return nil }
+            return t
+        }
+
+        func set(_ key: String, _ t: Ticket?) {
+            lock.lock(); self.key = key; ticket = t; lock.unlock()
         }
     }
 
@@ -85,10 +119,17 @@ public final class RealtimeStream: @unchecked Sendable {
     private var text = ""
     private var finalText: String?
     private var broken = false
+    private var answered = false
     private var waiter: CheckedContinuation<String?, Never>?
 
     /// Called on a background queue with the text so far, whenever it grows.
     public var onText: (@Sendable (String) -> Void)?
+
+    /// How long to wait for the last words. A stream that wrote nothing by now is stalled: don't hold up the upload.
+    public var finalWait: TimeInterval { lock.lock(); defer { lock.unlock() }; return text.isEmpty ? 0.8 : 1.5 }
+
+    /// The server greets every connection; without that greeting in this time, the connection is given up.
+    static let greetingTimeout: TimeInterval = 2.5
 
     public var failed: Bool { lock.lock(); defer { lock.unlock() }; return broken }
 
@@ -103,6 +144,11 @@ public final class RealtimeStream: @unchecked Sendable {
         t.resume()
         send(Self.sessionUpdate(language: language, vocab: vocab, delayMs: ticket.delayMs))
         receive()
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.greetingTimeout) { [weak self] in
+            guard let self else { return }
+            self.lock.lock(); let silent = !self.answered; self.lock.unlock()
+            if silent { self.cancel() }
+        }
     }
 
     public func append(_ samples: [Int16]) {
@@ -151,6 +197,7 @@ public final class RealtimeStream: @unchecked Sendable {
             case .failure:
                 self.resolve(nil, fail: true)
             case .success(let message):
+                self.lock.lock(); self.answered = true; self.lock.unlock()
                 var raw = ""
                 switch message {
                 case .string(let s): raw = s

@@ -289,6 +289,23 @@ final class SegmenterTests: XCTestCase {
 }
 
 final class RealtimeStreamTests: XCTestCase {
+    func testTicketIsReusedUntilItNearlyExpires() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func ticket(_ exp: String) -> RealtimeStream.Ticket? {
+            RealtimeStream.Ticket.parse(Data(#"{"token":"rt_a","url":"wss://api.mistral.ai/x","expires_at":\#(exp)}"#.utf8))
+        }
+        XCTAssertEqual(ticket("1800000900")?.usable(at: now), true)
+        XCTAssertEqual(ticket("1800000100")?.usable(at: now), false)
+        XCTAssertEqual(ticket("null")?.usable(at: now), false)
+        XCTAssertEqual(ticket(#""2027-01-15T08:15:00Z""#)?.expires, Date(timeIntervalSince1970: 1_800_000_900))
+        XCTAssertEqual(ticket(#""2027-01-15T08:15:00.000Z""#)?.expires, Date(timeIntervalSince1970: 1_800_000_900))
+        let cache = RealtimeStream.TicketCache()
+        cache.set("a", ticket("1800000900"))
+        XCTAssertNotNil(cache.get("a", now: now))
+        XCTAssertNil(cache.get("b", now: now))
+        XCTAssertNil(cache.get("a", now: now.addingTimeInterval(800)))
+    }
+
     func testTicketOnlyForMistral() {
         let ok = #"{"token":"rt_abc","url":"wss://api.mistral.ai/v1/audio/transcriptions/realtime?model=m","delay_ms":480}"#
         XCTAssertEqual(RealtimeStream.Ticket.parse(Data(ok.utf8))?.token, "rt_abc")

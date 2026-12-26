@@ -11,9 +11,22 @@ final class InPlaceDictation {
     private var stream: RealtimeStream?
     private var streamSent = 0
     private var gen = 0
+    /// A failed connection is tried once more, with a new key.
+    private var retried = false
 
     /// Text so far from the stream, for the caption.
     var onText: ((String) -> Void)?
+    /// Live words won't come this time; the text still arrives at the end.
+    var onNoLiveText: (() -> Void)?
+
+    /// Gets the streaming key early (keyboard on screen), so the first words don't wait for it.
+    func warm() {
+        let server = Shared.server
+        Task.detached(priority: .utility) {
+            guard let token = try? await Account.shared.bearer() else { return }
+            _ = await CloudClient(server: server, code: token).realtimeTicket()
+        }
+    }
 
     func begin() {
         gen += 1
@@ -22,6 +35,12 @@ final class InPlaceDictation {
         level = 0
         stream?.cancel()
         stream = nil
+        retried = false
+        connect(fresh: false)
+    }
+
+    private func connect(fresh: Bool) {
+        stream = nil
         streamSent = 0
         let g = gen
         let server = Shared.server, language = Shared.speechLanguage
@@ -29,7 +48,11 @@ final class InPlaceDictation {
         Task.detached(priority: .userInitiated) {
             guard let token = try? await Account.shared.bearer() else { return }
             let client = CloudClient(server: server, code: token)
-            guard let ticket = await client.realtimeTicket() else { await client.warm(); return }
+            guard let ticket = await client.realtimeTicket(fresh: fresh) else {
+                await MainActor.run { if g == self.gen { self.onNoLiveText?() } }
+                await client.warm()
+                return
+            }
             await MainActor.run {
                 guard g == self.gen else { return }
                 let s = RealtimeStream(ticket: ticket, language: language, vocab: vocab)
@@ -51,7 +74,13 @@ final class InPlaceDictation {
     }
 
     private func flush() {
-        guard let s = stream, !s.failed, streamSent < samples.count else { return }
+        guard let s = stream else { return }
+        if s.failed {
+            stream = nil
+            if retried { onNoLiveText?() } else { retried = true; connect(fresh: true) }
+            return
+        }
+        guard streamSent < samples.count else { return }
         s.append(Array(samples[streamSent...]))
         streamSent = samples.count
     }
@@ -90,7 +119,7 @@ final class InPlaceDictation {
                 if let stream, !stream.failed {
                     stream.append(Array(all[sent...]))
                     let waitStart = Date()
-                    if let t = await stream.end(timeout: 2.5)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty,
+                    if let t = await stream.end(timeout: stream.finalWait)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty,
                        // Automatic language: a stream in a language the person doesn't speak is dropped, and the
                        // recording goes to the server, which checks the language and redoes it.
                        !(language.isEmpty && Languages.isWrongLanguage(t, spoken: Shared.spokenLanguages)) {
