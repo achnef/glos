@@ -75,7 +75,7 @@
     <string name="notif_listening">O Glosay está a ouvir</string>
     <string name="setup_title2">Fale em qualquer app. O Glosay escreve.</string>
     <string name="setup_not_ready2">Três passos rápidos e a bolha do Glosay aparece sobre o teclado no WhatsApp, Messenger, Gmail e em qualquer outra app.</string>
-    <string name="setup_ready2">Tudo pronto. Abra uma app, toque num campo de texto e depois na bolha do Glosay (branca, com barras) ou no microfone do teclado Glosay.</string>
+    <string name="setup_ready2">Tudo pronto. Abra uma app, toque num campo de texto e depois na bolha do Glosay (redonda, com um G) ou no microfone do teclado Glosay.</string>
     <string name="b1_title">Ative a bolha do Glosay</string>
     <string name="b1_text">Em Acessibilidade → Apps instaladas, abra o Glosay e ative-o. Assim a bolha pode aparecer sobre o teclado e colocar o texto no campo. Continua a usar o seu teclado habitual.</string>
     <string name="b1_button">Ativar a bolha</string>
@@ -91,7 +91,7 @@
     <string name="kb_option_button">Configurar o teclado Glosay</string>
     <string name="kb_cancel">Cancelar</string>
     <string name="kb_done">Concluído</string>
-    <string name="kb_tap_done">A ouvir… toque em ✓ quando terminar</string>
+    <string name="kb_tap_done">A ouvir… toque no G quando terminar</string>
     <string name="pill_cancel">Parar e descartar</string>
     <string name="pill_done">Terminar e inserir o texto</string>
     <string name="pill_cancelled">Cancelado</string>

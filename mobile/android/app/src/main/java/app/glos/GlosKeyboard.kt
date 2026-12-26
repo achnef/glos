@@ -47,11 +47,10 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
     private lateinit var undoChip: TextView
     private lateinit var mic: View
     private lateinit var micIcon: ImageView
-    private lateinit var wave: WaveView
+    private lateinit var doneMark: VoiceG
     private lateinit var keys: KeysView
     private lateinit var panel: View
     private lateinit var panelLabel: TextView
-    private lateinit var progress: View
     private var shiftLock = false
     private var lastShiftTap = 0L
     private var lastSpaceAt = 0L
@@ -173,11 +172,10 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         undoChip = v.findViewById(R.id.undo_chip)
         mic = v.findViewById(R.id.mic)
         micIcon = v.findViewById(R.id.mic_icon)
-        wave = v.findViewById(R.id.wave)
+        doneMark = v.findViewById(R.id.done_mark)
         keys = v.findViewById(R.id.keys)
         panel = v.findViewById(R.id.panel)
         panelLabel = v.findViewById(R.id.panel_label)
-        progress = v.findViewById(R.id.progress)
         keys.listener = this
         v.findViewById<View>(R.id.cancel).setOnClickListener { tap(it); if (state == State.RECORDING) { cancelRecording(); flash(getString(R.string.kb_undone)) } }
         v.findViewById<View>(R.id.done).setOnClickListener { tap(it); if (state == State.RECORDING) finish() }
@@ -290,7 +288,7 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             setStatus(getString(R.string.kb_need_mic), ::openApp); return
         }
-        val r = Recorder { level -> main.post { if (state == State.RECORDING) wave.push(level) } }
+        val r = Recorder { level -> main.post { if (state == State.RECORDING) doneMark.push(level) } }
         if (!r.start()) {
             flash(getString(R.string.kb_mic_busy)); return
         }
@@ -301,7 +299,6 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         main.removeCallbacks(backToIdle)
         mic.setBackgroundResource(R.drawable.mic_recording)
         micIcon.setImageResource(R.drawable.ic_stop)
-        wave.setActive(true)
         setStatus("")
         showPanel(getString(R.string.kb_listening), working = false)
         val warmPrefs = prefs
@@ -335,7 +332,6 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         val sent = minOf(streamSent, pcm.size)
         stream = null // keep it open for the final text
         resetLive()
-        wave.setActive(false)
         mic.setBackgroundResource(R.drawable.mic_idle)
         micIcon.setImageResource(R.drawable.ic_mic)
         mic.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -435,10 +431,9 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
 
     private fun showPanel(label: String, working: Boolean) {
         panelLabel.text = label
-        progress.visibility = if (working) View.VISIBLE else View.GONE
-        wave.visibility = if (working) View.INVISIBLE else View.VISIBLE
+        doneMark.setMode(if (working) VoiceG.Mode.WRITING else VoiceG.Mode.LISTENING, getColor(R.color.kb_on_action))
         panel.findViewById<View>(R.id.cancel).visibility = if (working) View.GONE else View.VISIBLE
-        panel.findViewById<View>(R.id.done).visibility = if (working) View.GONE else View.VISIBLE
+        panel.findViewById<View>(R.id.done).isEnabled = !working
         if (panel.visibility != View.VISIBLE) {
             keys.cancel()
             panel.alpha = 0f
@@ -571,7 +566,6 @@ class GlosKeyboard : InputMethodService(), KeysView.Listener {
         mic.setBackgroundResource(R.drawable.mic_idle)
         micIcon.setImageResource(R.drawable.ic_mic)
         mic.alpha = 1f
-        wave.setActive(false)
         status.text = if (!Account(this).ready()) getString(R.string.kb_need_code) else ""
         if (!Account(this).ready()) statusAction = ::openApp
     }

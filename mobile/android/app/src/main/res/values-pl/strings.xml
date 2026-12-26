@@ -89,7 +89,7 @@
     <string name="notif_listening">Głosay słucha</string>
     <string name="setup_title2">Mów w każdej aplikacji. Głosay pisze.</string>
     <string name="setup_not_ready2">Trzy szybkie kroki i dymek Głosay pojawi się nad klawiaturą w WhatsAppie, Messengerze, Gmailu i każdej innej aplikacji.</string>
-    <string name="setup_ready2">Gotowe. Otwórz dowolną aplikację, stuknij pole tekstowe i dotknij dymek Głosay (biały, z kreskami) albo mikrofon na klawiaturze Głosay.</string>
+    <string name="setup_ready2">Gotowe. Otwórz dowolną aplikację, stuknij pole tekstowe i dotknij dymek Głosay (okrągły, z literą G) albo mikrofon na klawiaturze Głosay.</string>
     <string name="b1_title">Włącz dymek Głosay</string>
     <string name="b1_text">W Ułatwieniach dostępu → Zainstalowane aplikacje otwórz Głosay i włącz go. Dzięki temu dymek pojawia się nad klawiaturą i wstawia tekst. Zostajesz przy swojej klawiaturze.</string>
     <string name="b1_button">Włącz dymek</string>
@@ -105,7 +105,7 @@
     <string name="kb_option_button">Ustaw klawiaturę Głosay</string>
     <string name="kb_cancel">Anuluj</string>
     <string name="kb_done">Gotowe</string>
-    <string name="kb_tap_done">Słucham… stuknij ✓, gdy skończysz</string>
+    <string name="kb_tap_done">Słucham… stuknij G, gdy skończysz</string>
     <string name="pill_cancel">Zatrzymaj i odrzuć</string>
     <string name="pill_done">Zakończ i wstaw tekst</string>
     <string name="pill_cancelled">Anulowano</string>

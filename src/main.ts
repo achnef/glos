@@ -138,7 +138,7 @@ function render() {
   app.innerHTML = `
   <div class="app">
     <nav class="nav" aria-label="Główne">
-      <div class="brand"><span class="mark"><i style="height:8px"></i><i style="height:14px"></i><i style="height:10px"></i></span>${t("appName")}</div>
+      <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="8 8 84 84"><path d="M66.3 33.7A23 23 0 1 0 73 50"/><circle cx="50" cy="50" r="9"/></svg></span>${t("appName")}</div>
       <div class="navlist">
         ${NAV.map(([p, k]) => `<button data-nav="${p}" ${page === p ? 'aria-current="page"' : ""}>${ICONS[p]}${t(k)}</button>`).join("")}
       </div>
@@ -667,7 +667,7 @@ function renderOnboarding() {
       <div class="checks"><div><b>✓</b><span>${t("obP1")}</span></div><div><b>✓</b><span>${t("obP2")}</span></div><div><b>✓</b><span>${t("obP3")}</span></div></div>`;
   }
   return `<div class="ob-wrap"><div class="ob">
-    <div class="row spread"><div class="brand"><span class="mark"><i style="height:8px"></i><i style="height:14px"></i><i style="height:10px"></i></span>${t("appName")}</div>
+    <div class="row spread"><div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="8 8 84 84"><path d="M66.3 33.7A23 23 0 1 0 73 50"/><circle cx="50" cy="50" r="9"/></svg></span>${t("appName")}</div>
       <div class="dots" aria-label="${obStep + 1}/5">${dots}</div></div>
     ${body}
     <div class="row spread"><button class="btn" data-ob="back" ${obStep === 0 ? "disabled" : ""} style="height:40px">${t("back")}</button>

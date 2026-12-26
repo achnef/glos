@@ -1,14 +1,14 @@
 {
- "Listening… tap ✓ when you’re done": {
-  "uk": "Слухаю… торкніться ✓, коли закінчите",
-  "cs": "Poslouchám… až budete hotovi, klepněte na ✓",
-  "sk": "Počúvam… keď skončíte, ťuknite na ✓",
-  "de": "Hört zu… tippe ✓, wenn du fertig bist",
-  "es": "Escuchando… toca ✓ cuando termines",
-  "fr": "À l’écoute… touchez ✓ quand vous avez fini",
-  "it": "In ascolto… tocca ✓ quando hai finito",
-  "pt": "A ouvir… toque em ✓ quando terminar",
-  "nl": "Luistert… tik op ✓ als je klaar bent"
+ "Listening… tap the G when you’re done": {
+  "uk": "Слухаю… торкніться G, коли закінчите",
+  "cs": "Poslouchám… až budete hotovi, klepněte na G",
+  "sk": "Počúvam… keď skončíte, ťuknite na G",
+  "de": "Hört zu… tippe auf das G, wenn du fertig bist",
+  "es": "Escuchando… toca la G cuando termines",
+  "fr": "À l’écoute… touchez le G quand vous avez fini",
+  "it": "In ascolto… tocca la G quando hai finito",
+  "pt": "A ouvir… toque no G quando terminar",
+  "nl": "Luistert… tik op de G als je klaar bent"
  },
  "Listening… release to finish": {
   "uk": "Слухаю… відпустіть, щоб завершити",
@@ -3816,16 +3816,16 @@
   "pt": "Configurar o teclado Glosay",
   "nl": "Glosay-toetsenbord instellen"
  },
- "Listening… tap ✓ when you're done": {
-  "uk": "Слухаю… торкніться ✓, коли закінчите",
-  "cs": "Poslouchám… až budete hotovi, klepněte na ✓",
-  "sk": "Počúvam… keď skončíte, ťuknite na ✓",
-  "de": "Hört zu… tippe ✓, wenn du fertig bist",
-  "es": "Escuchando… toca ✓ cuando termines",
-  "fr": "À l’écoute… touchez ✓ quand vous avez fini",
-  "it": "In ascolto… tocca ✓ quando hai finito",
-  "pt": "A ouvir… toque em ✓ quando terminar",
-  "nl": "Luistert… tik op ✓ als je klaar bent"
+ "Listening… tap the G when you're done": {
+  "uk": "Слухаю… торкніться G, коли закінчите",
+  "cs": "Poslouchám… až budete hotovi, klepněte na G",
+  "sk": "Počúvam… keď skončíte, ťuknite na G",
+  "de": "Hört zu… tippe auf das G, wenn du fertig bist",
+  "es": "Escuchando… toca la G cuando termines",
+  "fr": "À l’écoute… touchez le G quand vous avez fini",
+  "it": "In ascolto… tocca la G quando hai finito",
+  "pt": "A ouvir… toque no G quando terminar",
+  "nl": "Luistert… tik op de G als je klaar bent"
  },
  "Stop and discard": {
   "uk": "Зупинити й відкинути",
@@ -7952,16 +7952,16 @@
   "pt": "Toque aqui e depois na bolha do Glosay ou no microfone do teclado Glosay",
   "nl": "Tik hier en tik dan op de Glosay-bubbel of de microfoon op het Glosay-toetsenbord"
  },
- "All set. Open any app, tap a text field and tap the Glosay bubble (white, with bars) or the mic on the Glosay keyboard.": {
-  "uk": "Усе готово. Відкрийте застосунок, торкніться текстового поля й торкніться бульбашки Glosay (біла, зі смужками) або мікрофона на клавіатурі Glosay.",
-  "cs": "Hotovo. Otevřete libovolnou aplikaci, klepněte do textového pole a pak na bublinu Glosay (bílá, s pruhy) nebo mikrofon na klávesnici Glosay.",
-  "sk": "Hotovo. Otvorte ľubovoľnú aplikáciu, ťuknite do textového poľa a potom na bublinu Glosay (biela, s pruhmi) alebo mikrofón na klávesnici Glosay.",
-  "de": "Alles bereit. Öffne eine App, tippe in ein Textfeld und dann auf die Glosay-Blase (weiß, mit Balken) oder das Mikrofon auf der Glosay-Tastatur.",
-  "es": "Todo listo. Abre cualquier app, toca un campo de texto y luego la burbuja de Glosay (blanca, con barras) o el micrófono del teclado Glosay.",
-  "fr": "Tout est prêt. Ouvrez une app, touchez un champ de texte, puis la bulle Glosay (blanche, avec des barres) ou le micro du clavier Glosay.",
-  "it": "Tutto pronto. Apri un’app, tocca un campo di testo e poi la bolla di Glosay (bianca, con le barre) o il microfono sulla tastiera Glosay.",
-  "pt": "Tudo pronto. Abra uma app, toque num campo de texto e depois na bolha do Glosay (branca, com barras) ou no microfone do teclado Glosay.",
-  "nl": "Alles klaar. Open een app, tik op een tekstveld en tik dan op de Glosay-bubbel (wit, met streepjes) of de microfoon op het Glosay-toetsenbord."
+ "All set. Open any app, tap a text field and tap the Glosay bubble (round, with a G) or the mic on the Glosay keyboard.": {
+  "uk": "Усе готово. Відкрийте застосунок, торкніться текстового поля й торкніться бульбашки Glosay (кругла, з літерою G) або мікрофона на клавіатурі Glosay.",
+  "cs": "Hotovo. Otevřete libovolnou aplikaci, klepněte do textového pole a pak na bublinu Glosay (kulatá, s písmenem G) nebo mikrofon na klávesnici Glosay.",
+  "sk": "Hotovo. Otvorte ľubovoľnú aplikáciu, ťuknite do textového poľa a potom na bublinu Glosay (okrúhla, s písmenom G) alebo mikrofón na klávesnici Glosay.",
+  "de": "Alles bereit. Öffne eine App, tippe in ein Textfeld und dann auf die Glosay-Blase (rund, mit einem G) oder das Mikrofon auf der Glosay-Tastatur.",
+  "es": "Todo listo. Abre cualquier app, toca un campo de texto y luego la burbuja de Glosay (redonda, con una G) o el micrófono del teclado Glosay.",
+  "fr": "Tout est prêt. Ouvrez une app, touchez un champ de texte, puis la bulle Glosay (ronde, avec un G) ou le micro du clavier Glosay.",
+  "it": "Tutto pronto. Apri un’app, tocca un campo di testo e poi la bolla di Glosay (rotonda, con una G) o il microfono sulla tastiera Glosay.",
+  "pt": "Tudo pronto. Abra uma app, toque num campo de texto e depois na bolha do Glosay (redonda, com um G) ou no microfone do teclado Glosay.",
+  "nl": "Alles klaar. Open een app, tik op een tekstveld en tik dan op de Glosay-bubbel (rond, met een G) of de microfoon op het Glosay-toetsenbord."
  },
  "Use the dictionary as speech hints": {
   "uk": "Підказувати словник розпізнаванню мовлення",
@@ -8051,16 +8051,16 @@
   "pt": "O seu último ditado está pronto · toque para inserir",
   "nl": "Je laatste dictaat staat klaar · tik om in te voegen"
  },
- "Live preview unavailable. Your text appears after ✓": {
-  "uk": "Попередній перегляд наживо недоступний. Текст з’явиться після ✓",
-  "cs": "Živý náhled není k dispozici. Text se objeví po ✓",
-  "sk": "Živý náhľad nie je k dispozícii. Text sa zobrazí po ✓",
-  "de": "Live-Vorschau nicht verfügbar. Dein Text erscheint nach ✓",
-  "es": "Vista previa en directo no disponible. Tu texto aparecerá tras ✓",
-  "fr": "Aperçu en direct indisponible. Votre texte apparaîtra après ✓",
-  "it": "Anteprima dal vivo non disponibile. Il testo apparirà dopo ✓",
-  "pt": "Pré-visualização em direto indisponível. O texto aparece depois de ✓",
-  "nl": "Live voorbeeld niet beschikbaar. Je tekst verschijnt na ✓"
+ "Live preview unavailable. Your text appears when you tap the G": {
+  "uk": "Попередній перегляд наживо недоступний. Торкніться G, і текст з’явиться",
+  "cs": "Živý náhled není k dispozici. Text se objeví po klepnutí na G",
+  "sk": "Živý náhľad nie je k dispozícii. Text sa zobrazí po ťuknutí na G",
+  "de": "Live-Vorschau nicht verfügbar. Dein Text erscheint, wenn du auf das G tippst",
+  "es": "Vista previa en directo no disponible. Tu texto aparecerá cuando toques la G",
+  "fr": "Aperçu en direct indisponible. Votre texte apparaîtra quand vous toucherez le G",
+  "it": "Anteprima dal vivo non disponibile. Il testo apparirà quando tocchi la G",
+  "pt": "Pré-visualização em direto indisponível. O texto aparece quando tocar no G",
+  "nl": "Live voorbeeld niet beschikbaar. Je tekst verschijnt als je op de G tikt"
  },
  "Transcribe with Glosay": {
   "uk": "Розшифрувати в Glosay",

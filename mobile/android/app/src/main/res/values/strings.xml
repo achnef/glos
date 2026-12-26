@@ -89,7 +89,7 @@
     <string name="notif_listening">Glosay is listening</string>
     <string name="setup_title2">Talk in any app. Glosay writes.</string>
     <string name="setup_not_ready2">Three quick steps and the Glosay bubble appears above your keyboard in WhatsApp, Messenger, Gmail and every other app.</string>
-    <string name="setup_ready2">All set. Open any app, tap a text field and tap the Glosay bubble (white, with bars) or the mic on the Glosay keyboard.</string>
+    <string name="setup_ready2">All set. Open any app, tap a text field and tap the Glosay bubble (round, with a G) or the mic on the Glosay keyboard.</string>
     <string name="b1_title">Turn on the Glosay bubble</string>
     <string name="b1_text">In Accessibility → Installed apps, open Glosay and turn it on. It lets the bubble appear above your keyboard and put text into the field. You keep your usual keyboard.</string>
     <string name="b1_button">Turn on the bubble</string>
@@ -105,7 +105,7 @@
     <string name="kb_option_button">Set up the Glosay keyboard</string>
     <string name="kb_cancel">Cancel</string>
     <string name="kb_done">Done</string>
-    <string name="kb_tap_done">Listening… tap ✓ when you\'re done</string>
+    <string name="kb_tap_done">Listening… tap the G when you\'re done</string>
     <string name="pill_cancel">Stop and discard</string>
     <string name="pill_done">Finish and insert the text</string>
     <string name="pill_cancelled">Cancelled</string>

@@ -75,7 +75,7 @@
     <string name="notif_listening">Glosay poslouchá</string>
     <string name="setup_title2">Mluvte v libovolné aplikaci. Glosay píše.</string>
     <string name="setup_not_ready2">Tři rychlé kroky a bublina Glosay se objeví nad klávesnicí ve WhatsAppu, Messengeru, Gmailu a všech dalších aplikacích.</string>
-    <string name="setup_ready2">Hotovo. Otevřete libovolnou aplikaci, klepněte do textového pole a pak na bublinu Glosay (bílá, s pruhy) nebo mikrofon na klávesnici Glosay.</string>
+    <string name="setup_ready2">Hotovo. Otevřete libovolnou aplikaci, klepněte do textového pole a pak na bublinu Glosay (kulatá, s písmenem G) nebo mikrofon na klávesnici Glosay.</string>
     <string name="b1_title">Zapněte bublinu Glosay</string>
     <string name="b1_text">V Usnadnění → Nainstalované aplikace otevřete Glosay a zapněte ho. Bublina se pak může objevit nad klávesnicí a vkládat text do pole. Svou obvyklou klávesnici si ponecháte.</string>
     <string name="b1_button">Zapnout bublinu</string>
@@ -91,7 +91,7 @@
     <string name="kb_option_button">Nastavit klávesnici Glosay</string>
     <string name="kb_cancel">Zrušit</string>
     <string name="kb_done">Hotovo</string>
-    <string name="kb_tap_done">Poslouchám… až budete hotovi, klepněte na ✓</string>
+    <string name="kb_tap_done">Poslouchám… až budete hotovi, klepněte na G</string>
     <string name="pill_cancel">Zastavit a zahodit</string>
     <string name="pill_done">Dokončit a vložit text</string>
     <string name="pill_cancelled">Zrušeno</string>

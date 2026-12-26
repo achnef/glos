@@ -75,7 +75,7 @@
     <string name="notif_listening">Glosay écoute</string>
     <string name="setup_title2">Parlez dans n’importe quelle app. Glosay écrit.</string>
     <string name="setup_not_ready2">Trois étapes rapides et la bulle Glosay apparaît au-dessus de votre clavier dans WhatsApp, Messenger, Gmail et toutes les autres apps.</string>
-    <string name="setup_ready2">Tout est prêt. Ouvrez une app, touchez un champ de texte, puis la bulle Glosay (blanche, avec des barres) ou le micro du clavier Glosay.</string>
+    <string name="setup_ready2">Tout est prêt. Ouvrez une app, touchez un champ de texte, puis la bulle Glosay (ronde, avec un G) ou le micro du clavier Glosay.</string>
     <string name="b1_title">Activer la bulle Glosay</string>
     <string name="b1_text">Dans Accessibilité → Applications installées, ouvrez Glosay et activez-le. La bulle peut alors apparaître au-dessus de votre clavier et insérer le texte dans le champ. Vous gardez votre clavier habituel.</string>
     <string name="b1_button">Activer la bulle</string>
@@ -91,7 +91,7 @@
     <string name="kb_option_button">Configurer le clavier Glosay</string>
     <string name="kb_cancel">Annuler</string>
     <string name="kb_done">Terminé</string>
-    <string name="kb_tap_done">À l’écoute… touchez ✓ quand vous avez fini</string>
+    <string name="kb_tap_done">À l’écoute… touchez le G quand vous avez fini</string>
     <string name="pill_cancel">Arrêter et supprimer</string>
     <string name="pill_done">Terminer et insérer le texte</string>
     <string name="pill_cancelled">Annulé</string>

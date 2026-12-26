@@ -125,7 +125,7 @@ struct NoteEditor: View {
     @State private var working: String?
     @State private var undoText: String?
     @State private var message: String?
-    @State private var levels = [CGFloat](repeating: 0, count: 28)
+    @State private var level: CGFloat = 0
     @FocusState private var focused: Bool
     private let tick = Timer.publish(every: 0.07, on: .main, in: .common).autoconnect()
 
@@ -178,8 +178,7 @@ struct NoteEditor: View {
         .onChange(of: text) { _ in save() }
         .onReceive(tick) { _ in
             guard listening else { return }
-            let l = CGFloat(Shared.level)
-            levels = [l] + levels.dropLast()
+            level = level * 0.35 + min(1, CGFloat(Shared.level)) * 0.65
         }
     }
 
@@ -195,9 +194,15 @@ struct NoteEditor: View {
             }
             HStack(spacing: 12) {
                 if listening {
-                    round("xmark", primary: false) { cancelListening() }
-                    LevelBars(levels: levels).frame(height: 40)
-                    round("checkmark", primary: true) { finishListening() }
+                    Button(L("Anuluj", "Cancel")) { cancelListening() }
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Color.primary)
+                        .padding(.horizontal, 20)
+                        .frame(height: 48)
+                        .background(Color.primary.opacity(0.08), in: Capsule())
+                    Spacer()
+                    Button { finishListening() } label: { ListeningG(level: level) }
+                        .accessibilityLabel(L("Gotowe", "Done"))
                 } else if let working {
                     ProgressView()
                     Text(working).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
@@ -303,7 +308,7 @@ struct NoteEditor: View {
             return
         }
         guard session.startHere() else { show(session.lastError ?? L("Mikrofon nie działa.", "The microphone isn’t working.")); return }
-        levels = levels.map { _ in 0 }
+        level = 0
         listening = true
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
@@ -349,23 +354,23 @@ struct NoteEditor: View {
     }
 }
 
-/// Live voice level, newest in the middle.
-struct LevelBars: View {
-    let levels: [CGFloat]
+/// The Glosay G on cobalt: the dot inside swells with your voice.
+struct ListeningG: View {
+    let level: CGFloat
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
-        GeometryReader { geo in
-            let n = levels.count
-            HStack(alignment: .center, spacing: 3) {
-                ForEach(0..<(n * 2 - 1), id: \.self) { i in
-                    let l = levels[abs(i - (n - 1))]
-                    Capsule()
-                        .fill(Color.primary.opacity(0.85))
-                        .frame(width: 3, height: max(3, min(1, l) * geo.size.height))
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-            .animation(.linear(duration: 0.07), value: levels)
+        let ink: Color = scheme == .dark ? .black : .white
+        ZStack {
+            Circle().fill(Color.glosBlue)
+            // From three o'clock round to half past one: the gap makes the ring a G.
+            Circle().trim(from: 0, to: 0.875)
+                .stroke(ink, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                .frame(width: 29, height: 29)
+            Circle().fill(ink)
+                .frame(width: 9, height: 9)
+                .scaleEffect(1 + level * 1.05)
+                .animation(.linear(duration: 0.07), value: level)
         }
+        .frame(width: 56, height: 56)
     }
 }

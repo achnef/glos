@@ -75,7 +75,7 @@
     <string name="notif_listening">Glosay luistert</string>
     <string name="setup_title2">Praat in elke app. Glosay schrijft.</string>
     <string name="setup_not_ready2">Drie snelle stappen en de Glosay-bubbel verschijnt boven je toetsenbord in WhatsApp, Messenger, Gmail en elke andere app.</string>
-    <string name="setup_ready2">Alles klaar. Open een app, tik op een tekstveld en tik dan op de Glosay-bubbel (wit, met streepjes) of de microfoon op het Glosay-toetsenbord.</string>
+    <string name="setup_ready2">Alles klaar. Open een app, tik op een tekstveld en tik dan op de Glosay-bubbel (rond, met een G) of de microfoon op het Glosay-toetsenbord.</string>
     <string name="b1_title">Zet de Glosay-bubbel aan</string>
     <string name="b1_text">Open Glosay in Toegankelijkheid → Geïnstalleerde apps en zet het aan. Zo kan de bubbel boven je toetsenbord verschijnen en tekst in het veld zetten. Je houdt je gewone toetsenbord.</string>
     <string name="b1_button">Bubbel aanzetten</string>
@@ -91,7 +91,7 @@
     <string name="kb_option_button">Glosay-toetsenbord instellen</string>
     <string name="kb_cancel">Annuleren</string>
     <string name="kb_done">Klaar</string>
-    <string name="kb_tap_done">Luistert… tik op ✓ als je klaar bent</string>
+    <string name="kb_tap_done">Luistert… tik op de G als je klaar bent</string>
     <string name="pill_cancel">Stoppen en weggooien</string>
     <string name="pill_done">Afronden en tekst invoegen</string>
     <string name="pill_cancelled">Geannuleerd</string>

@@ -41,7 +41,7 @@ a{color:var(--cobalt)}
 .top .wrap{display:flex;align-items:center;gap:16px;height:66px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
 .mark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:flex;align-items:center;justify-content:center;gap:2.5px}
-.mark i{display:block;width:3px;border-radius:2px;background:var(--bg)}
+.mark svg{width:100%;height:100%;fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}.mark circle{fill:#4d6bff;stroke:none}
 .top nav{margin-left:auto;display:flex;align-items:center;gap:4px}
 .top nav a.link{color:var(--ink-2);text-decoration:none;padding:8px 12px;border-radius:var(--radius-sm);font-size:15px;font-weight:500}
 .top nav a.link:hover{color:var(--ink);background:var(--bg-2)}
@@ -107,8 +107,9 @@ h1{position:relative;font-size:clamp(44px,7.4vw,96px);line-height:.98;letter-spa
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--cobalt-ink);background:var(--cobalt-soft);padding:5px 11px;border-radius:var(--radius-pill);animation:pop .3s ease-out}
 .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cobalt)}
 .pill{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:48px;padding:0 8px 0 16px;border-radius:var(--radius-pill);background:var(--night);color:var(--night-ink);box-shadow:0 16px 36px -10px rgba(11,16,32,.55);font-size:13px;white-space:nowrap;z-index:2}
-.wave{display:flex;align-items:center;gap:3px;height:28px}
-.wave i{display:block;width:3px;border-radius:2px;background:var(--night-listen);height:4px;transition:height .09s}
+.voice-g{display:flex;width:36px;height:36px;margin-left:-10px;border-radius:50%;background:var(--listen);flex:none}
+.voice-g svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round}
+.voice-g circle{fill:#fff;stroke:none;transform-origin:50px 50px;transition:transform .12s}
 .pill .state{font-weight:600;min-width:6.5em}
 .pill .chip{background:var(--cobalt);color:#fff;padding:6px 12px;border-radius:var(--radius-pill);font-weight:600}
 @media (max-width:760px){.chat{grid-template-columns:1fr}.side{display:none}.main{padding:14px}.raw{font-size:13px}.msg{max-width:88%}}
@@ -251,9 +252,9 @@ footer .brand{font-size:17px}
 .pm-msg.out{background:#d9fdd3;align-self:flex-end;animation:pop 2.8s ease-in-out infinite alternate}
 .pm-input{margin-top:auto;border-radius:var(--radius-lg);box-shadow:inset 0 0 0 1.5px var(--line);padding:10px 14px;color:var(--ink-3);font-size:14px}
 .pm-bubble{position:absolute;right:18px;bottom:236px;width:52px;height:52px;border-radius:50%;background:var(--cobalt);display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 10px 24px -6px rgba(51,85,255,.7);animation:bob 2.4s ease-in-out infinite}
-.pm-bubble i{display:block;width:4px;border-radius:2px;background:#fff;animation:eq 1s ease-in-out infinite}
-.pm-bubble i:nth-child(1){height:12px}.pm-bubble i:nth-child(2){height:22px;animation-delay:.2s}.pm-bubble i:nth-child(3){height:16px;animation-delay:.4s}
-@keyframes eq{50%{transform:scaleY(.45)}}
+.pm-bubble svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round}
+.pm-bubble circle{fill:#fff;stroke:none;transform-origin:50px 50px;animation:swell 1.6s ease-in-out infinite}
+@keyframes swell{0%,100%{transform:scale(1)}30%{transform:scale(1.7)}55%{transform:scale(1.15)}75%{transform:scale(1.9)}}
 @keyframes bob{50%{transform:translateY(-6px)}}
 .pm-kb{margin:0 -16px;height:178px;background:var(--kb-background);display:grid;grid-template-columns:repeat(10,1fr);gap:5px;padding:12px 8px;align-content:start}
 .pm-kb span{height:32px;border-radius:7px;background:#fff}
@@ -280,14 +281,12 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
 .top{background:rgba(243,243,239,.85)}
 .brand{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
 .mark{background:var(--ink)}
-.mark i{background:var(--bg)}
 .btn.primary{background:var(--ink);color:var(--bg);box-shadow:none}
 .btn.primary:hover{background:var(--ink-hover)}
 .btn.ghost{background:var(--card)}
 .hero::before{background:radial-gradient(closest-side,rgba(51,85,255,.07),rgba(51,85,255,0))}
 .form:focus-within{box-shadow:0 0 0 2px var(--ink),0 10px 30px -12px rgba(20,20,19,.25)}
 .side{background:var(--surface-subtle)}
-.wave i{background:var(--night-listen)}
 .privacy{color:var(--night-ink)}
 .privacy::before{background:radial-gradient(closest-side,rgba(51,85,255,.14),rgba(51,85,255,0))}
 .privacy .sub,.promise{color:var(--night-ink-muted)}
@@ -321,17 +320,15 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
 .final-card .btn.primary:hover{background:var(--surface-raised)}
 
 /* ---- Accent (60/30/10): paper 60, ink 30, cobalt 10. Cobalt is the voice: the one button that starts it,
-   the words it writes, the bar in the logo. Everything else stays paper and ink, so cobalt is where the eye goes.
+   the words it writes, the dot in the logo. Everything else stays paper and ink, so cobalt is where the eye goes.
    See council/COLOUR-ACCENT-RECOMMENDATION.md. Contrast: white on #3355FF 5.41, #3355FF on paper 4.86. ---- */
 .btn.primary{background:var(--listen);color:#fff;box-shadow:0 10px 24px -10px rgba(51,85,255,.65),inset 0 1px 0 rgba(255,255,255,.18)}
 .btn.primary:hover{background:var(--listen-deep);box-shadow:0 14px 30px -10px rgba(51,85,255,.7),inset 0 1px 0 rgba(255,255,255,.18)}
-.btn.primary::before{content:"";width:3px;height:12px;border-radius:2px;background:currentColor;box-shadow:5px -3px 0 currentColor,10px 1px 0 currentColor;margin-right:12px;opacity:.9;flex:none}
+.btn.primary::before{content:"";width:18px;height:18px;margin-right:10px;flex:none;background:currentColor;-webkit-mask:var(--g) center/contain no-repeat;mask:var(--g) center/contain no-repeat;--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='20 20 60 60'%3E%3Cpath d='M66.3 33.7A23 23 0 1 0 73 50' fill='none' stroke='%23000' stroke-width='10' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='50' r='9'/%3E%3C/svg%3E")}
 /* The menu's "join" repeats the hero's action: ink, so each screen has one cobalt button. */
 .top .btn.primary.join,.mnav a.btn{background:var(--ink);color:var(--bg);box-shadow:none}
 .top .btn.primary.join::before,.mnav a.btn::before{display:none}
 .top .btn.primary.join:hover{background:var(--ink-hover)}
-/* Logo: three ink bars become two paper bars and one cobalt "voice" bar. */
-.mark i:nth-child(2){background:var(--listen)}
 /* Hero: the rotating app name is the spoken word, drawn in cobalt with a voice line under it. */
 .hero::before{background:radial-gradient(closest-side,rgba(51,85,255,.11),rgba(51,85,255,0))}
 .rot{position:relative}
@@ -362,7 +359,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
 
 <header class="top" id="top">
   <div class="wrap">
-    <a class="brand" href="#main"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span><span data-brand>Głosay</span></a>
+    <a class="brand" href="#main"><span class="mark" aria-hidden="true"><svg viewBox="8 8 84 84"><path d="M66.3 33.7A23 23 0 1 0 73 50"/><circle cx="50" cy="50" r="9"/></svg></span><span data-brand>Głosay</span></a>
     <nav aria-label="Menu">
       <a class="link" href="#jak" data-i18n="navHow">Jak to działa</a>
       <a class="link" href="#prywatnosc" data-i18n="navPrivacy">Prywatność</a>
@@ -417,7 +414,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
           <div class="tags js-tags" aria-hidden="true"></div>
         </div>
         <div class="pill" aria-hidden="true">
-          <span class="wave js-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="voice-g js-voice"><svg viewBox="8 8 84 84"><path d="M66.3 33.7A23 23 0 1 0 73 50"/><circle cx="50" cy="50" r="7"/></svg></span>
           <span class="state js-state">Słucham…</span>
           <span class="chip js-mode">Czat</span>
         </div>
@@ -570,7 +567,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
           <div class="pm-msg in" data-i18n="pmIn">Idziemy jutro na siłownię?</div>
           <div class="pm-msg out" data-i18n="pmOut">Jasne, będę o 18:00. Weź ręcznik!</div>
           <div class="pm-input" data-i18n="pmField">Wiadomość</div>
-          <div class="pm-bubble"><i></i><i></i><i></i></div>
+          <div class="pm-bubble"><svg viewBox="8 8 84 84"><path d="M66.3 33.7A23 23 0 1 0 73 50"/><circle cx="50" cy="50" r="7"/></svg></div>
           <div class="pm-kb"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
         </div>
       </div>
@@ -643,7 +640,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
 
 <footer>
   <div class="wrap"><div class="inner">
-    <a class="brand" href="#main"><span class="mark" aria-hidden="true"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span><span data-brand>Głosay</span></a>
+    <a class="brand" href="#main"><span class="mark" aria-hidden="true"><svg viewBox="8 8 84 84"><path d="M66.3 33.7A23 23 0 1 0 73 50"/><circle cx="50" cy="50" r="9"/></svg></span><span data-brand>Głosay</span></a>
     <span data-i18n="foot">Dyktowanie po polsku i angielsku. Zrobione w Polsce.</span>
     <a href="/privacy.html" data-i18n="footPrivacy">Polityka prywatności</a>
     <a href="/terms.html" data-i18n="footTerms">Regulamin</a>
@@ -873,13 +870,13 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
   var $ = function(s){ return document.querySelector(s); };
   var rot = $(".js-rot"), raw = $(".js-raw"), tags = $(".js-tags"), typed = $(".js-typed"), ph = $(".js-ph"), msgs = $(".js-msgs");
   var state = $(".js-state"), mode = $(".js-mode");
-  var bars = Array.prototype.slice.call(document.querySelectorAll(".js-wave i"));
+  var dot = document.querySelector(".js-voice circle");
   function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
-  function stopAll(){ timers.forEach(clearTimeout); timers = []; wave(false); }
-  function wave(on){
-    clearInterval(wave.id);
-    if (!on) { bars.forEach(function(b){ b.style.height = "4px"; }); return; }
-    wave.id = setInterval(function(){ bars.forEach(function(b){ b.style.height = (4 + Math.round(Math.random() * 22)) + "px"; }); }, 100);
+  function stopAll(){ timers.forEach(clearTimeout); timers = []; voice(false); }
+  function voice(on){
+    clearInterval(voice.id);
+    if (!on) { dot.style.transform = ""; return; }
+    voice.id = setInterval(function(){ dot.style.transform = "scale(" + (1 + Math.random()).toFixed(2) + ")"; }, 140);
   }
   function esc(s){ return s.replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
   function setScene(s){
@@ -906,8 +903,8 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
       msgs.insertAdjacentHTML("beforeend", '<div class="msg out">' + esc(s.out) + '</div>');
       state.textContent = t.inserted; return;
     }
-    // 1. listening: words appear with the waveform
-    state.textContent = t.listening; wave(true);
+    // 1. listening: words appear while the dot in the G swells
+    state.textContent = t.listening; voice(true);
     var words = [];
     s.raw.forEach(function(p){ p[0].split(" ").forEach(function(w){ words.push([w, p[1]]); }); });
     words.forEach(function(w, i){
@@ -921,7 +918,7 @@ h3,.mode h3,.steps h3{font-family:var(--display);font-weight:400;letter-spacing:
     var spoken = 500 + words.length * 210 + 300;
     // 2. cleaning: fillers struck, labels pop in
     later(function(){
-      wave(false); state.textContent = t.cleaning;
+      voice(false); state.textContent = t.cleaning;
       raw.querySelectorAll(".x").forEach(function(x){ x.classList.add("hit"); });
     }, spoken);
     s.tags.forEach(function(tag, i){
