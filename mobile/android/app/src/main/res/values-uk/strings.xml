@@ -75,7 +75,7 @@
     <string name="notif_listening">Glosay слухає</string>
     <string name="setup_title2">Говоріть у будь-якому застосунку. Glosay пише.</string>
     <string name="setup_not_ready2">Три швидкі кроки — і бульбашка Glosay з’явиться над клавіатурою в WhatsApp, Messenger, Gmail та будь-якому іншому застосунку.</string>
-    <string name="setup_ready2">Усе готово. Відкрийте застосунок, торкніться текстового поля й торкніться бульбашки Glosay (біла, зі смужками) або мікрофона на клавіатурі Glosay.</string>
+    <string name="setup_ready2">Усе готово. Відкрийте застосунок, торкніться текстового поля й торкніться бульбашки Glosay (кругла, з літерою G) або мікрофона на клавіатурі Glosay.</string>
     <string name="b1_title">Увімкніть бульбашку Glosay</string>
     <string name="b1_text">У Спеціальних можливостях → Установлені застосунки відкрийте Glosay і ввімкніть його. Тоді бульбашка зможе з’являтися над клавіатурою й вставляти текст у поле. Звична клавіатура залишається.</string>
     <string name="b1_button">Увімкнути бульбашку</string>
@@ -91,7 +91,7 @@
     <string name="kb_option_button">Налаштувати клавіатуру Glosay</string>
     <string name="kb_cancel">Скасувати</string>
     <string name="kb_done">Готово</string>
-    <string name="kb_tap_done">Слухаю… торкніться ✓, коли закінчите</string>
+    <string name="kb_tap_done">Слухаю… торкніться G, коли закінчите</string>
     <string name="pill_cancel">Зупинити й відкинути</string>
     <string name="pill_done">Завершити й вставити текст</string>
     <string name="pill_cancelled">Скасовано</string>

@@ -10,6 +10,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
@@ -31,12 +32,13 @@ import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import java.util.concurrent.Executors
 
 /**
  * The Glosay bubble: floats above whatever keyboard you use (Gboard, Samsung…) whenever a text field is open.
- * Tap it (or hold it) and speak: it turns into the listening pill (✕ · wave · ✓), the same on every Glosay device.
- * Audio streams to Glosay Cloud while you speak, so the text lands right after ✓.
+ * Tap it (or hold it) and speak: it grows, turns cobalt and its dot swells with your voice. Tap it again to finish.
+ * Audio streams to Glosay Cloud while you speak, so the text lands right after you finish.
  * This runs as an accessibility service so it can see the focused field and insert text.
  */
 class BubbleService : AccessibilityService() {
@@ -50,12 +52,10 @@ class BubbleService : AccessibilityService() {
     private var root: LinearLayout? = null
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var bubble: FrameLayout
-    private lateinit var icon: LogoBars
+    private lateinit var icon: VoiceG
     private lateinit var label: TextView
-    private lateinit var pill: LinearLayout
-    private lateinit var wave: PillWave
+    private lateinit var row: LinearLayout
     private lateinit var cancelBtn: TextView
-    private lateinit var doneBtn: TextView
     private var stream: RealtimeStream? = null
     private var streamSent = 0
     private var streamGen = 0
@@ -80,6 +80,7 @@ class BubbleService : AccessibilityService() {
 
     private val dp get() = resources.displayMetrics.density
     private val hideLabel = Runnable { if (state == State.IDLE) label.visibility = View.GONE }
+    private val endTick = Runnable { if (state == State.IDLE) setBubble(State.IDLE) }
     private val autoStop = Runnable { if (state == State.RECORDING) finish() }
     private val streamTick = object : Runnable {
         override fun run() {
@@ -126,13 +127,23 @@ class BubbleService : AccessibilityService() {
         builtSize = prefs.bubbleSize
         val size = (prefs.bubbleSize * dp).toInt()
         bubble = FrameLayout(this).apply {
-            // Soft, light bubble with the Glosay mark (like the rest of the app), not a loud coloured button.
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.surface_raised)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
             elevation = 4 * dp
-            alpha = IDLE_ALPHA
             contentDescription = getString(R.string.bubble_desc)
+            // Screen readers click instead of touching: same as a tap.
+            isClickable = true
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
+                    if (action != AccessibilityNodeInfo.ACTION_CLICK) return super.performAccessibilityAction(host, action, args)
+                    when (state) {
+                        State.IDLE -> { start(); if (state == State.RECORDING) tapMode = true }
+                        State.RECORDING -> finish()
+                        State.WORKING -> {}
+                    }
+                    return true
+                }
+            }
         }
-        icon = LogoBars(this).apply { setMode(LogoBars.Mode.LOGO, getColor(R.color.ink)) }
+        icon = VoiceG(this)
         bubble.addView(icon, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         label = TextView(this).apply {
@@ -146,49 +157,38 @@ class BubbleService : AccessibilityService() {
             setOnClickListener { labelAction?.invoke() }
         }
 
-        // The listening pill: ✕ · wave · ✓ (shown instead of the bubble while you speak).
-        val btn = (34 * dp).toInt()
+        // Beside the bubble while you speak: throws the recording away.
         cancelBtn = TextView(this).apply {
-            text = "✕"
+            text = getString(R.string.kb_cancel)
             gravity = Gravity.CENTER
+            maxLines = 1
+            minHeight = (44 * dp).toInt()
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setTextColor(getColor(R.color.ink))
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.line)) }
+            setPadding((16 * dp).toInt(), 0, (16 * dp).toInt(), 0)
+            background = GradientDrawable().apply { cornerRadius = 999 * dp; setColor(getColor(R.color.surface_raised)); setStroke((1 * dp).toInt(), getColor(R.color.line_strong)) }
+            elevation = 4 * dp
             contentDescription = getString(R.string.pill_cancel)
+            visibility = View.GONE
             setOnClickListener { cancel() }
         }
-        wave = PillWave(this).apply { color = getColor(R.color.ink) }
-        doneBtn = TextView(this).apply {
-            text = "✓"
-            gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            setTextColor(getColor(R.color.surface))
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(getColor(R.color.ink)) }
-            contentDescription = getString(R.string.pill_done)
-            setOnClickListener { if (state == State.RECORDING) finish() }
-        }
-        pill = LinearLayout(this).apply {
+        row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val pad = (6 * dp).toInt()
-            setPadding(pad, pad, pad, pad)
-            background = GradientDrawable().apply { cornerRadius = 999 * dp; setColor(getColor(R.color.surface_raised)); setStroke((1 * dp).toInt(), getColor(R.color.line)) }
-            elevation = 4 * dp
-            addView(cancelBtn, LinearLayout.LayoutParams(btn, btn))
-            addView(wave, LinearLayout.LayoutParams((84 * dp).toInt(), (24 * dp).toInt()).apply { marginStart = (8 * dp).toInt(); marginEnd = (8 * dp).toInt() })
-            addView(doneBtn, LinearLayout.LayoutParams(btn, btn))
-            visibility = View.GONE
+            clipToPadding = false
+            clipChildren = false
+            addView(cancelBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = (10 * dp).toInt() })
+            addView(bubble, LinearLayout.LayoutParams(size, size))
         }
 
-        // Messages sit above the bubble / pill, never beside it, so the pill always fits on screen.
+        // Messages sit above the bubble, never beside it, so they always fit on screen.
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END
             val pad = (6 * dp).toInt()
             setPadding(pad, pad, pad, pad) // room for the soft shadow
             addView(label, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (8 * dp).toInt() })
-            addView(bubble, LinearLayout.LayoutParams(size, size))
-            addView(pill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             visibility = View.GONE
         }
 
@@ -204,6 +204,7 @@ class BubbleService : AccessibilityService() {
             y = (300 * dp).toInt()
         }
         bubble.setOnTouchListener { v, e -> onTouch(v, e) }
+        setBubble(State.IDLE)
         try { wm.addView(root, params) } catch (_: Exception) {}
     }
 
@@ -243,9 +244,9 @@ class BubbleService : AccessibilityService() {
                 startX = params.x; startY = params.y
                 dragging = false
                 when (state) {
-                    State.RECORDING -> if (tapMode) finish()
+                    State.RECORDING -> if (tapMode) { pressAt = 0L; finish() }
                     State.WORKING -> {}
-                    State.IDLE -> { bubble.alpha = 1f; pressAt = SystemClock.elapsedRealtime(); tapMode = false; main.postDelayed(pendingStart, 160) }
+                    State.IDLE -> { pressAt = SystemClock.elapsedRealtime(); tapMode = false; main.postDelayed(pendingStart, 160) }
                 }
             }
             MotionEvent.ACTION_MOVE -> {
@@ -273,7 +274,6 @@ class BubbleService : AccessibilityService() {
                 main.removeCallbacks(pendingStart)
                 if (dragging) {
                     dragging = false
-                    bubble.alpha = IDLE_ALPHA
                     snapToEdge()
                     return true
                 }
@@ -285,7 +285,6 @@ class BubbleService : AccessibilityService() {
                 } else if (state == State.RECORDING && !tapMode) {
                     if (quick && e.actionMasked == MotionEvent.ACTION_UP) tapMode = true else finish()
                 }
-                if (state == State.IDLE) bubble.alpha = IDLE_ALPHA
                 if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
             }
         }
@@ -323,6 +322,8 @@ class BubbleService : AccessibilityService() {
         params.gravity = Gravity.BOTTOM or (if (left) Gravity.START else Gravity.END)
         params.x = (6 * dp).toInt()
         r.gravity = if (left) Gravity.START else Gravity.END
+        // The bubble stays at the screen edge; Cancel opens towards the middle.
+        row.layoutDirection = if (left) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
     }
 
     private fun start() {
@@ -337,7 +338,7 @@ class BubbleService : AccessibilityService() {
         if (!r.start()) { leaveForeground(); flash(getString(R.string.kb_mic_busy)); return }
         recorder = r
         state = State.RECORDING
-        setBubble(recording = true)
+        setBubble(State.RECORDING)
         label.visibility = View.GONE
         if (prefs.haptics) bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         main.postDelayed(autoStop, 110_000L)
@@ -383,7 +384,7 @@ class BubbleService : AccessibilityService() {
         recorder?.stop(); recorder = null
         leaveForeground()
         state = State.IDLE
-        setBubble(recording = false)
+        setBubble(State.IDLE)
         flash(getString(R.string.pill_cancelled))
     }
 
@@ -400,12 +401,10 @@ class BubbleService : AccessibilityService() {
         streamGen++
         leaveForeground()
         if (prefs.haptics) bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        if (Wav.durationMs(pcm.size) < 350) { st?.cancel(); state = State.IDLE; setBubble(recording = false); flash(getString(R.string.kb_too_short)); return }
-        if (peak < 0.03f) { st?.cancel(); state = State.IDLE; setBubble(recording = false); flash(getString(R.string.kb_nothing_heard)); return }
+        if (Wav.durationMs(pcm.size) < 350) { st?.cancel(); state = State.IDLE; setBubble(State.IDLE); flash(getString(R.string.kb_too_short)); return }
+        if (peak < 0.03f) { st?.cancel(); state = State.IDLE; setBubble(State.IDLE); flash(getString(R.string.kb_nothing_heard)); return }
         state = State.WORKING
-        wave.setWorking(true)
-        cancelBtn.alpha = 0.35f
-        doneBtn.alpha = 0.35f
+        setBubble(State.WORKING)
         label.visibility = View.GONE
         val myJob = ++job
         val pkg = targetPackage
@@ -424,10 +423,11 @@ class BubbleService : AccessibilityService() {
 
     private fun deliver(result: Result<String>) {
         state = State.IDLE
-        setBubble(recording = false)
+        setBubble(State.IDLE)
         result.onSuccess { text ->
             if (text.isBlank()) { flash(getString(R.string.kb_nothing_heard)); return }
             if (insert(text)) {
+                showTick()
                 val n = TextRules.wordCount(text)
                 prefs.wordsTotal = prefs.wordsTotal + n
                 flash(resources.getQuantityString(R.plurals.kb_done_words, n, n))
@@ -520,24 +520,39 @@ class BubbleService : AccessibilityService() {
         main.postDelayed(hideLabel, ms)
     }
 
-    /** Listening: the bubble becomes the pill (✕ · wave · ✓). Idle: back to the Glosay mark. */
-    private fun setBubble(recording: Boolean) {
-        if (recording) {
-            wave.reset()
-            cancelBtn.alpha = 1f
-            doneBtn.alpha = 1f
-            bubble.visibility = View.GONE
-            pill.visibility = View.VISIBLE
-        } else {
-            wave.setWorking(false)
-            pill.visibility = View.GONE
-            bubble.visibility = View.VISIBLE
-            bubble.alpha = IDLE_ALPHA
-            icon.setMode(LogoBars.Mode.LOGO, getColor(R.color.ink))
+    /** Waiting: an ink circle with the G. Listening: larger and cobalt, with Cancel beside it. Writing: the G spins. */
+    private fun setBubble(look: State) {
+        main.removeCallbacks(endTick)
+        val listening = look == State.RECORDING
+        val ink = getColor(R.color.ink)
+        val paper = getColor(R.color.surface)
+        val onListen = getColor(R.color.kb_on_action)
+        // The bubble is dark on light screens and light on dark ones, so its dot takes the opposite cobalt.
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val dot = if (night) Tokens.listen.light.toArgb() else Tokens.listen.dark.toArgb()
+        bubble.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (listening) getColor(R.color.listen) else ink) }
+        val size = ((builtSize + if (listening) 20 else 0) * dp).toInt()
+        bubble.layoutParams = (bubble.layoutParams as LinearLayout.LayoutParams).apply { width = size; height = size }
+        bubble.contentDescription = getString(if (listening) R.string.pill_done else R.string.bubble_desc)
+        bubble.foreground = null
+        icon.visibility = View.VISIBLE
+        cancelBtn.visibility = if (listening) View.VISIBLE else View.GONE
+        when (look) {
+            State.IDLE -> icon.setMode(VoiceG.Mode.LOGO, paper, dot)
+            State.RECORDING -> icon.setMode(VoiceG.Mode.LISTENING, onListen)
+            State.WORKING -> icon.setMode(VoiceG.Mode.WRITING, dot)
         }
     }
 
-    private fun pulse(level: Float) = wave.push(level.coerceIn(0f, 1f))
+    /** The text landed: a tick for a moment, then the G again. */
+    private fun showTick() {
+        icon.visibility = View.INVISIBLE
+        bubble.foreground = getDrawable(R.drawable.ic_check)?.mutate()?.apply { setTint(getColor(R.color.surface)) }
+        bubble.foregroundGravity = Gravity.CENTER
+        main.postDelayed(endTick, 1000)
+    }
+
+    private fun pulse(level: Float) = icon.push(level.coerceIn(0f, 1f))
 
     private fun isPassword(n: AccessibilityNodeInfo): Boolean {
         if (n.isPassword) return true
@@ -578,9 +593,6 @@ class BubbleService : AccessibilityService() {
         try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
     }
 }
-
-/** How see-through the idle bubble is, so the text behind it stays readable. Full opacity while touched or recording. */
-private const val IDLE_ALPHA = 0.55f
 
 /** Apps whose message field reports its placeholder as real text: the bubble pastes there. */
 private val PASTE_APPS = setOf("com.whatsapp", "com.whatsapp.w4b")

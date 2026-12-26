@@ -86,7 +86,7 @@ public enum Shared {
     }
 
     /// Live dictation: true when no word-by-word preview is running (no on-device recognition for the
-    /// language, or permission missing), so the keyboard can say the text comes after ✓ instead of staying blank.
+    /// language, or permission missing), so the keyboard can say the text comes at the end instead of staying blank.
     public static var noLivePreview: Bool {
         get { defaults.bool(forKey: "noLivePreview") }
         set { defaults.set(newValue, forKey: "noLivePreview") }

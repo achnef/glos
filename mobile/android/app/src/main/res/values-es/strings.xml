@@ -75,7 +75,7 @@
     <string name="notif_listening">Glosay está escuchando</string>
     <string name="setup_title2">Habla en cualquier app. Glosay escribe.</string>
     <string name="setup_not_ready2">Tres pasos rápidos y la burbuja de Glosay aparece sobre tu teclado en WhatsApp, Messenger, Gmail y cualquier otra app.</string>
-    <string name="setup_ready2">Todo listo. Abre cualquier app, toca un campo de texto y luego la burbuja de Glosay (blanca, con barras) o el micrófono del teclado Glosay.</string>
+    <string name="setup_ready2">Todo listo. Abre cualquier app, toca un campo de texto y luego la burbuja de Glosay (redonda, con una G) o el micrófono del teclado Glosay.</string>
     <string name="b1_title">Activa la burbuja de Glosay</string>
     <string name="b1_text">En Accesibilidad → Apps instaladas, abre Glosay y actívalo. Así la burbuja puede aparecer sobre tu teclado y poner el texto en el campo. Sigues usando tu teclado habitual.</string>
     <string name="b1_button">Activar la burbuja</string>
@@ -91,7 +91,7 @@
     <string name="kb_option_button">Configurar el teclado Glosay</string>
     <string name="kb_cancel">Cancelar</string>
     <string name="kb_done">Listo</string>
-    <string name="kb_tap_done">Escuchando… toca ✓ cuando termines</string>
+    <string name="kb_tap_done">Escuchando… toca la G cuando termines</string>
     <string name="pill_cancel">Detener y descartar</string>
     <string name="pill_done">Terminar e insertar el texto</string>
     <string name="pill_cancelled">Cancelado</string>

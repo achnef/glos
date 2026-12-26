@@ -75,7 +75,7 @@
     <string name="notif_listening">Glosay hört zu</string>
     <string name="setup_title2">Sprich in jeder App. Glosay schreibt.</string>
     <string name="setup_not_ready2">Drei schnelle Schritte, und die Glosay-Blase erscheint über deiner Tastatur in WhatsApp, Messenger, Gmail und jeder anderen App.</string>
-    <string name="setup_ready2">Alles bereit. Öffne eine App, tippe in ein Textfeld und dann auf die Glosay-Blase (weiß, mit Balken) oder das Mikrofon auf der Glosay-Tastatur.</string>
+    <string name="setup_ready2">Alles bereit. Öffne eine App, tippe in ein Textfeld und dann auf die Glosay-Blase (rund, mit einem G) oder das Mikrofon auf der Glosay-Tastatur.</string>
     <string name="b1_title">Glosay-Blase einschalten</string>
     <string name="b1_text">Öffne unter Bedienungshilfen → Installierte Apps Glosay und schalte es ein. So kann die Blase über deiner Tastatur erscheinen und Text ins Feld setzen. Deine gewohnte Tastatur bleibt.</string>
     <string name="b1_button">Blase einschalten</string>
@@ -91,7 +91,7 @@
     <string name="kb_option_button">Glosay-Tastatur einrichten</string>
     <string name="kb_cancel">Abbrechen</string>
     <string name="kb_done">Fertig</string>
-    <string name="kb_tap_done">Hört zu… tippe ✓, wenn du fertig bist</string>
+    <string name="kb_tap_done">Hört zu… tippe auf das G, wenn du fertig bist</string>
     <string name="pill_cancel">Stoppen und verwerfen</string>
     <string name="pill_done">Beenden und Text einfügen</string>
     <string name="pill_cancelled">Abgebrochen</string>

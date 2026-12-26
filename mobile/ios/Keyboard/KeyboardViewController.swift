@@ -45,7 +45,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         webMic.onSamples = { [weak self] chunk, peak in self?.inPlace.add(chunk, peak: peak) }
         webMic.onStarted = { [weak self] in
             guard let self, self.state == .listening else { return }
-            self.panel.setLabel(self.tapMode ? L("Słucham… stuknij ✓, gdy skończysz", "Listening… tap ✓ when you’re done")
+            self.panel.setLabel(self.tapMode ? L("Słucham… stuknij G, gdy skończysz", "Listening… tap the G when you’re done")
                                              : L("Słucham… puść, by skończyć", "Listening… release to finish"))
         }
         webMic.onFailed = { [weak self] _ in self?.inPlaceFailed() }
@@ -245,7 +245,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         guard state == .listening, !tapMode else { return }
         if Date().timeIntervalSince(pressAt) < 0.35 {
             tapMode = true
-            panel.setLabel(L("Słucham… stuknij ✓, gdy skończysz", "Listening… tap ✓ when you’re done"))
+            panel.setLabel(L("Słucham… stuknij G, gdy skończysz", "Listening… tap the G when you’re done"))
         } else {
             finish()
         }
@@ -412,7 +412,7 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
         guard state == .listening || state == .writing else { return }
         if Shared.partial.isEmpty {
             if state == .listening && Shared.noLivePreview {
-                panel.setHint(L("Podgląd na żywo niedostępny. Tekst pojawi się po ✓", "Live preview unavailable. Your text appears after ✓"))
+                panel.setHint(L("Podgląd na żywo niedostępny. Tekst pojawi się, gdy stukniesz G", "Live preview unavailable. Your text appears when you tap the G"))
             }
             return
         }
@@ -648,183 +648,174 @@ final class KeyboardViewController: UIInputViewController, KeysViewDelegate {
 
 // MARK: - Listening panel
 
-/// Covers the keys while Glosay listens or writes: a live waveform, cancel and done.
+/// Covers the keys while Glosay listens or writes: your words, Cancel, and the Glosay G that finishes.
 final class ListeningPanel: UIView {
-    let wave = WaveView()
     let cancel = UIButton(type: .system)
     let done = UIButton(type: .custom)
-    private let label = UILabel()
-    /// Live caption: the words recognised so far, large, in place of the waveform.
+    private let mark = VoiceG()
+    /// The words recognised so far, or a quiet note until there are any.
     private let caption = UILabel()
-    private let miniWave = WaveView()
-    private let spinner = UIActivityIndicatorView(style: .medium)
+    private let label = UILabel()
+    private var isHint = true
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         label.font = .systemFont(ofSize: 14, weight: .medium)
         label.textColor = .secondaryLabel
         label.textAlignment = .center
-        caption.font = .systemFont(ofSize: 19, weight: .medium)
-        caption.textColor = .label
+        label.isHidden = true
         caption.textAlignment = .center
         caption.numberOfLines = 3
         caption.lineBreakMode = .byTruncatingHead
-        caption.isHidden = true
-        miniWave.isHidden = true
 
-        cancel.setImage(UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)), for: .normal)
-        cancel.tintColor = .label
+        cancel.setTitle(L("Anuluj", "Cancel"), for: .normal)
+        cancel.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        cancel.setTitleColor(.label, for: .normal)
+        cancel.contentEdgeInsets = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 20)
         cancel.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.14) : UIColor(white: 0, alpha: 0.07) }
-        cancel.layer.cornerRadius = 26
-        cancel.accessibilityLabel = L("Anuluj", "Cancel")
+        cancel.layer.cornerRadius = 24
 
-        done.setImage(UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .bold)), for: .normal)
-        done.layer.cornerRadius = 26
+        done.layer.cornerRadius = 32
         done.accessibilityLabel = L("Gotowe", "Done")
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        done.addSubview(mark)
 
-        for v in [wave, caption, miniWave, label, cancel, done, spinner] as [UIView] {
+        for v in [caption, label, cancel, done] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
         NSLayoutConstraint.activate([
-            wave.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
-            wave.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
-            wave.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -28),
-            wave.heightAnchor.constraint(equalToConstant: 72),
             caption.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
             caption.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
             caption.topAnchor.constraint(equalTo: topAnchor, constant: 14),
-            caption.bottomAnchor.constraint(lessThanOrEqualTo: cancel.topAnchor, constant: -10),
-            miniWave.leadingAnchor.constraint(equalTo: cancel.trailingAnchor, constant: 12),
-            miniWave.trailingAnchor.constraint(equalTo: done.leadingAnchor, constant: -12),
-            miniWave.centerYAnchor.constraint(equalTo: cancel.centerYAnchor),
-            miniWave.heightAnchor.constraint(equalToConstant: 36),
-            spinner.centerXAnchor.constraint(equalTo: wave.centerXAnchor),
-            spinner.centerYAnchor.constraint(equalTo: wave.centerYAnchor),
-            cancel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
-            cancel.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -18),
-            cancel.widthAnchor.constraint(equalToConstant: 52),
-            cancel.heightAnchor.constraint(equalToConstant: 52),
-            done.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
-            done.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -18),
-            done.widthAnchor.constraint(equalToConstant: 52),
-            done.heightAnchor.constraint(equalToConstant: 52),
-            label.leadingAnchor.constraint(equalTo: cancel.trailingAnchor, constant: 8),
-            label.trailingAnchor.constraint(equalTo: done.leadingAnchor, constant: -8),
-            label.centerYAnchor.constraint(equalTo: cancel.centerYAnchor),
+            caption.bottomAnchor.constraint(lessThanOrEqualTo: done.topAnchor, constant: -8),
+            cancel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
+            cancel.centerYAnchor.constraint(equalTo: done.centerYAnchor),
+            cancel.heightAnchor.constraint(equalToConstant: 48),
+            done.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
+            done.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            done.widthAnchor.constraint(equalToConstant: 64),
+            done.heightAnchor.constraint(equalToConstant: 64),
+            mark.leadingAnchor.constraint(equalTo: done.leadingAnchor),
+            mark.trailingAnchor.constraint(equalTo: done.trailingAnchor),
+            mark.topAnchor.constraint(equalTo: done.topAnchor),
+            mark.bottomAnchor.constraint(equalTo: done.bottomAnchor),
+            label.centerXAnchor.constraint(equalTo: centerXAnchor),
+            label.centerYAnchor.constraint(equalTo: done.centerYAnchor),
         ])
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func setLabel(_ text: String) { label.text = text }
+    /// What to do now ("Listening… tap the G"). Gives way to the live words.
+    func setLabel(_ text: String) { setHint(text) }
 
-    /// Shows the live caption; the waveform shrinks into the bottom bar.
+    /// Shows the live words.
     func setCaption(_ text: String) {
         guard !text.isEmpty else { return }
+        isHint = false
         caption.text = text
         caption.textColor = .label
         caption.font = .systemFont(ofSize: 19, weight: .medium)
-        caption.isHidden = false
-        wave.isHidden = true
-        if !spinner.isAnimating {
-            miniWave.isHidden = false
-            miniWave.active = true
-            label.isHidden = true
-        }
     }
 
-    /// A quiet note in place of the live words (they will come after ✓). The level meter keeps moving.
+    /// A quiet note in place of the live words.
     func setHint(_ text: String) {
-        guard caption.isHidden || isHint else { return }
-        setCaption(text)
+        guard isHint else { return }
+        caption.text = text
         caption.textColor = .secondaryLabel
-        caption.font = .systemFont(ofSize: 15, weight: .regular)
+        caption.font = .systemFont(ofSize: 17, weight: .medium)
     }
 
-    private var isHint: Bool { !caption.isHidden && caption.textColor == .secondaryLabel }
-
-    /// The level meter that is currently visible.
-    func push(_ level: CGFloat) {
-        if miniWave.isHidden { wave.push(level) } else { miniWave.push(level) }
-    }
-
-    private func resetCaption() {
-        caption.text = nil
-        caption.isHidden = true
-        miniWave.isHidden = true
-        miniWave.active = false
-        label.isHidden = false
-    }
+    func push(_ level: CGFloat) { mark.push(level) }
 
     func showListening(_ text: String) {
-        let dark = traitCollection.userInterfaceStyle == .dark
-        done.backgroundColor = dark ? .white : .black
-        done.tintColor = dark ? .black : .white
-        resetCaption()
-        label.text = text
-        wave.isHidden = false
-        wave.active = true
-        spinner.stopAnimating()
+        isHint = true
+        setHint(text)
+        label.isHidden = true
         cancel.isHidden = false
-        done.isHidden = false
+        done.isEnabled = true
+        paint()
+        mark.show(.listening)
     }
 
     func showWriting(_ text: String) {
-        label.text = text
-        label.isHidden = false
-        miniWave.isHidden = true
-        wave.active = false
-        wave.isHidden = true
-        // The "appears after ✓" note has done its job; show the spinner instead.
-        if isHint { resetCaption() }
-        // Keep the live caption visible while the final text is written.
-        if caption.isHidden { spinner.startAnimating() } else { spinner.stopAnimating() }
+        // Keep the live words visible while the final text is written.
+        if isHint { setHint(text) } else { label.text = text; label.isHidden = false }
         cancel.isHidden = true
-        done.isHidden = true
+        done.isEnabled = false
+        paint()
+        mark.show(.writing)
+    }
+
+    private func paint() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        let k = DesignTokens.Keyboard.self
+        done.backgroundColor = UIColor(rgb: dark ? k.action.dark : k.action.light)
+        mark.color = UIColor(rgb: dark ? k.onAction.dark : k.onAction.light)
     }
 }
 
-/// Voice level bars, newest in the middle, spreading out to both sides.
-final class WaveView: UIView {
-    private var levels = [CGFloat](repeating: 0, count: 24)
-    var active = false { didSet { levels = levels.map { _ in 0 }; setNeedsDisplay() } }
+/// The Glosay mark: an open G with the voice as a dot inside.
+/// The dot swells with your voice while listening; the G spins while Glosay writes.
+final class VoiceG: UIView {
+    enum Look { case listening, writing }
+
+    private let ring = CAShapeLayer()
+    private let dot = CAShapeLayer()
+    private var level: CGFloat = 0
+    var color: UIColor = .white {
+        didSet { ring.strokeColor = color.cgColor; dot.fillColor = color.cgColor }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        isOpaque = false
         isUserInteractionEnabled = false
-        contentMode = .redraw
+        ring.fillColor = nil
+        ring.lineCap = .round
+        layer.addSublayer(ring)
+        layer.addSublayer(dot)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func push(_ level: CGFloat) {
-        // Ease toward the new level so the bars move smoothly.
-        let eased = (levels.first ?? 0) * 0.35 + level * 0.65
-        levels.insert(eased, at: 0)
-        levels.removeLast()
-        setNeedsDisplay()
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let s = min(bounds.width, bounds.height)
+        guard s > 0 else { return }
+        let mid = CGPoint(x: s / 2, y: s / 2)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for l in [ring, dot] {
+            l.bounds = CGRect(x: 0, y: 0, width: s, height: s)
+            l.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        }
+        ring.lineWidth = s * 0.08
+        // From three o'clock round to half past one: the gap makes the ring a G.
+        ring.path = UIBezierPath(arcCenter: mid, radius: s * 0.26, startAngle: 0, endAngle: .pi * 1.75, clockwise: true).cgPath
+        dot.path = UIBezierPath(arcCenter: mid, radius: s * 0.08, startAngle: 0, endAngle: .pi * 2, clockwise: true).cgPath
+        CATransaction.commit()
     }
 
-    override func draw(_ rect: CGRect) {
-        guard let ctx = UIGraphicsGetCurrentContext() else { return }
-        ctx.setStrokeColor(UIColor.label.withAlphaComponent(active ? 0.9 : 0.25).cgColor)
-        ctx.setLineWidth(4)
-        ctx.setLineCap(.round)
-        let cx = bounds.midX, cy = bounds.midY
-        let step: CGFloat = 9
-        for (i, l) in levels.enumerated() {
-            let fade = 1 - CGFloat(i) / CGFloat(levels.count) * 0.5
-            let h = max(2, min(1, l) * bounds.height * 0.46 * fade)
-            let dx = CGFloat(i) * step
-            if cx - dx < 2 { break }
-            for x in (i == 0 ? [cx] : [cx - dx, cx + dx]) {
-                ctx.move(to: CGPoint(x: x, y: cy - h))
-                ctx.addLine(to: CGPoint(x: x, y: cy + h))
-            }
-        }
-        ctx.strokePath()
+    func show(_ look: Look) {
+        level = 0
+        dot.transform = CATransform3DIdentity
+        dot.isHidden = look == .writing
+        ring.removeAnimation(forKey: "spin")
+        guard look == .writing else { return }
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.fromValue = 0
+        spin.toValue = CGFloat.pi * 2
+        spin.duration = 1.1
+        spin.repeatCount = .infinity
+        ring.add(spin, forKey: "spin")
+    }
+
+    /// Microphone level 0...1. Eased, so the dot moves smoothly.
+    func push(_ l: CGFloat) {
+        level = level * 0.35 + min(1, max(0, l)) * 0.65
+        let scale = 1 + level * 1.05
+        dot.transform = CATransform3DMakeScale(scale, scale, 1)
     }
 }
 

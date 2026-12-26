@@ -93,64 +93,48 @@
             android:clickable="true"
             android:visibility="gone">
 
-            <app.glos.WaveView
-                android:id="@+id/wave"
-                android:layout_width="match_parent"
-                android:layout_height="72dp"
-                android:layout_gravity="center"
-                android:layout_marginBottom="40dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp" />
-
-            <ProgressBar
-                android:id="@+id/progress"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_gravity="center"
-                android:layout_marginBottom="40dp"
-                android:visibility="gone" />
-
-            <ImageView
-                android:id="@+id/cancel"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:layout_gravity="bottom|start"
-                android:layout_margin="20dp"
-                android:background="@drawable/key_alt_bg"
-                android:contentDescription="@string/kb_cancel"
-                android:scaleType="center"
-                android:src="@drawable/ic_close"
-                android:tint="@color/ink" />
-
             <TextView
                 android:id="@+id/panel_label"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_gravity="bottom"
-                android:layout_marginStart="84dp"
-                android:layout_marginEnd="84dp"
-                android:layout_marginBottom="20dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="40dp"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
                 android:gravity="center"
                 android:maxLines="2"
-                android:textColor="@color/ink_muted"
-                android:textSize="14sp" />
+                android:textColor="@color/ink"
+                android:textSize="18sp" />
 
+            <TextView
+                android:id="@+id/cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="24dp"
+                android:background="@drawable/panel_cancel_bg"
+                android:gravity="center"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:text="@string/kb_cancel"
+                android:textColor="@color/ink"
+                android:textSize="16sp" />
+
+            <!-- The Glosay G: its dot swells with the voice, tapping it finishes. It spins while Glosay writes. -->
             <FrameLayout
                 android:id="@+id/done"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
                 android:layout_gravity="bottom|end"
-                android:layout_margin="20dp"
-                android:background="@drawable/mic_idle"
+                android:layout_margin="16dp"
+                android:background="@drawable/panel_done_bg"
                 android:contentDescription="@string/kb_done">
 
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_check"
-                    android:tint="@color/kb_background" />
+                <app.glos.VoiceG
+                    android:id="@+id/done_mark"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no" />
             </FrameLayout>
         </FrameLayout>
     </FrameLayout>
