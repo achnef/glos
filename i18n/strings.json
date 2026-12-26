@@ -6445,16 +6445,16 @@
   "pt": "Preço",
   "nl": "Prijs"
  },
- "about $700 one-time": {
-  "uk": "близько 700 $ одноразово",
-  "cs": "asi 700 $ jednorázově",
-  "sk": "asi 700 $ jednorazovo",
-  "de": "ca. 700 $ einmalig",
-  "es": "unos 700 $ en un pago",
-  "fr": "environ 700 $ une fois",
-  "it": "circa 700 $ una tantum",
-  "pt": "cerca de 700 $ pagamento único",
-  "nl": "ca. $ 700 eenmalig"
+ "about 2,800 zł one-time": {
+  "uk": "близько 2800 zł одноразово",
+  "cs": "asi 2 800 zł jednorázově",
+  "sk": "asi 2 800 zł jednorazovo",
+  "de": "ca. 2.800 zł einmalig",
+  "es": "unos 2800 zł en un pago",
+  "fr": "environ 2 800 zł une fois",
+  "it": "circa 2.800 zł una tantum",
+  "pt": "cerca de 2800 zł pagamento único",
+  "nl": "ca. 2.800 zł eenmalig"
  },
  "from 0 zł, Plus 39 zł/month": {
   "uk": "від 0 zł, Plus 39 zł/міс.",
@@ -6808,16 +6808,16 @@
   "pt": "Línguas detetadas automaticamente",
   "nl": "Talen worden automatisch herkend"
  },
- "Most popular": {
-  "uk": "Найпопулярніший",
-  "cs": "Nejoblíbenější",
-  "sk": "Najobľúbenejší",
-  "de": "Am beliebtesten",
-  "es": "El más popular",
-  "fr": "Le plus populaire",
-  "it": "Il più scelto",
-  "pt": "O mais popular",
-  "nl": "Populairst"
+ "Recommended": {
+  "uk": "Рекомендуємо",
+  "cs": "Doporučujeme",
+  "sk": "Odporúčame",
+  "de": "Empfohlen",
+  "es": "Recomendado",
+  "fr": "Recommandé",
+  "it": "Consigliato",
+  "pt": "Recomendado",
+  "nl": "Aanbevolen"
  },
  " / month": {
   "uk": " / міс.",
@@ -8655,5 +8655,38 @@
   "it": "Il mio account",
   "pt": "A minha conta",
   "nl": "Mijn account"
+ },
+ "Are we going to the gym tomorrow?": {
+  "uk": "Йдемо завтра до спортзалу?",
+  "cs": "Jdeme zítra do posilovny?",
+  "sk": "Ideme zajtra do posilňovne?",
+  "de": "Gehen wir morgen ins Fitnessstudio?",
+  "es": "¿Vamos mañana al gimnasio?",
+  "fr": "On va à la salle demain ?",
+  "it": "Andiamo in palestra domani?",
+  "pt": "Vamos ao ginásio amanhã?",
+  "nl": "Gaan we morgen naar de sportschool?"
+ },
+ "Sure, I'll be there at 6 PM. Bring a towel!": {
+  "uk": "Так, буду о 18:00. Візьми рушник!",
+  "cs": "Jasně, budu tam v 18:00. Vezmi si ručník!",
+  "sk": "Jasné, budem tam o 18:00. Vezmi si uterák!",
+  "de": "Klar, ich bin um 18 Uhr da. Bring ein Handtuch mit!",
+  "es": "Claro, estaré a las 18:00. ¡Trae una toalla!",
+  "fr": "Oui, j’y serai à 18 h. Prends une serviette !",
+  "it": "Certo, ci sarò alle 18:00. Porta un asciugamano!",
+  "pt": "Claro, estarei lá às 18h00. Traz uma toalha!",
+  "nl": "Ja, ik ben er om 18.00 uur. Neem een handdoek mee!"
+ },
+ "Message": {
+  "uk": "Повідомлення",
+  "cs": "Zpráva",
+  "sk": "Správa",
+  "de": "Nachricht",
+  "es": "Mensaje",
+  "fr": "Message",
+  "it": "Messaggio",
+  "pt": "Mensagem",
+  "nl": "Bericht"
  }
 }

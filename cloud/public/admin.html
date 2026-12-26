@@ -227,8 +227,8 @@ loaders.overview = async () => {
     </div>
     <div class="grid2">
       <div class="card stat"><div class="k">Money taken, ${esc(rev.quarter)} (gross)</div><div class="v">${zl(rev.grossPln)}</div>
-        <div class="bar ${rev.percent >= 100 ? "bad" : rev.percent >= 80 ? "warn" : ""}"><i style="width:${Math.min(100, rev.percent)}%"></i></div>
-        <div class="s">${rev.percent}% of the ${zl(rev.limitPln)} unregistered-business limit per quarter</div></div>
+        ${rev.limitPln ? `<div class="bar ${rev.percent >= 100 ? "bad" : rev.percent >= 80 ? "warn" : ""}"><i style="width:${Math.min(100, rev.percent)}%"></i></div>
+        <div class="s">${rev.percent}% of your ${zl(rev.limitPln)} limit per quarter</div>` : `<div class="s">What customers paid this calendar quarter, before store fees and tax</div>`}</div>
       <div class="card stat"><div class="k">Waitlist</div><div class="v">${num(o.waitlist)}</div><div class="s"><a href="#waitlist" data-go="waitlist">See the list</a></div></div>
     </div>
     <p class="small muted3" style="margin-top:14px">Statistics are recorded from the day this admin update was deployed${o.since ? ` (first data: ${esc(o.since)})` : ""}. Accounts that haven't opened an app since then don't appear yet. Platform is a best guess from each app's request.</p>`;

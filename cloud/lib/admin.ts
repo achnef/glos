@@ -145,7 +145,7 @@ async function overview(db: Db) {
   const platforms: Record<string, number> = {};
   for (const d of dayCounts) for (const [k, v] of Object.entries(d)) if (k.startsWith("w:")) platforms[k.slice(2)] = (platforms[k.slice(2)] || 0) + Number(v);
   const costPer10k = Number(process.env.GLOS_COST_PER_10K_PLN) || 1.4;
-  const limit = Number(process.env.GLOS_QUARTER_LIMIT_PLN) || 10_813.5;
+  const limit = Number(process.env.GLOS_QUARTER_LIMIT_PLN) || null; // optional: only shown when set
   const revenue = Math.round((Number(r[3]) || 0) * 100) / 100;
   return {
     ...summarize(rows, now),
@@ -153,7 +153,7 @@ async function overview(db: Db) {
     words: { today: series[series.length - 1]?.words || 0, week: sum(7), month: sum(30) },
     platforms,
     cost: { month: costPln(sum(30), costPer10k), per10k: costPer10k },
-    revenue: { quarter: quarterKey(now), grossPln: revenue, limitPln: limit, percent: Math.round((revenue / limit) * 100) },
+    revenue: { quarter: quarterKey(now), grossPln: revenue, limitPln: limit, percent: limit ? Math.round((revenue / limit) * 100) : null },
     waitlist: Number(r[4]) || 0,
     messages: Number(r[65]) || 0,
     billing: process.env.GLOS_BILLING === "1",

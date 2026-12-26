@@ -589,7 +589,7 @@ Customer support	Підтримка клієнтів	Zákaznická podpora	Zákaz
 Feature	Функція	Funkce	Funkcia	Funktion	Función	Fonction	Funzione	Funcionalidade	Functie
 Traditional software	Традиційне ПЗ	Tradiční software	Tradičný softvér	Klassische Software	Software tradicional	Logiciel traditionnel	Software tradizionale	Software tradicional	Traditionele software
 Price	Ціна	Cena	Cena	Preis	Precio	Prix	Prezzo	Preço	Prijs
-about $700 one-time	близько 700 $ одноразово	asi 700 $ jednorázově	asi 700 $ jednorazovo	ca. 700 $ einmalig	unos 700 $ en un pago	environ 700 $ une fois	circa 700 $ una tantum	cerca de 700 $ pagamento único	ca. $ 700 eenmalig
+about 2,800 zł one-time	близько 2800 zł одноразово	asi 2 800 zł jednorázově	asi 2 800 zł jednorazovo	ca. 2.800 zł einmalig	unos 2800 zł en un pago	environ 2 800 zł une fois	circa 2.800 zł una tantum	cerca de 2800 zł pagamento único	ca. 2.800 zł eenmalig
 from 0 zł, Plus 39 zł/month	від 0 zł, Plus 39 zł/міс.	od 0 zł, Plus 39 zł/měsíc	od 0 zł, Plus 39 zł/mesiac	ab 0 zł, Plus 39 zł/Monat	desde 0 zł, Plus 39 zł/mes	dès 0 zł, Plus 39 zł/mois	da 0 zł, Plus 39 zł/mese	desde 0 zł, Plus 39 zł/mês	vanaf 0 zł, Plus 39 zł/maand
 Polish and English at once	Кілька мов одночасно	Více jazyků najednou	Viac jazykov naraz	Mehrere Sprachen gleichzeitig	Varios idiomas a la vez	Plusieurs langues à la fois	Più lingue insieme	Várias línguas ao mesmo tempo	Meerdere talen tegelijk
 No	Ні	Ne	Nie	Nein	No	Non	No	Não	Nee
@@ -622,7 +622,7 @@ To get started and for short messages	Для початку й для корот
 7-day trial: 10,000 words, everything in Plus	7-денний пробний період: 10 000 слів, усе з Plus	7denní zkušební verze: 10 000 slov, vše z Plus	7-dňová skúšobná verzia: 10 000 slov, všetko z Plus	7 Tage Test: 10.000 Wörter, alles aus Plus	Prueba de 7 días: 10.000 palabras, todo lo de Plus	Essai de 7 jours : 10 000 mots, tout Plus inclus	Prova di 7 giorni: 10.000 parole, tutto Plus	Experiência de 7 dias: 10 000 palavras, tudo do Plus	7 dagen proef: 10.000 woorden, alles van Plus
 Then 1,000 words a week	Далі 1 000 слів на тиждень	Pak 1 000 slov týdně	Potom 1 000 slov týždenne	Danach 1.000 Wörter pro Woche	Después, 1000 palabras a la semana	Ensuite 1 000 mots par semaine	Poi 1.000 parole a settimana	Depois, 1000 palavras por semana	Daarna 1.000 woorden per week
 Polish and English, detected automatically	Мови розпізнаються автоматично	Jazyky se rozpoznají automaticky	Jazyky sa rozpoznajú automaticky	Sprachen werden automatisch erkannt	Idiomas detectados automáticamente	Langues détectées automatiquement	Lingue riconosciute automaticamente	Línguas detetadas automaticamente	Talen worden automatisch herkend
-Most popular	Найпопулярніший	Nejoblíbenější	Najobľúbenejší	Am beliebtesten	El más popular	Le plus populaire	Il più scelto	O mais popular	Populairst
+Recommended	Рекомендуємо	Doporučujeme	Odporúčame	Empfohlen	Recomendado	Recommandé	Consigliato	Recomendado	Aanbevolen
  / month	 / міс.	 / měsíc	 / mesiac	 / Monat	 / mes	 / mois	 / mese	 / mês	 / maand
 For people who write a lot	Для тих, хто багато пише	Pro ty, kdo hodně píšou	Pre tých, čo veľa píšu	Für alle, die viel schreiben	Para quienes escriben mucho	Pour ceux qui écrivent beaucoup	Per chi scrive molto	Para quem escreve muito	Voor wie veel schrijft
 Unlimited dictation*	Необмежене диктування*	Neomezené diktování*	Neobmedzené diktovanie*	Unbegrenztes Diktieren*	Dictado ilimitado*	Dictée illimitée*	Dettatura illimitata*	Ditado ilimitado*	Onbeperkt dicteren*
@@ -790,5 +790,8 @@ Your account is suspended until {0}. See your account page for details.	Ваш �
 Admin mode	Режим адміністратора	Režim správce	Režim správcu	Admin-Modus	Modo administrador	Mode administrateur	Modalità amministratore	Modo de administrador	Beheermodus
 Menu	Меню	Menu	Menu	Menu	Menú	Menu	Menu	Menu	Menu
 My account	Мій обліковий запис	Můj účet	Môj účet	Mein Konto	Mi cuenta	Mon compte	Il mio account	A minha conta	Mijn account
+Are we going to the gym tomorrow?	Йдемо завтра до спортзалу?	Jdeme zítra do posilovny?	Ideme zajtra do posilňovne?	Gehen wir morgen ins Fitnessstudio?	¿Vamos mañana al gimnasio?	On va à la salle demain ?	Andiamo in palestra domani?	Vamos ao ginásio amanhã?	Gaan we morgen naar de sportschool?
+Sure, I'll be there at 6 PM. Bring a towel!	Так, буду о 18:00. Візьми рушник!	Jasně, budu tam v 18:00. Vezmi si ručník!	Jasné, budem tam o 18:00. Vezmi si uterák!	Klar, ich bin um 18 Uhr da. Bring ein Handtuch mit!	Claro, estaré a las 18:00. ¡Trae una toalla!	Oui, j’y serai à 18 h. Prends une serviette !	Certo, ci sarò alle 18:00. Porta un asciugamano!	Claro, estarei lá às 18h00. Traz uma toalha!	Ja, ik ben er om 18.00 uur. Neem een handdoek mee!
+Message	Повідомлення	Zpráva	Správa	Nachricht	Mensaje	Message	Messaggio	Mensagem	Bericht
 """#
 }
