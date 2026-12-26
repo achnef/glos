@@ -83,7 +83,7 @@
     <string name="b2_text">Glosay luistert alleen terwijl je de bubbel ingedrukt houdt, of tussen twee tikken.</string>
     <string name="b3_title">Voer je toegangscode in</string>
     <string name="disclosure_title">Voordat je het aanzet</string>
-    <string name="disclosure_text">Glosay gebruikt de toegankelijkheidsservice van Android om de bubbel boven je toetsenbord te tonen en je gedicteerde tekst in te voegen in het veld waarin je typt.\n\nGlosay leest alleen het actieve tekstveld, alleen om tekst in te voegen, en verzamelt, bewaart of deelt nooit wat er op je scherm staat. Je stem wordt alleen tijdens het dicteren naar Glosay Cloud (servers in de EU) gestuurd, en Glosay bewaart hem nooit.</string>
+    <string name="disclosure_text">Glosay gebruikt de toegankelijkheidsservice van Android om de bubbel boven je toetsenbord te tonen en je gedicteerde tekst in te voegen in het veld waarin je typt.\n\nGlosay leest maar twee dingen: het tekstveld waarin je typt, om je tekst bij de cursor in te voegen, en de naam van de app, om een schrijfstijl te kiezen en je geschiedenis op deze telefoon te labelen. Niets van je scherm wordt verzonden of gedeeld.</string>
     <string name="disclosure_ok">Akkoord, instellingen openen</string>
     <string name="disclosure_cancel">Niet nu</string>
     <string name="kb_option_title">Liever een toetsenbord?</string>

@@ -83,7 +83,7 @@
     <string name="b2_text">Glosay poslouchá, jen když držíte bublinu, nebo mezi dvěma klepnutími.</string>
     <string name="b3_title">Zadejte přístupový kód</string>
     <string name="disclosure_title">Než to zapnete</string>
-    <string name="disclosure_text">Glosay používá službu usnadnění systému Android, aby zobrazil bublinu nad klávesnicí a vložil nadiktovaný text do pole, do kterého píšete.\n\nGlosay čte jen aktivní textové pole, jen kvůli vložení textu, a nikdy neshromažďuje, neukládá ani nesdílí, co je na obrazovce. Váš hlas se do Glosay Cloud (servery v EU) posílá jen během diktování a Glosay ho nikdy neukládá.</string>
+    <string name="disclosure_text">Glosay používá službu usnadnění systému Android, aby zobrazil bublinu nad klávesnicí a vložil nadiktovaný text do pole, do kterého píšete.\n\nGlosay čte jen dvě věci: textové pole, do kterého píšete, aby vložil text na místo kurzoru, a název aplikace, aby zvolil styl a popsal historii v tomto telefonu. Nic z obrazovky se neodesílá ani nesdílí.</string>
     <string name="disclosure_ok">Souhlasím, otevřít nastavení</string>
     <string name="disclosure_cancel">Teď ne</string>
     <string name="kb_option_title">Chcete radši klávesnici?</string>

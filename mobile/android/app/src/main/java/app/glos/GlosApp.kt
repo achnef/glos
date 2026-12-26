@@ -316,10 +316,11 @@ private fun SetupCard(a: MainActivity, bubble: Boolean, kb: Boolean, mic: Boolea
                       "If the Glosay switch is grey (\"Restricted setting\"): Settings → Apps → Glosay → ⋮ → Allow restricted settings."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
                 )
+                TextButton(onClick = { disclosure = false; a.openAppSettings() }) { Text(t("Ustawienia aplikacji", "App settings")) }
             }
         },
         confirmButton = { Button(onClick = { disclosure = false; a.openAccessibility() }) { Text(a.getString(R.string.disclosure_ok)) } },
-        dismissButton = { TextButton(onClick = { disclosure = false; a.openAppSettings() }) { Text(t("Ustawienia aplikacji", "App settings")) } },
+        dismissButton = { TextButton(onClick = { disclosure = false }) { Text(a.getString(R.string.disclosure_cancel)) } },
     )
 }
 

@@ -83,7 +83,7 @@
     <string name="b2_text">Glosay n’écoute que lorsque vous maintenez la bulle, ou entre deux touchers.</string>
     <string name="b3_title">Ajoutez votre code d’accès</string>
     <string name="disclosure_title">Avant de l’activer</string>
-    <string name="disclosure_text">Glosay utilise le service d’accessibilité d’Android pour afficher la bulle au-dessus de votre clavier et insérer votre texte dicté dans le champ où vous écrivez.\n\nGlosay lit uniquement le champ de texte actif, uniquement pour insérer du texte, et ne collecte, n’enregistre ni ne partage jamais ce qui est à l’écran. Votre voix n’est envoyée à Glosay Cloud (serveurs dans l’UE) que pendant la dictée, et Glosay ne la conserve jamais.</string>
+    <string name="disclosure_text">Glosay utilise le service d’accessibilité d’Android pour afficher la bulle au-dessus de votre clavier et insérer votre texte dicté dans le champ où vous écrivez.\n\nGlosay ne lit que deux choses : le champ de texte où vous écrivez, pour insérer le texte au curseur, et le nom de l’application, pour choisir un style et étiqueter votre historique sur ce téléphone. Rien de votre écran n’est envoyé ni partagé.</string>
     <string name="disclosure_ok">J’accepte, ouvrir les paramètres</string>
     <string name="disclosure_cancel">Pas maintenant</string>
     <string name="kb_option_title">Vous préférez un clavier ?</string>
